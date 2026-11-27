@@ -11,4 +11,7 @@
 
 <HomeHero />
 
-<WeeklyPreview movies={data.movies} />
+<WeeklyPreview
+	movies={data.movies}
+	selection={data.selection}
+/>

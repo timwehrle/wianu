@@ -143,6 +143,7 @@
 	.weekly-admin {
 		max-width: 80rem;
 	}
+
 	.page-header {
 		display: flex;
 		justify-content: space-between;
@@ -151,24 +152,29 @@
 		gap: var(--space-6);
 		padding-bottom: var(--space-8);
 	}
+
 	.page-header h1 {
 		font-size: var(--text-heading);
 		margin-block: var(--space-2);
 	}
+
 	.header-actions {
 		display: flex;
 		align-items: center;
 		gap: var(--space-6);
 	}
+
 	.header-actions a {
 		color: inherit;
 		text-underline-offset: 0.2em;
 	}
+
 	.issues {
 		padding: var(--space-6);
 		background: var(--surface);
 		border-radius: var(--space-4);
 	}
+
 	.issues-heading {
 		display: flex;
 		flex-wrap: wrap;
@@ -176,22 +182,26 @@
 		gap: var(--space-4);
 		align-items: center;
 	}
+
 	.issues-heading h2 {
 		font-family: var(--font-sans);
 		font-size: var(--text-body);
 		font-weight: var(--weight-semibold);
 	}
+
 	.new-issue {
 		color: var(--accent-text);
 		font-weight: var(--weight-semibold);
 		text-underline-offset: 0.2em;
 	}
+
 	.issue-list {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		margin-top: var(--space-4);
 	}
+
 	.issue-list a {
 		@include glass.surface(0 6px 18px #00000014);
 		display: inline-flex;
@@ -203,40 +213,49 @@
 		text-decoration: none;
 		transition: background-color 150ms;
 	}
+
 	.issue-list a:hover:not([aria-current]) {
 		background: glass.$hover-background;
 	}
+
 	.issue-list a[aria-current] {
 		background: var(--action-background);
 		color: var(--action-foreground);
 	}
+
 	.issue-list a[aria-current]:hover {
 		background: #a92f24;
 	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.issue-list a {
 			transition: none;
 		}
 	}
+
 	.issue-list .current-label {
 		font-size: var(--text-small);
 		opacity: 0.75;
 	}
+
 	.editor-grid {
 		display: grid;
 		gap: var(--space-12);
 		margin-top: var(--space-12);
 	}
+
 	.selection-column,
 	.search-column {
 		min-width: 0;
 	}
+
 	.search-column {
 		padding: var(--space-6);
 		background: var(--surface);
 		border-radius: var(--space-4);
 		align-self: start;
 	}
+
 	@include at-least(large) {
 		.editor-grid {
 			grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 0.8fr);

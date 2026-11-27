@@ -94,6 +94,22 @@ body {
 		padding-block: var(--page-top) var(--space-fluid-lg);
 	}
 
+	.film-grain {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.film-grain::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('/textures/film-grain.svg') repeat;
+		opacity: 0.12;
+		pointer-events: none;
+	}
+
 	.admin-heading {
 		font-size: var(--text-heading);
 	}

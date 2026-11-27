@@ -15,6 +15,7 @@
 		<div class="hero-actions">
 			<div class="hero-download">
 				<Button
+					variant="primary"
 					href={resolve('download')}
 					data-sveltekit-reload
 					target="_blank"

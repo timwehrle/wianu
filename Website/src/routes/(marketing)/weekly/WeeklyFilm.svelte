@@ -20,23 +20,27 @@
 		class:poster-fallback={!movie.backdropPath}
 	>
 		{#if movie.backdropPath}
-			<img
-				src={resolve('/(api)/images/tmdb/[size]/[file]', {
-					size: 'w1280',
-					file: movie.backdropPath.slice(1)
-				})}
-				alt={`Still from ${movie.title}`}
-				loading={index === 0 ? 'eager' : 'lazy'}
-			/>
+			<span class="film-grain">
+				<img
+					src={resolve('/(api)/images/tmdb/[size]/[file]', {
+						size: 'w1280',
+						file: movie.backdropPath.slice(1)
+					})}
+					alt={`Still from ${movie.title}`}
+					loading={index === 0 ? 'eager' : 'lazy'}
+				/>
+			</span>
 		{:else if movie.posterPath}
-			<img
-				src={resolve('/(api)/images/tmdb/[size]/[file]', {
-					size: 'w780',
-					file: movie.posterPath.slice(1)
-				})}
-				alt={`Poster for ${movie.title}`}
-				loading={index === 0 ? 'eager' : 'lazy'}
-			/>
+			<span class="film-grain">
+				<img
+					src={resolve('/(api)/images/tmdb/[size]/[file]', {
+						size: 'w780',
+						file: movie.posterPath.slice(1)
+					})}
+					alt={`Poster for ${movie.title}`}
+					loading={index === 0 ? 'eager' : 'lazy'}
+				/>
+			</span>
 		{:else}
 			<div
 				class="film-art-placeholder"

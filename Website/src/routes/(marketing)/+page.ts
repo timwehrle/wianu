@@ -4,8 +4,12 @@ import type { PageLoad } from './$types';
 export const load: PageLoad = async ({ fetch }) => {
 	try {
 		const archive = await fetchWeeklyArchive(fetch);
-		return { movies: await fetchWeeklyMovies(fetch, archive.weeks[0]) };
+		const selection = archive.weeks[0];
+		return {
+			selection: selection ?? null,
+			movies: await fetchWeeklyMovies(fetch, selection)
+		};
 	} catch {
-		return { movies: [] };
+		return { selection: null, movies: [] };
 	}
 };

@@ -26,7 +26,8 @@
 	</span>
 </a>
 
-<style>
+<style lang="scss">
+	@use '../../styles/glass';
 	.text-link {
 		display: inline-flex;
 		align-items: center;
@@ -39,12 +40,13 @@
 	}
 
 	.text-link-icon {
+		@include glass.surface(0 3px 8px #00000014);
 		display: grid;
 		place-items: center;
 		width: var(--link-icon-box-size);
 		height: var(--link-icon-box-size);
 		flex: none;
-		background-color: var(--accent);
+		background: var(--accent-strong);
 		color: var(--accent-foreground);
 		border-radius: var(--radius-small);
 	}
