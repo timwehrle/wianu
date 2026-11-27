@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './api';
 import { cacheTtl, tmdbGet } from './tmdb';
+import { imagePath } from './tmdb-images';
 import type {
 	WeeklyArchive,
 	WeeklyEntry,
@@ -53,6 +54,25 @@ function validStoredReasons(value: unknown, ids: number[]): boolean {
 	);
 }
 
+function validBackdrop(value: unknown): value is string {
+	return (
+		typeof value === 'string' &&
+		value.startsWith('/') &&
+		imagePath('w780', value.slice(1)) !== null
+	);
+}
+
+function validStoredBackdrops(value: unknown, ids: number[]): boolean {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		Object.entries(value).every(
+			([id, path]) => ids.includes(Number(id)) && validBackdrop(path)
+		)
+	);
+}
+
 function validEntry(value: unknown): value is WeeklyEntry {
 	if (!value || typeof value !== 'object') {
 		return false;
@@ -65,6 +85,8 @@ function validEntry(value: unknown): value is WeeklyEntry {
 		validIds(entry.movieIds) &&
 		(entry.reasons === undefined ||
 			validStoredReasons(entry.reasons, entry.movieIds)) &&
+		(entry.backdrops === undefined ||
+			validStoredBackdrops(entry.backdrops, entry.movieIds)) &&
 		typeof entry.updatedAt === 'string' &&
 		!Number.isNaN(Date.parse(entry.updatedAt))
 	);
@@ -133,7 +155,9 @@ export async function readWeekly(): Promise<WeeklyArchive> {
 export async function publishWeekly(
 	ids: unknown,
 	reasons: unknown,
-	requestId: string
+	requestId: string,
+	backdrops?: unknown,
+	editWeek?: string
 ): Promise<WeeklyEntry> {
 	if (!validIds(ids)) {
 		throw new ApiError(
@@ -156,19 +180,67 @@ export async function publishWeekly(
 			'Each reason must be text of up to 500 characters, or left blank.'
 		);
 	}
-	await Promise.all(ids.map((id) => getMovie(id, requestId)));
+	if (backdrops === undefined) {
+		backdrops = ids.map(() => '');
+	}
+	if (
+		!Array.isArray(backdrops) ||
+		backdrops.length !== ids.length ||
+		!backdrops.every((path) => path === '' || validBackdrop(path))
+	) {
+		throw new ApiError(
+			400,
+			'invalid_backdrops',
+			'Choose a valid image for each film.'
+		);
+	}
+	await Promise.all(
+		ids.map(async (id, index) => {
+			const movie = await getMovie(id, requestId);
+			if (
+				backdrops[index] &&
+				backdrops[index] !== movie.backdropPath &&
+				!(await getMovieBackdrops(id, requestId)).includes(backdrops[index])
+			) {
+				throw new ApiError(
+					400,
+					'invalid_backdrops',
+					'The selected image is not available for this film.'
+				);
+			}
+		})
+	);
 	const entry: WeeklyEntry = {
-		week: isoWeek(new Date()),
+		week: editWeek ?? isoWeek(new Date()),
 		movieIds: [...ids],
 		reasons: Object.fromEntries(
 			ids
 				.map((id, index) => [id, reasons[index].trim()])
 				.filter(([, reason]) => reason !== '')
 		),
+		backdrops: Object.fromEntries(
+			ids
+				.map((id, index) => [id, backdrops[index]])
+				.filter(([, path]) => path !== '')
+		),
 		updatedAt: new Date().toISOString()
 	};
 	const write = pendingWrite.then(async () => {
 		const archive = await readWeekly();
+		if (!editWeek && archive.weeks.some((week) => week.week === entry.week)) {
+			throw new ApiError(
+				409,
+				'issue_exists',
+				'An issue already exists for this week. Edit it to save changes.'
+			);
+		}
+		if (editWeek && !archive.weeks.some((week) => week.week === editWeek)) {
+			throw new ApiError(
+				404,
+				'issue_not_found',
+				'This issue no longer exists.'
+			);
+		}
 		archive.weeks = [
 			entry,
 			...archive.weeks.filter((week) => week.week !== entry.week)
@@ -220,4 +292,31 @@ export async function getMovie(
 		backdropPath:
 			typeof movie.backdrop_path === 'string' ? movie.backdrop_path : null
 	};
+}
+
+export async function getMovieBackdrops(
+	id: number,
+	requestId: string
+): Promise<string[]> {
+	const raw = await tmdbGet(
+		`/movie/${id}/images`,
+		new URLSearchParams(),
+		`weekly-images:${id}`,
+		cacheTtl.details,
+		requestId
+	);
+	if (
+		!raw ||
+		typeof raw !== 'object' ||
+		!Array.isArray((raw as { backdrops?: unknown }).backdrops)
+	) {
+		throw new ApiError(502, 'tmdb_error', 'Invalid movie image data.');
+	}
+	return [
+		...new Set(
+			(raw as { backdrops: { file_path?: unknown }[] }).backdrops
+				.map((image) => image?.file_path)
+				.filter(validBackdrop)
+		)
+	];
 }

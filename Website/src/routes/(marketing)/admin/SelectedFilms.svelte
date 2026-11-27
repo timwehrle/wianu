@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '#lib/components/Button.svelte';
+	import BackdropPicker from './BackdropPicker.svelte';
 	import type { WeeklyEntry, WeeklySelectionMovie } from '#lib/weekly/types.js';
 	import { ArrowDownIcon, ArrowUpIcon, XIcon } from '@lucide/svelte';
 
@@ -9,7 +10,8 @@
 		message,
 		onMove,
 		onRemove,
-		onReasonChange
+		onReasonChange,
+		onBackdropChange
 	}: {
 		selected: WeeklySelectionMovie[];
 		selection: WeeklyEntry | null;
@@ -17,6 +19,7 @@
 		onMove: (index: number, direction: number) => void;
 		onRemove: (id: number) => void;
 		onReasonChange: (id: number, reason: string) => void;
+		onBackdropChange: (id: number, path: string | null) => void;
 	} = $props();
 </script>
 
@@ -30,17 +33,45 @@
 				class="admin-heading"
 				id="selected-films-title"
 			>
-				The five films
+				{selection ? selection.week : 'New issue'}
 			</h2>
-			{#if selection}<p>Latest issue: {selection.week}</p>{/if}
+			<p>
+				{selection ? 'Published' : 'Not published'}
+			</p>
 		</div>
-		<span>{selected.length} of 5</span>
+		<div class="selection-actions">
+			<span>{selected.length} of 5 films</span>
+			<Button
+				variant="primary"
+				type="submit"
+				form="issue-form"
+				name="operation"
+				value={selection ? 'update' : 'publish'}
+				disabled={selected.length !== 5}
+				>{selection ? 'Update issue' : 'Publish issue'}</Button
+			>
+		</div>
 	</div>
 
+	{#if message}
+		<p
+			class="message"
+			role="status"
+		>
+			{message}
+		</p>
+	{/if}
+
 	<form
+		id="issue-form"
 		method="POST"
-		action="?/save"
+		action={selection ? `?/save&week=${selection.week}` : '?/save'}
 	>
+		<input
+			type="hidden"
+			name="week"
+			value={selection?.week ?? ''}
+		/>
 		<ol>
 			{#each selected as movie, index (movie.id)}
 				<li>
@@ -99,6 +130,12 @@
 							</Button>
 						</div>
 					</div>
+					<BackdropPicker
+						id={movie.id}
+						title={movie.title}
+						value={movie.backdropPath}
+						onchange={(path) => onBackdropChange(movie.id, path)}
+					/>
 					<div class="reason-field">
 						<label for={`reason-${movie.id}`}
 							>Why did you pick {movie.title}? (optional)</label
@@ -117,22 +154,8 @@
 			{/each}
 		</ol>
 		{#if selected.length === 0}<p class="empty">
-				Search for films to start the next selection.
+				Search for a film and select Add to build this issue.
 			</p>{/if}
-		<Button
-			class="publish"
-			type="submit"
-			disabled={selected.length !== 5}
-			>Publish five films
-		</Button>
-		{#if message}
-			<p
-				class="message"
-				role="status"
-			>
-				{message}
-			</p>
-		{/if}
 	</form>
 </section>
 
@@ -224,13 +247,16 @@
 		}
 	}
 
-	.selected-films :global(.publish) {
-		margin-top: var(--space-6);
+	.selection-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
 	}
 
 	.empty,
 	.message {
-		margin-top: var(--space-4);
+		margin-block: var(--space-4);
 		color: var(--muted-foreground);
 	}
 </style>

@@ -8,7 +8,7 @@
 	type Props = {
 		children: Snippet;
 		size?: 'default' | 'icon';
-		variant?: 'glass' | 'link';
+		variant?: 'glass' | 'link' | 'primary';
 	} & (
 		| (HTMLButtonAttributes & { href?: never; element?: HTMLButtonElement })
 		| (HTMLAnchorAttributes & {
@@ -89,6 +89,21 @@
 		}
 
 		&:active:not(:disabled) {
+			transform: translateY(1px);
+		}
+	}
+
+	.button-primary {
+		@include glass.surface(0 6px 18px #00000014);
+		background: var(--action-background);
+		color: var(--action-foreground);
+
+		&:hover:not(:disabled) {
+			background: #a92f24;
+		}
+
+		&:active:not(:disabled) {
+			background: #8d261d;
 			transform: translateY(1px);
 		}
 	}

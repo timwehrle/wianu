@@ -176,6 +176,7 @@
 		li {
 			display: flex;
 			align-items: center;
+			flex-wrap: wrap;
 			gap: var(--space-4);
 			padding: var(--space-4) 0;
 			border-top: var(--border-width) solid var(--border);
