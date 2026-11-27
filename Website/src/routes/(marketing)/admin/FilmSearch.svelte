@@ -105,6 +105,7 @@
 			No films found. Try another title.
 		</p>{/if}
 	{#if results.length > 0}
+		<p class="results-label">Search results</p>
 		<ul
 			class="results"
 			aria-label="Search results"
@@ -132,6 +133,9 @@
 					</div>
 					<Button
 						type="button"
+						aria-label={selectedIds.includes(movie.id)
+							? `${movie.title} added`
+							: `Add ${movie.title}`}
 						disabled={atLimit || selectedIds.includes(movie.id)}
 						onclick={() => onAdd(movie)}
 						>{selectedIds.includes(movie.id) ? 'Added' : 'Add'}</Button
@@ -145,11 +149,12 @@
 <style lang="scss">
 	.film-search {
 		h2 {
-			margin-bottom: var(--space-8);
+			font-size: var(--text-heading-small);
+			margin-bottom: var(--space-6);
 		}
 
 		form {
-			margin-bottom: var(--space-8);
+			margin-bottom: var(--space-6);
 		}
 
 		label {
@@ -170,15 +175,22 @@
 		}
 	}
 
+	.results-label {
+		margin-bottom: var(--space-2);
+		color: var(--muted-foreground);
+		font-size: var(--text-small);
+		font-weight: var(--weight-semibold);
+	}
+
 	.results {
 		list-style: none;
 
 		li {
-			display: flex;
+			display: grid;
+			grid-template-columns: var(--poster-thumbnail-width) minmax(0, 1fr) auto;
 			align-items: center;
-			flex-wrap: wrap;
-			gap: var(--space-4);
-			padding: var(--space-4) 0;
+			gap: var(--space-3);
+			padding: var(--space-3) 0;
 			border-top: var(--border-width) solid var(--border);
 		}
 
@@ -186,18 +198,21 @@
 		.poster-placeholder {
 			width: var(--poster-thumbnail-width);
 			aspect-ratio: 2 / 3;
-			flex: none;
 			object-fit: cover;
-			background: var(--surface);
+			border-radius: var(--space-1);
+			background: var(--muted);
 		}
 	}
 
 	.film-info {
 		min-width: 0;
-		flex: 1 1 12rem;
 
 		h3 {
-			font-size: var(--text-title);
+			font-family: var(--font-sans);
+			font-size: var(--text-body);
+			font-weight: var(--weight-semibold);
+			line-height: var(--leading-copy);
+			letter-spacing: normal;
 			overflow-wrap: anywhere;
 		}
 
