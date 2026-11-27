@@ -138,6 +138,8 @@
 </section>
 
 <style lang="scss">
+	@use '../../../styles/glass';
+
 	.weekly-admin {
 		max-width: 80rem;
 	}
@@ -191,22 +193,30 @@
 		margin-top: var(--space-4);
 	}
 	.issue-list a {
+		@include glass.surface(0 6px 18px #00000014);
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
 		min-height: var(--control-size);
 		padding: var(--space-2) var(--space-4);
 		border-radius: 999px;
-		background: var(--background);
-		color: var(--foreground);
 		text-decoration: none;
+		transition: background-color 150ms;
 	}
 	.issue-list a:hover:not([aria-current]) {
-		background: var(--muted);
+		background: glass.$hover-background;
 	}
 	.issue-list a[aria-current] {
-		background: var(--foreground);
-		color: var(--background);
+		background: var(--action-background);
+		color: var(--action-foreground);
+	}
+	.issue-list a[aria-current]:hover {
+		background: #a92f24;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.issue-list a {
+			transition: none;
+		}
 	}
 	.issue-list .current-label {
 		font-size: var(--text-small);
