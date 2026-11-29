@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
+	import watchlistImage from '#lib/assets/app-watchlist.png';
+	import watchingImage from '#lib/assets/app-continue-watching.png';
 </script>
 
 <section class="home-hero">
@@ -19,9 +21,8 @@
 					href={resolve('download')}
 					data-sveltekit-reload
 					target="_blank"
-					rel="noopener noreferrer">Download for macOS</Button
+					rel="noopener noreferrer">Download for macOS 26+</Button
 				>
-				<span>macOS 26 or later</span>
 			</div>
 			<a
 				class="hero-app-link"
@@ -29,27 +30,57 @@
 			>
 		</div>
 	</div>
-	<div class="home-hero-image-wrapper page-container">
-		<enhanced:img
-			class="home-hero-image"
-			src="#lib/assets/wianu-app.png"
-			alt="A screenshot of the Wianu app"
-			fetchpriority="high"
-		></enhanced:img>
+	<div class="home-hero-stage page-container">
+		<div class="app-showcase">
+			<div class="app-window">
+				<enhanced:img
+					class="home-hero-image"
+					src="#lib/assets/wianu-app.png"
+					alt="Wianu showing streaming services, Continue Watching and a watchlist beside Apple TV"
+					fetchpriority="high"
+				/>
+			</div>
+			<div
+				class="watching-detail"
+				aria-hidden="true"
+			>
+				<img
+					src={watchingImage}
+					alt=""
+					width="458"
+					height="214"
+				/>
+			</div>
+			<div
+				class="watchlist-detail"
+				aria-hidden="true"
+			>
+				<img
+					src={watchlistImage}
+					alt=""
+					width="454"
+					height="596"
+				/>
+			</div>
+		</div>
 	</div>
 </section>
 
 <style lang="scss">
 	.home-hero {
 		overflow: hidden;
-		padding-block: var(--page-top) var(--space-fluid-xl);
+		padding-block: calc(var(--page-top) + var(--space-6)) var(--space-fluid-lg);
+		background: linear-gradient(165deg, #461519 0%, #8b2723 44%, #d65b45 100%);
+		color: #fff;
 	}
 
 	.home-hero-copy {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: var(--space-6);
-		padding-bottom: var(--space-fluid-md);
+		padding-bottom: var(--space-fluid-lg);
+		text-align: center;
 
 		p {
 			max-width: var(--measure-copy);
@@ -58,14 +89,13 @@
 	}
 
 	.home-hero-title {
-		margin-top: var(--space-fluid-sm);
-		font-family: var(--font-serif);
-		font-size: var(--text-display);
-		font-weight: var(--weight-regular);
-		line-height: var(--leading-heading);
+		font-family: var(--font-sans);
+		font-size: clamp(3rem, 6.5vw, 7rem);
+		font-weight: var(--weight-semibold);
+		line-height: 1;
 
 		em {
-			color: var(--accent);
+			font-family: var(--font-serif);
 			font-weight: var(--weight-regular);
 		}
 	}
@@ -74,45 +104,107 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
+		justify-content: center;
 		gap: var(--space-5) var(--space-6);
 	}
 
 	.hero-download {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--space-3);
 
 		span {
-			color: var(--muted-foreground);
+			color: #fff;
 			font-size: var(--text-small);
 		}
 	}
 
 	.hero-app-link {
-		color: var(--muted-foreground);
+		color: #fff;
 		text-decoration: underline;
 		text-underline-offset: 0.25em;
 
 		&:hover {
-			color: var(--foreground);
+			text-decoration-thickness: 2px;
 		}
 	}
 
-	.home-hero-image-wrapper {
+	.home-hero-stage {
+		max-width: 82rem;
+	}
+
+	.app-showcase {
+		position: relative;
+		padding: clamp(var(--space-3), 2vw, var(--space-6));
+		border: 1px solid rgb(255 255 255 / 25%);
+		border-radius: clamp(1rem, 2vw, 1.75rem);
+		background: linear-gradient(
+			135deg,
+			rgb(255 255 255 / 18%),
+			rgb(255 255 255 / 4%)
+		);
+		box-shadow:
+			0 30px 80px rgb(35 9 8 / 20%),
+			inset 0 1px rgb(255 255 255 / 25%);
+	}
+
+	.app-window {
 		overflow: hidden;
+		border-radius: var(--space-3);
+		box-shadow: 0 20px 50px rgb(35 9 8 / 35%);
 	}
 
 	.home-hero-image {
-		position: relative;
 		width: 100%;
 		min-width: 37.5rem;
 		height: auto;
 
 		@include at-least(medium) {
 			min-width: 0;
-			width: calc(100% - var(--space-fluid-lg));
-			margin-left: var(--space-fluid-lg);
+		}
+	}
+
+	.watching-detail {
+		display: none;
+
+		@include at-least(large) {
+			display: block;
+			position: absolute;
+			left: -1rem;
+			bottom: 3rem;
+			width: clamp(12rem, 19vw, 17rem);
+			overflow: hidden;
+			border: 1px solid rgb(255 255 255 / 25%);
+			border-radius: var(--space-3);
+			box-shadow: 0 18px 45px rgb(35 9 8 / 35%);
+		}
+
+		img {
+			width: 100%;
+			height: auto;
+		}
+	}
+
+	.watchlist-detail {
+		display: none;
+
+		@include at-least(large) {
+			display: block;
+			position: absolute;
+			right: clamp(-1rem, -1vw, 0rem);
+			bottom: -2rem;
+			width: clamp(9rem, 15vw, 13rem);
+			max-height: 16rem;
+			overflow: hidden;
+			border: 1px solid rgb(255 255 255 / 25%);
+			border-radius: var(--space-3);
+			box-shadow: 0 18px 45px rgb(35 9 8 / 35%);
+		}
+
+		img {
+			width: 100%;
+			height: auto;
 		}
 	}
 </style>
