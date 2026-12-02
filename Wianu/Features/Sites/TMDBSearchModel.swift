@@ -6,6 +6,7 @@ import Observation
 final class TMDBSearchModel {
     var query = ""
     private(set) var results: [TMDBMediaResult] = []
+    private(set) var mediaLink: MediaDeepLink?
     private(set) var selectedMedia: TMDBMediaResult?
     private(set) var availability: TMDBWatchAvailability?
     private(set) var regions: [TMDBRegion] = []
@@ -21,6 +22,7 @@ final class TMDBSearchModel {
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var providerTask: Task<Void, Never>?
+    @ObservationIgnored private var mediaTask: Task<Void, Never>?
     @ObservationIgnored private var metadataTask: Task<Void, Never>?
     private var currentPage = 0
     private var totalPages = 0
@@ -68,6 +70,7 @@ final class TMDBSearchModel {
     }
 
     func queryChanged() {
+        cancelMediaLoading()
         loadMetadataIfNeeded()
         searchTask?.cancel()
         searchGeneration += 1
@@ -99,7 +102,9 @@ final class TMDBSearchModel {
     }
 
     func retry() {
-        if selectedMedia != nil {
+        if let mediaLink {
+            openMedia(id: mediaLink.id, type: mediaLink.mediaType)
+        } else if selectedMedia != nil {
             loadAvailability()
         } else {
             queryChanged()
@@ -122,18 +127,57 @@ final class TMDBSearchModel {
     }
 
     func select(_ media: TMDBMediaResult) {
+        cancelMediaLoading()
         selectedMedia = media
         availability = nil
         loadAvailability()
     }
 
     func clearSelection() {
+        let restoreSearch = selectedMedia != nil && results.isEmpty
+            && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        cancelMediaLoading()
         providerTask?.cancel()
         providerGeneration += 1
         selectedMedia = nil
         availability = nil
         isLoadingProviders = false
         errorMessage = nil
+        if restoreSearch {
+            queryChanged()
+        }
+    }
+
+    func openMedia(id: Int, type: TMDBMediaType) {
+        cancelMediaLoading()
+        mediaLink = MediaDeepLink(mediaType: type, id: id)
+        searchGeneration += 1
+        let generation = searchGeneration
+        isSearching = true
+        errorMessage = nil
+        mediaTask = Task {
+            do {
+                let media = try await client.media(id: id, type: type)
+                try Task.checkCancellation()
+                guard generation == searchGeneration else { return }
+                isSearching = false
+                select(media)
+            } catch {
+                guard !isCancellation(error), generation == searchGeneration else { return }
+                isSearching = false
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func cancelMediaLoading() {
+        guard mediaTask != nil || mediaLink != nil else { return }
+
+        mediaTask?.cancel()
+        mediaTask = nil
+        mediaLink = nil
+        searchGeneration += 1
+        isSearching = false
     }
 
     private func search(query: String, page: Int, generation: Int) async {

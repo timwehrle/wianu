@@ -147,7 +147,7 @@ struct CommandPaletteView: View {
 
     @ViewBuilder
     private var searchResultsSection: some View {
-        if !trimmedQuery.isEmpty {
+        if !trimmedQuery.isEmpty || search.mediaLink != nil {
             sectionHeader("Movies & TV")
             mediaResults
         } else if commands.isEmpty {

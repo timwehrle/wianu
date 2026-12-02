@@ -40,8 +40,77 @@ private actor CancelledSession: TMDBSession {
     }
 }
 
+private actor LinkedMediaSession: TMDBSession {
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let json = request.url?.path == "/v1/movie/238"
+            ? #"{"id":238,"title":"The Godfather","overview":"Story"}"#
+            : #"{"page":1,"total_pages":1,"results":[{"id":1,"media_type":"movie","title":"Dune"}]}"#
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        return (Data(json.utf8), response)
+    }
+}
+
+@Suite("Linked media")
+struct LinkedMediaTests {
+    @Test func `returning from linked media restores search results`() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "TMDBClientTests.link.\(UUID().uuidString)"))
+        let model = TMDBSearchModel(client: TMDBClient(session: LinkedMediaSession()), userDefaults: defaults)
+        model.query = "Dune"
+        model.queryChanged()
+        model.openMedia(id: 238, type: .movie)
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.selectedMedia == nil {
+            try #require(ContinuousClock.now < deadline, "Linked media did not load")
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        model.clearSelection()
+        while model.isSearching {
+            try #require(ContinuousClock.now < deadline, "Search did not finish")
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(model.results.map(\.title) == ["Dune"])
+    }
+}
+
 @Suite("TMDB client")
 struct TMDBClientTests {
+    @Test func `deep links accept only supported routes and positive decimal IDs`() throws {
+        let movie = try #require(URL(string: "wianu://movie/238"))
+        let tv = try #require(URL(string: "wianu://tv/1399"))
+        #expect(MediaDeepLink(url: movie)?.mediaType == .movie)
+        #expect(MediaDeepLink(url: movie)?.id == 238)
+        #expect(MediaDeepLink(url: tv)?.mediaType == .tv)
+        #expect(MediaDeepLink(url: tv)?.id == 1399)
+
+        for value in [
+            "https://movie/1",
+            "wianu://person/1",
+            "wianu://movie/0",
+            "wianu://movie/-1",
+            "wianu://movie/abc",
+            "wianu://movie/1/2",
+            "wianu://movie/1?x=1",
+            "wianu://movie/1#fragment",
+            "wianu://user@movie/1",
+            "wianu://movie:123/1",
+            "wianu://movie/"
+        ] {
+            let url = try #require(URL(string: value))
+            #expect(MediaDeepLink(url: url) == nil, "Accepted \(value)")
+        }
+    }
+
+    @Test func `TV detail fetch decodes the API response`() async throws {
+        let session = FixtureSession(#"{"id":1399,"name":"Show","overview":"Story"}"#)
+        let media = try await TMDBClient(session: session).media(id: 1399, type: .tv)
+        #expect(media.id == 1399)
+        #expect(media.mediaType == .tv)
+        #expect(media.title == "Show")
+        #expect(await session.capturedRequest()?.url?.path == "/v1/tv/1399")
+    }
+
     @Test func `empty weekly archive has no movies`() async throws {
         let session = FixtureSession(#"{"weeks":[]}"#)
         let movies = try await TMDBClient(session: session).weeklyMovies()

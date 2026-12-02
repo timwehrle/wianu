@@ -61,6 +61,20 @@ struct TMDBClient: Sendable {
         return movies
     }
 
+    func media(id: Int, type: TMDBMediaType) async throws -> TMDBMediaResult {
+        switch type {
+        case .movie:
+            let movie: WeeklyMovieResponse = try await request(path: "movie/\(id)")
+            return TMDBMediaResult(
+                id: movie.id, mediaType: .movie, title: movie.title, overview: movie.overview,
+                posterPath: movie.posterPath, releaseDate: movie.releaseDate, backdropPath: movie.backdropPath
+            )
+        case .tv:
+            let show: TMDBTVDetailResponse = try await request(path: "tv/\(id)")
+            return show.media
+        }
+    }
+
     func search(query: String, page: Int = 1, paced: Bool = false) async throws -> TMDBSearchPage {
         let parameters = [
             URLQueryItem(name: "query", value: query),
