@@ -72,6 +72,7 @@ struct ContentView: View {
                 }
             }
         }
+        .onOpenURL { model.openDeepLink($0) }
         .task {
             releaseNotes.prepare(isExistingUser: hasDismissedWelcome || !model.siteStore.sites.isEmpty)
             presentReleaseNotesIfNeeded()

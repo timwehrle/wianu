@@ -188,12 +188,17 @@ export async function publishWeekly(
 
 export async function getMovie(
 	id: number,
-	requestId: string
+	requestId: string,
+	language?: string
 ): Promise<WeeklyMovie> {
+	const parameters = new URLSearchParams();
+	if (language) {
+		parameters.set('language', language);
+	}
 	const raw = await tmdbGet(
 		`/movie/${id}`,
-		new URLSearchParams(),
-		`weekly-movie:${id}`,
+		parameters,
+		`weekly-movie:${id}:${language ?? ''}`,
 		cacheTtl.details,
 		requestId
 	);

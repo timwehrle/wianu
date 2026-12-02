@@ -1,6 +1,34 @@
 import Foundation
 import Observation
 
+struct MediaDeepLink: Equatable {
+    let mediaType: TMDBMediaType
+    let id: Int
+
+    init(mediaType: TMDBMediaType, id: Int) {
+        self.mediaType = mediaType
+        self.id = id
+    }
+
+    init?(url: URL) {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme?.lowercased() == "wianu",
+              components.user == nil, components.password == nil, components.port == nil,
+              components.query == nil, components.fragment == nil,
+              let host = components.host?.lowercased(),
+              let mediaType = TMDBMediaType(rawValue: host),
+              components.percentEncodedPath.first == "/"
+        else { return nil }
+
+        let idString = components.percentEncodedPath.dropFirst()
+        guard !idString.isEmpty, idString.utf8.allSatisfy({ (48 ... 57).contains($0) }),
+              let id = Int(idString), id > 0 else { return nil }
+
+        self.mediaType = mediaType
+        self.id = id
+    }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -159,6 +187,13 @@ extension AppModel {
         navigate(to: searchURL)
     }
 
+    func openDeepLink(_ url: URL) {
+        guard let link = MediaDeepLink(url: url) else { return }
+
+        showCommandPalette(query: tmdbSearch.query)
+        tmdbSearch.openMedia(id: link.id, type: link.mediaType)
+    }
+
     func showCommandPalette(query: String? = nil) {
         let wasPresented = isCommandPalettePresented
 
@@ -305,6 +340,7 @@ extension AppModel {
         guard isCommandPalettePresented else { return }
 
         isCommandPalettePresented = false
+        tmdbSearch.cancelMediaLoading()
         trackSelectedPage()
     }
 

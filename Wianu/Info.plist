@@ -4,6 +4,13 @@
 <dict>
 	<key>CFBundleGetInfoString</key>
 	<string></string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array><string>wianu</string></array>
+		</dict>
+	</array>
 	<key>CFBundleSignature</key>
 	<string></string>
 	<key>SUEnableAutomaticChecks</key>

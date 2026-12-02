@@ -98,4 +98,19 @@ struct WeeklyMovieResponse: Decodable {
     let backdropPath: String?
     let posterPath: String?
     let releaseDate: String?
+
+    var media: TMDBMediaResult {
+        TMDBMediaResult(
+            id: id, mediaType: .movie, title: title, overview: overview,
+            posterPath: posterPath, releaseDate: releaseDate, backdropPath: backdropPath
+        )
+    }
+}
+
+struct TMDBTVDetailResponse: Decodable {
+    let media: TMDBMediaResult
+
+    init(from decoder: Decoder) throws {
+        media = try TMDBMediaResult(from: decoder, mediaType: .tv)
+    }
 }
