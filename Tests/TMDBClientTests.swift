@@ -52,6 +52,26 @@ private actor LinkedMediaSession: TMDBSession {
 
 @Suite("Linked media")
 struct LinkedMediaTests {
+    @Test(arguments: [TMDBMediaType.movie, .tv])
+    func `linked details request the configured language`(type: TMDBMediaType) async throws {
+        let json = type == .movie
+            ? #"{"id":238,"title":"Der Pate","overview":"Geschichte","posterPath":"/poster.jpg"}"#
+            : #"{"id":238,"name":"Die Serie","overview":"Geschichte"}"#
+        let session = FixtureSession(json)
+        let media = try await TMDBClient(session: session, language: "de_DE").media(id: 238, type: type)
+        let request = try #require(await session.capturedRequest())
+        let url = try #require(request.url)
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+
+        #expect(components.path == "/v1/\(type.rawValue)/238")
+        #expect(components.queryItems?.contains(URLQueryItem(name: "language", value: "de-DE")) == true)
+        #expect(media.title == (type == .movie ? "Der Pate" : "Die Serie"))
+        #expect(media.overview == "Geschichte")
+        if type == .movie {
+            #expect(media.posterPath == "/poster.jpg")
+        }
+    }
+
     @Test func `returning from linked media restores search results`() async throws {
         let defaults = try #require(UserDefaults(suiteName: "TMDBClientTests.link.\(UUID().uuidString)"))
         let model = TMDBSearchModel(client: TMDBClient(session: LinkedMediaSession()), userDefaults: defaults)
