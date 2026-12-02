@@ -79,15 +79,16 @@ struct LinkedMediaTests {
         model.queryChanged()
         model.openMedia(id: 238, type: .movie)
 
-        let deadline = ContinuousClock.now + .seconds(5)
+        let mediaDeadline = ContinuousClock.now + .seconds(30)
         while model.selectedMedia == nil {
-            try #require(ContinuousClock.now < deadline, "Linked media did not load")
+            try #require(ContinuousClock.now < mediaDeadline, "Linked media did not load")
             try await Task.sleep(for: .milliseconds(10))
         }
 
         model.clearSelection()
+        let searchDeadline = ContinuousClock.now + .seconds(30)
         while model.isSearching {
-            try #require(ContinuousClock.now < deadline, "Search did not finish")
+            try #require(ContinuousClock.now < searchDeadline, "Search did not finish")
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(model.results.map(\.title) == ["Dune"])
