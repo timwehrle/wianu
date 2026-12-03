@@ -5,8 +5,6 @@
   </picture>
 </p>
 
-<br>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Assets/wianu-wordmark-light.svg">
@@ -14,11 +12,11 @@
   </picture>
 </p>
 
-<br>
-
 <p align="center">
   All your streaming. One home.
 </p>
+
+<br>
 
 <img src="Assets/wianu-home.png" alt="Wianu showing streaming services, Continue Watching, and a watchlist alongside Apple TV">
 
