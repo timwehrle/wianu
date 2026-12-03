@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import heroImage from '#lib/assets/trip-to-the-moon-1902.jpg';
 	import ScrollReveal from '#lib/components/ScrollReveal.svelte';
 </script>
 
 <figure
 	class="hero-backdrop relative isolate m-3 flex min-h-[calc(100svh-24px)] items-end overflow-hidden bg-ink text-paper"
 >
-	<img
+	<enhanced:img
 		class="absolute inset-0 -z-10 h-full w-full object-cover"
-		src={heroImage}
+		src="#lib/assets/trip-to-the-moon-1902.jpg"
 		alt="A production still from Georges Méliès's A Trip to the Moon"
 		fetchpriority="high"
 	/>
