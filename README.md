@@ -5,12 +5,16 @@
   </picture>
 </p>
 
+<br>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="Assets/wianu-wordmark-light.svg">
     <img src="Assets/wianu-wordmark.svg" width="240" alt="wianu">
   </picture>
 </p>
+
+<br>
 
 <p align="center">
   All your streaming. One home.
