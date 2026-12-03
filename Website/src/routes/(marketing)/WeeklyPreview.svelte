@@ -70,9 +70,7 @@
 	aria-labelledby="weekly-title"
 >
 	<div class="page-container">
-		<div
-			class="grid gap-8 lg:grid-cols-12 lg:gap-6"
-		>
+		<div class="grid gap-8 lg:grid-cols-12 lg:gap-6">
 			<div class="lg:col-span-9 lg:col-start-4">
 				<div class="flex flex-wrap items-end justify-between gap-6">
 					<h2
