@@ -1,15 +1,11 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Assets/WianuIcon.png">
-    <img src="Assets/WianuIcon-dark.png" width="120" alt="Wianu app icon">
-  </picture>
+  <a href="Assets/WianuIcon-dark.png#gh-light-mode-only"><img src="Assets/WianuIcon-dark.png" width="120" alt="Wianu app icon"></a>
+  <a href="Assets/WianuIcon.png#gh-dark-mode-only"><img src="Assets/WianuIcon.png" width="120" alt="Wianu app icon"></a>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Assets/wianu-wordmark-light.svg">
-    <img src="Assets/wianu-wordmark.svg" width="240" alt="wianu">
-  </picture>
+  <a href="Assets/wianu-wordmark.svg#gh-light-mode-only"><img src="Assets/wianu-wordmark.svg" width="240" alt="wianu"></a>
+  <a href="Assets/wianu-wordmark-light.svg#gh-dark-mode-only"><img src="Assets/wianu-wordmark-light.svg" width="240" alt="wianu"></a>
 </p>
 
 <p align="center">
