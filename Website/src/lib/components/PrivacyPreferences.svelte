@@ -292,7 +292,7 @@
 		bind:this={preferences}
 		bind:offsetHeight={noticeHeight}
 		id="privacy-preferences"
-		class="fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white/92 p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible"
+		class="fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible"
 		transition:fly={{ y: 12, duration: prefersReducedMotion.current ? 0 : 220 }}
 		aria-labelledby="privacy-title"
 		aria-describedby="privacy-description"

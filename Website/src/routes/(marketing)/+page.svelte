@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import DownloadButton from './DownloadButton.svelte';
 	import HomeHero from './HomeHero.svelte';
 	import WeeklyPreview from './WeeklyPreview.svelte';
 
@@ -24,10 +24,7 @@
 	aria-labelledby="download-title"
 >
 	<div class="grid gap-8 border-t border-ink pt-5 lg:grid-cols-12 lg:gap-6">
-		<p class="eyebrow lg:col-span-3">
-			Made for the moments<br />you make time for
-		</p>
-		<div class="lg:col-span-9">
+		<div class="lg:col-span-9 lg:col-start-4">
 			<h2
 				id="download-title"
 				class="max-w-4xl text-[clamp(3.5rem,8vw,8rem)] leading-[0.95]"
@@ -40,13 +37,7 @@
 				<p class="text-lg text-secondary">
 					A better home for everything you watch.
 				</p>
-				<a
-					class="download-button"
-					href={resolve('download')}
-					data-sveltekit-reload
-					target="_blank"
-					rel="noopener noreferrer">Download for macOS <span>26+</span></a
-				>
+				<DownloadButton />
 			</div>
 		</div>
 	</div>

@@ -78,29 +78,7 @@ body {
 	.page-frame {
 		padding-block: var(--page-top) var(--space-fluid-lg);
 	}
-	.film-grain {
-		position: relative;
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-	.film-grain::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: url('/textures/film-grain.svg') repeat;
-		opacity: 0.12;
-		pointer-events: none;
-	}
 }
-.eyebrow {
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	line-height: 1.5;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-}
-
 .nav-link {
 	color: inherit;
 	text-decoration: none;
@@ -109,25 +87,4 @@ body {
 .nav-link:hover {
 	text-decoration: underline;
 	text-underline-offset: 0.25em;
-}
-
-.download-button {
-	display: inline-flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 3rem;
-	padding: 1rem 1.25rem;
-	background: var(--color-ink);
-	color: var(--color-paper);
-	text-decoration: none;
-	font-size: 0.875rem;
-}
-
-.download-button:hover {
-	background: var(--color-secondary);
-}
-
-.download-button span {
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
 }

@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import ScrollReveal from '#lib/components/ScrollReveal.svelte';
+	import Eyebrow from '#lib/components/Eyebrow.svelte';
+	import DownloadButton from './DownloadButton.svelte';
+	import FeatureCard from './FeatureCard.svelte';
 </script>
 
 <figure
-	class="hero-backdrop relative isolate m-3 flex min-h-[calc(100svh-24px)] items-end overflow-hidden bg-ink text-paper"
+	class="hero-backdrop relative isolate m-1 flex min-h-[calc(100svh-8px)] items-end overflow-hidden bg-ink text-paper sm:m-3 sm:min-h-[calc(100svh-24px)]"
 >
 	<enhanced:img
 		class="absolute inset-0 -z-10 h-full w-full object-cover"
@@ -28,20 +30,14 @@
 			<div
 				class="flex max-w-md flex-col items-start gap-7 lg:col-span-4 lg:justify-self-end"
 			>
-				<p class="text-lg leading-relaxed">
+				<p class="text-lg leading-relaxed sm:text-2xl">
 					Your streaming services, watchlist and a curated selection of films.
 					Together in one native Mac app.
 				</p>
-				<a
-					class="bg-paper px-6 py-4 text-sm text-ink no-underline hover:bg-panel"
-					href={resolve('download')}
-					data-sveltekit-reload
-					target="_blank"
-					rel="noopener noreferrer">Download for macOS 26+</a
-				>
+				<DownloadButton light />
 			</div>
 		</div>
-		<p class="eyebrow mt-16 text-white/80 sm:mt-24">
+		<Eyebrow class="mt-16 text-white/80 sm:mt-24">
 			<a
 				class="text-inherit underline underline-offset-4"
 				href="https://commons.wikimedia.org/wiki/File:M%C3%A9li%C3%A8s_Trip_to_the_Moon_cannon_still.jpg"
@@ -49,7 +45,7 @@
 				rel="noopener noreferrer"
 				>A Trip to the Moon (1902) · Georges Méliès · Wikimedia Commons</a
 			>
-		</p>
+		</Eyebrow>
 	</div>
 </figure>
 
@@ -67,9 +63,12 @@
 					loading="lazy"
 				/>
 			</div>
-			<figcaption class="eyebrow mt-4">
+			<Eyebrow
+				as="figcaption"
+				class="mt-4"
+			>
 				<span>Wianu for macOS</span>
-			</figcaption>
+			</Eyebrow>
 		</figure></ScrollReveal
 	>
 </section>
@@ -80,48 +79,42 @@
 	aria-labelledby="features-title"
 >
 	<div class="grid gap-8 border-t border-ink pt-5 lg:grid-cols-12 lg:gap-6">
-		<p class="eyebrow lg:col-span-3">
-			A little more watching.<br />A little less searching.
-		</p>
 		<h2
 			id="features-title"
-			class="max-w-4xl text-[clamp(2.8rem,6vw,6rem)] leading-[1.02] lg:col-span-9"
+			class="max-w-4xl text-[clamp(2.8rem,6vw,6rem)] leading-[1.02] lg:col-span-9 lg:col-start-4"
 		>
 			Everything you want to watch, in its place.
 		</h2>
 	</div>
 	<div class="mt-20 grid gap-16 md:grid-cols-2 md:gap-8 lg:mt-32">
-		<article class="border-t border-line pt-5">
-			<div class="relative aspect-square overflow-hidden bg-panel">
+		<FeatureCard
+			label="Your services and continue watching"
+			title="Pick up where you left off."
+			description="Your streaming sites and the shows and films you're watching, together in one sidebar and ready for next time."
+		>
+			{#snippet image()}
 				<enhanced:img
 					class="absolute inset-0 block h-full w-full object-cover"
 					src="#lib/assets/wianu-continue-watching-1920.png"
 					alt="Wianu's Continue Watching list alongside Apple TV"
 					loading="lazy"
 				/>
-			</div>
-			<p class="eyebrow mt-8">Your services and continue watching</p>
-			<h3 class="mt-5 text-3xl">Pick up where you left off.</h3>
-			<p class="mt-4 max-w-sm leading-relaxed text-secondary">
-				Your streaming sites and the shows and films you're watching, together
-				in one sidebar and ready for next time.
-			</p>
-		</article>
-		<article class="border-t border-line pt-5 md:mt-16">
-			<div class="relative aspect-square overflow-hidden bg-panel">
+			{/snippet}
+		</FeatureCard>
+		<FeatureCard
+			class="md:mt-16"
+			label="Your watchlist"
+			title="Keep something for later."
+			description="Save the films you want to see. They'll be there when you have time to watch."
+		>
+			{#snippet image()}
 				<enhanced:img
 					class="absolute inset-0 block h-full w-full object-cover"
 					src="#lib/assets/wianu-watchlist-1920.png"
 					alt="Films saved to the Wianu watchlist alongside Apple TV"
 					loading="lazy"
 				/>
-			</div>
-			<p class="eyebrow mt-8">Your watchlist</p>
-			<h3 class="mt-5 text-3xl">Keep something for later.</h3>
-			<p class="mt-4 max-w-sm leading-relaxed text-secondary">
-				Save the films you want to see. They'll be there when you have time to
-				watch.
-			</p>
-		</article>
+			{/snippet}
+		</FeatureCard>
 	</div>
 </section>

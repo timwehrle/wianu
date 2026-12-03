@@ -6,6 +6,7 @@
 	import type { WeeklyEntry, WeeklySelectionMovie } from '#lib/weekly/types.js';
 	import { issueDate } from './weekly/utils';
 	import Wordmark from '#lib/components/Wordmark.svelte';
+	import Eyebrow from '#lib/components/Eyebrow.svelte';
 	import TextLink from '#lib/components/TextLink.svelte';
 
 	let {
@@ -50,8 +51,9 @@
 			{:else}<div class="aspect-video bg-white/10"></div>{/if}
 			<div class="mt-4 flex items-baseline justify-between gap-4">
 				<h3 class="text-2xl">{movie.title}</h3>
-				{#if movie.releaseDate}<span class="eyebrow text-white/65"
-						>{movie.releaseDate.slice(0, 4)}</span
+				{#if movie.releaseDate}<Eyebrow
+						as="span"
+						class="text-white/65">{movie.releaseDate.slice(0, 4)}</Eyebrow
 					>{/if}
 			</div>
 		</a>
@@ -69,12 +71,9 @@
 >
 	<div class="page-container">
 		<div
-			class="grid gap-8 border-t border-white/30 pt-5 lg:grid-cols-12 lg:gap-6"
+			class="grid gap-8 lg:grid-cols-12 lg:gap-6"
 		>
-			<p class="eyebrow text-white/65 lg:col-span-3">
-				An independent selection<br />For your next watch
-			</p>
-			<div class="lg:col-span-9">
+			<div class="lg:col-span-9 lg:col-start-4">
 				<div class="flex flex-wrap items-end justify-between gap-6">
 					<h2
 						id="weekly-title"
@@ -83,9 +82,9 @@
 						<span class="inline-block w-[2.54em] shrink-0"><Wordmark /></span>
 						<span>weekly</span>
 					</h2>
-					{#if selection}<p class="eyebrow text-white/65">
+					{#if selection}<Eyebrow class="text-white/65">
 							{issueDate(selection.week)}
-						</p>{/if}
+						</Eyebrow>{/if}
 				</div>
 				<div class="mt-8 flex flex-wrap items-end justify-between gap-6">
 					<p class="max-w-md text-lg leading-relaxed text-white/75">
@@ -100,7 +99,7 @@
 				{@render filmCard(movies[0], true)}
 				{#if movies.length > 1}
 					<div class="mt-10 flex items-center justify-between gap-4">
-						<p class="eyebrow text-white/65">More from this issue</p>
+						<Eyebrow class="text-white/65">More from this issue</Eyebrow>
 						{#if carousel}
 							<div class="flex items-center gap-1">
 								<button
