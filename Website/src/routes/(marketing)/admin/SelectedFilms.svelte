@@ -23,24 +23,22 @@
 	} = $props();
 </script>
 
-<section
-	class="selected-films"
-	aria-labelledby="selected-films-title"
->
-	<div class="selection-heading">
+<section aria-labelledby="selected-films-title">
+	<div class="mb-8 flex flex-wrap items-baseline justify-between gap-4">
 		<div>
 			<h2
-				class="admin-heading"
+				class="text-heading"
 				id="selected-films-title"
 			>
 				{selection ? selection.week : 'New issue'}
 			</h2>
-			<p>
+			<p class="text-small text-secondary">
 				{selection ? 'Published' : 'Not published'}
 			</p>
 		</div>
-		<div class="selection-actions">
-			<span>{selected.length} of 5 films</span>
+		<div class="flex flex-wrap items-center gap-4">
+			<span class="text-small text-secondary">{selected.length} of 5 films</span
+			>
 			<Button
 				variant="primary"
 				type="submit"
@@ -55,7 +53,7 @@
 
 	{#if message}
 		<p
-			class="message"
+			class="my-4 text-secondary"
 			role="status"
 		>
 			{message}
@@ -72,24 +70,30 @@
 			name="week"
 			value={selection?.week ?? ''}
 		/>
-		<ol>
+		<ol class="list-none">
 			{#each selected as movie, index (movie.id)}
-				<li>
+				<li class="border-t border-line pt-6 pb-8">
 					<input
 						type="hidden"
 						name="movieId"
 						value={movie.id}
 					/>
-					<div class="film-heading">
+					<div
+						class="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 min-[576px]:grid-cols-[3rem_minmax(0,1fr)_auto]"
+					>
 						<span
-							class="position"
+							class="font-sans text-title leading-(--leading-heading) whitespace-nowrap text-secondary"
 							aria-hidden="true">{String(index + 1).padStart(2, '0')}</span
 						>
-						<div class="film-title">
-							<h3>{movie.title}</h3>
-							{#if movie.releaseDate}<p>{movie.releaseDate.slice(0, 4)}</p>{/if}
+						<div class="min-w-0">
+							<h3 class="wrap-anywhere text-title">{movie.title}</h3>
+							{#if movie.releaseDate}<p class="mt-1 text-small text-secondary">
+									{movie.releaseDate.slice(0, 4)}
+								</p>{/if}
 						</div>
-						<div class="controls">
+						<div
+							class="col-start-2 flex flex-wrap gap-1 min-[576px]:col-start-3 min-[576px]:row-start-1"
+						>
 							<Button
 								size="icon"
 								type="button"
@@ -136,12 +140,14 @@
 						value={movie.backdropPath}
 						onchange={(path) => onBackdropChange(movie.id, path)}
 					/>
-					<div class="reason-field">
-						<label for={`reason-${movie.id}`}
+					<div class="mt-6 ml-15 grid min-w-0 gap-2">
+						<label
+							class="font-semibold"
+							for={`reason-${movie.id}`}
 							>Why did you pick {movie.title}? (optional)</label
 						>
 						<textarea
-							class="admin-field"
+							class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 w-full min-w-0 resize-y"
 							id={`reason-${movie.id}`}
 							name="reason"
 							value={movie.reason}
@@ -153,110 +159,8 @@
 				</li>
 			{/each}
 		</ol>
-		{#if selected.length === 0}<p class="empty">
+		{#if selected.length === 0}<p class="my-4 text-secondary">
 				Search for a film and select Add to build this issue.
 			</p>{/if}
 	</form>
 </section>
-
-<style lang="scss">
-	.selection-heading {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-4);
-		flex-wrap: wrap;
-		margin-bottom: var(--space-8);
-
-		p,
-		span {
-			color: var(--muted-foreground);
-			font-size: var(--text-small);
-		}
-	}
-
-	ol {
-		list-style: none;
-
-		li {
-			padding: var(--space-6) 0 var(--space-8);
-			border-top: var(--border-width) solid var(--border);
-		}
-	}
-
-	.film-heading {
-		display: grid;
-		grid-template-columns: var(--space-12) minmax(0, 1fr);
-		align-items: start;
-		gap: var(--space-3);
-
-		@include at-least(small) {
-			grid-template-columns: var(--space-12) minmax(0, 1fr) auto;
-		}
-	}
-
-	.position {
-		color: var(--muted-foreground);
-		font-family: var(--font-serif);
-		font-size: var(--text-title);
-		line-height: var(--leading-heading);
-	}
-
-	.film-title {
-		min-width: 0;
-
-		h3 {
-			font-size: var(--text-title);
-			overflow-wrap: anywhere;
-		}
-
-		p {
-			margin-top: var(--space-1);
-			color: var(--muted-foreground);
-			font-size: var(--text-small);
-		}
-	}
-
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		grid-column: 2;
-		gap: var(--space-1);
-
-		@include at-least(small) {
-			grid-column: 3;
-			grid-row: 1;
-		}
-	}
-
-	.reason-field {
-		grid-template-columns: minmax(0, 1fr);
-		display: grid;
-		gap: var(--space-2);
-		margin-top: var(--space-6);
-		margin-left: calc(var(--space-12) + var(--space-3));
-
-		label {
-			font-weight: var(--weight-semibold);
-		}
-
-		textarea {
-			width: 100%;
-			min-width: 0;
-			resize: vertical;
-		}
-	}
-
-	.selection-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-4);
-	}
-
-	.empty,
-	.message {
-		margin-block: var(--space-4);
-		color: var(--muted-foreground);
-	}
-</style>

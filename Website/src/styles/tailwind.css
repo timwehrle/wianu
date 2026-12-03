@@ -1,0 +1,88 @@
+@layer reset, theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+@theme static {
+	--font-sans: 'Instrument Sans Variable', sans-serif;
+	--font-mono: 'IBM Plex Mono', monospace;
+	--text-small: 0.875rem;
+	--text-body: 1rem;
+	--text-body-large: 1.25rem;
+	--text-lead: clamp(1.25rem, calc(1.125rem + 0.75vw), 1.75rem);
+	--text-title: clamp(1.75rem, calc(1.5rem + 1vw), 2.5rem);
+	--text-heading-small: clamp(2rem, calc(1.75rem + 1.25vw), 3rem);
+	--text-heading: clamp(2.5rem, calc(2rem + 2vw), 4rem);
+	--text-heading-large: clamp(3rem, calc(2.25rem + 3.5vw), 5.5rem);
+	--text-heading-display: clamp(3rem, calc(2rem + 6vw), 8rem);
+	--text-display: clamp(3.75rem, calc(2.25rem + 7.5vw), 9rem);
+	--text-masthead: clamp(5rem, calc(2.5rem + 18vw), 20rem);
+	--text-deck: clamp(2rem, calc(1.5rem + 2.5vw), 4rem);
+	--text-editorial: clamp(1.75rem, calc(1.5rem + 1.25vw), 2.75rem);
+	--text-editorial-meta: clamp(1.5rem, calc(1.25rem + 1.25vw), 2.5rem);
+	--text-number: clamp(7rem, calc(4rem + 20vw), 22rem);
+	--leading-display: 0.75;
+	--leading-heading: 1;
+	--leading-copy: 1.25;
+	--leading-body: 1.5;
+	--leading-reading: 1.75;
+	--weight-regular: 400;
+	--weight-semibold: 600;
+	--space-fluid-sm: clamp(
+		calc(var(--spacing) * 6),
+		3vw,
+		calc(var(--spacing) * 12)
+	);
+	--space-fluid-md: clamp(
+		calc(var(--spacing) * 8),
+		4vw,
+		calc(var(--spacing) * 16)
+	);
+	--space-fluid-lg: clamp(
+		calc(var(--spacing) * 12),
+		6vw,
+		calc(var(--spacing) * 24)
+	);
+	--space-fluid-xl: clamp(
+		calc(var(--spacing) * 16),
+		8vw,
+		calc(var(--spacing) * 32)
+	);
+	--space-section: clamp(
+		calc(var(--spacing) * 20),
+		10vw,
+		calc(var(--spacing) * 40)
+	);
+	--grid-gap: clamp(calc(var(--spacing) * 2), 2vw, calc(var(--spacing) * 8));
+	--page-width: 100rem;
+	--page-gutter: clamp(calc(var(--spacing) * 3), 2vw, calc(var(--spacing) * 8));
+	--page-top: clamp(
+		calc(calc(var(--spacing) * 24) + calc(var(--spacing) * 4)),
+		8vw,
+		calc(var(--spacing) * 32)
+	);
+	--content-width: calc(var(--page-width) - 2 * var(--page-gutter));
+	--measure-prose: 50rem;
+	--measure-copy: 35rem;
+	--measure-short: 25rem;
+	--measure-editorial: 36ch;
+	--control-size: 2.75rem;
+	--poster-thumbnail-width: 2.75rem;
+	--icon-size: 1.25rem;
+	--link-icon-box-size: 1.75rem;
+	--radius-small: 0.1875rem;
+	--border-width: 1px;
+	--focus-width: 2px;
+	--focus-offset: calc(var(--spacing) * 1);
+	--color-paper: #f7f6f2;
+	--color-ink: #171717;
+	--color-secondary: #666660;
+	--color-line: #dcdad5;
+	--color-panel: #eae9e5;
+	--color-surface: #dcdad5;
+	--color-muted: #e8e6e1;
+	--color-image-placeholder: #e5e3df;
+	--color-overlay: rgb(0 0 0 / 25%);
+}

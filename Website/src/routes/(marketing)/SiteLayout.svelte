@@ -6,23 +6,11 @@
 	let { children } = $props();
 </script>
 
-<div class="site-shell">
+<div class="flex min-h-screen flex-col">
 	<SiteNav />
-	<main class="site-layout">
+	<main class="flex-1">
 		{@render children()}
 	</main>
 	<SiteFooter />
 	<PrivacyPreferences />
 </div>
-
-<style>
-	.site-shell {
-		display: flex;
-		min-height: 100vh;
-		flex-direction: column;
-	}
-
-	.site-layout {
-		flex: 1;
-	}
-</style>

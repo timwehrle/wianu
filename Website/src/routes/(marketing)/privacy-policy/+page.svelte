@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Privacy Policy - Wianu</title>
+	<title>Privacy Policy - wianu</title>
 	<meta
 		name="description"
 		content="How the Wianu website, API, and app analytics process data, and how to exercise your privacy rights."
@@ -13,7 +13,7 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="updated">Last updated: 26 November 2026</p>
+	<p class="mb-8 text-sm text-secondary">Last updated: 26 November 2026</p>
 	<section>
 		<h2>Scope and controller</h2>
 		<p>
@@ -97,7 +97,10 @@
 			under Article 6(1)(f) GDPR.
 		</p>
 	</section>
-	<section id="analytics-settings">
+	<section
+		id="analytics-settings"
+		class="scroll-mt-(--page-top)"
+	>
 		<h2>Umami analytics</h2>
 		<p>
 			Only if you allow it, we use Umami to understand how visitors use this
@@ -136,7 +139,8 @@
 			>.
 		</p>
 		<Button
-			class="privacy-action"
+			class="mt-5"
+			variant="primary"
 			type="button"
 			onclick={openPrivacySettings}>Change analytics choice</Button
 		>
@@ -146,7 +150,10 @@
 			</p></noscript
 		>
 	</section>
-	<section id="app-analytics">
+	<section
+		id="app-analytics"
+		class="scroll-mt-(--page-top)"
+	>
 		<h2>App usage analytics</h2>
 		<p>
 			Wianu uses self-hosted Umami analytics to understand how the app is used
@@ -247,18 +254,3 @@
 		</p>
 	</section>
 </LegalPage>
-
-<style>
-	.updated {
-		margin-bottom: var(--space-8);
-		color: var(--secondary-foreground);
-		font-size: var(--text-small);
-	}
-	#analytics-settings,
-	#app-analytics {
-		scroll-margin-top: var(--page-top);
-	}
-	#analytics-settings :global(.privacy-action) {
-		margin-top: var(--space-5);
-	}
-</style>

@@ -48,30 +48,16 @@
 </script>
 
 <span
-	class="artwork"
+	class="block aspect-16/10 w-[clamp(4rem,9vw,7rem)] shrink-0 overflow-hidden bg-image-placeholder"
 	bind:this={element}
 	aria-hidden="true"
 >
-	{#if image}<img
+	{#if image}
+		<img
+			class="block h-full w-full object-cover"
 			src={image}
 			alt=""
 			loading="lazy"
-		/>{/if}
+		/>
+	{/if}
 </span>
-
-<style lang="scss">
-	.artwork {
-		display: block;
-		width: clamp(4rem, 9vw, 7rem);
-		aspect-ratio: 16 / 10;
-		flex-shrink: 0;
-		overflow: hidden;
-		background: var(--image-placeholder);
-	}
-	img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-</style>

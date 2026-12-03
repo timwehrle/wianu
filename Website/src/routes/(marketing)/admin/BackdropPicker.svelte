@@ -3,11 +3,13 @@
 	import Button from '#lib/components/Button.svelte';
 
 	let {
+		idPrefix = 'weekly',
 		id,
 		title,
 		value,
 		onchange
 	}: {
+		idPrefix?: string;
 		id: number;
 		title: string;
 		value: string | null;
@@ -47,17 +49,17 @@
 	}
 </script>
 
-<div class="artwork">
+<div class="mt-6 ml-15 grid min-w-0 gap-3">
 	<input
 		type="hidden"
 		name="backdrop"
 		value={value ?? ''}
 	/>
-	<p class="artwork-label">Image</p>
-	<div class="preview">
+	<p class="font-semibold">Image</p>
+	<div class="flex flex-wrap items-center gap-4">
 		{#if value}
 			<img
-				class="current"
+				class="aspect-video w-[min(100%,16rem)] object-cover"
 				src={resolve('/(api)/images/tmdb/[size]/[file]', {
 					size: 'w500',
 					file: value.slice(1)
@@ -65,9 +67,15 @@
 				alt={`Selected image for ${title}`}
 			/>
 		{:else}
-			<div class="placeholder">No image selected</div>
+			<div
+				class="grid aspect-video w-[min(100%,16rem)] place-items-center bg-surface p-4 text-center text-secondary"
+			>
+				No image selected
+			</div>
 		{/if}
-		<div class="preview-actions">
+		<div
+			class="grid justify-items-start gap-3 [&_p]:text-small [&_p]:text-secondary"
+		>
 			<p>
 				{value ? 'Selected image' : 'The poster will be used if available.'}
 			</p>
@@ -76,7 +84,7 @@
 				onclick={loadImages}
 				disabled={loading}
 				aria-expanded={open}
-				aria-controls={`images-${id}`}
+				aria-controls={`${idPrefix}-images-${id}`}
 			>
 				{loading
 					? 'Loading images…'
@@ -89,31 +97,32 @@
 		</div>
 	</div>
 	{#if error}<p
-			class="error"
+			class="text-ink"
 			role="alert"
 		>
 			{error}
 		</p>{/if}
 	<div
-		id={`images-${id}`}
+		id={`${idPrefix}-images-${id}`}
 		hidden={!open}
 	>
 		{#if open && images}
 			{#if images.length === 0}<p>No backdrops available for this film.</p>{/if}
 			<div
-				class="images"
+				class="grid max-h-96 grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-3 overflow-y-auto p-1"
 				role="group"
 				aria-label={`Choose an image for ${title}`}
 			>
 				{#each images as path, index (path)}
 					<button
 						type="button"
-						class:selected={path === value}
+						class="relative cursor-pointer overflow-hidden border-0 bg-surface p-0 focus-visible:outline-offset-0 aria-pressed:ring-3 aria-pressed:ring-ink"
 						aria-label={`Select image ${index + 1} for ${title}`}
 						aria-pressed={path === value}
 						onclick={() => onchange(path)}
 					>
 						<img
+							class="aspect-video w-full object-cover"
 							src={resolve('/(api)/images/tmdb/[size]/[file]', {
 								size: 'w500',
 								file: path.slice(1)
@@ -121,97 +130,16 @@
 							alt=""
 							loading="lazy"
 						/>
-						{#if path === value}<span class="selected-label">Selected</span
-							>{/if}
+						{#if path === value}
+							<span
+								class="absolute right-2 bottom-2 bg-ink px-2 py-1 text-small text-paper"
+							>
+								Selected
+							</span>
+						{/if}
 					</button>
 				{/each}
 			</div>
 		{/if}
 	</div>
 </div>
-
-<style lang="scss">
-	.artwork {
-		display: grid;
-		gap: var(--space-3);
-		margin-top: var(--space-6);
-		margin-left: calc(var(--space-12) + var(--space-3));
-		min-width: 0;
-	}
-	.artwork-label {
-		font-weight: var(--weight-semibold);
-	}
-	.preview {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-4);
-		align-items: center;
-	}
-	.current,
-	.placeholder {
-		width: min(100%, 16rem);
-		aspect-ratio: 16 / 9;
-		border-radius: var(--space-3);
-	}
-	.current {
-		object-fit: cover;
-	}
-	.placeholder {
-		display: grid;
-		place-items: center;
-		padding: var(--space-4);
-		background: var(--surface);
-		color: var(--muted-foreground);
-		text-align: center;
-	}
-	.preview-actions {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-3);
-	}
-	.preview-actions p {
-		color: var(--muted-foreground);
-		font-size: var(--text-small);
-	}
-	.error {
-		color: var(--accent-text);
-	}
-	.images {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
-		gap: var(--space-3);
-		max-height: 24rem;
-		overflow-y: auto;
-		padding: var(--space-1);
-	}
-	.images button {
-		position: relative;
-		padding: 0;
-		border: 0;
-		border-radius: var(--space-2);
-		background: var(--surface);
-		cursor: pointer;
-		overflow: hidden;
-	}
-	.images button.selected {
-		box-shadow: 0 0 0 3px var(--accent);
-	}
-	.images button:focus-visible {
-		outline-offset: 0;
-	}
-	.images img {
-		width: 100%;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-	}
-	.selected-label {
-		position: absolute;
-		right: var(--space-2);
-		bottom: var(--space-2);
-		padding: var(--space-1) var(--space-2);
-		border-radius: 999px;
-		background: #1d1d1f;
-		color: #fff;
-		font-size: var(--text-small);
-	}
-</style>

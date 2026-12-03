@@ -52,24 +52,26 @@
 </script>
 
 <svelte:head>
-	<title>Weekly editor - Wianu</title>
+	<title>Admin - wianu</title>
 	<meta
 		name="robots"
 		content="noindex, nofollow"
 	/>
 </svelte:head>
 
-<section class="weekly-admin page-frame">
-	<header class="page-header">
+<section class="page-frame max-w-7xl">
+	<header class="flex flex-wrap items-end justify-between gap-6 pb-8">
 		<div>
-			<h1>Weekly</h1>
+			<h1 class="my-2 text-heading">weekly</h1>
 		</div>
 		{#if data.authenticated}
-			<div class="header-actions">
+			<div
+				class="flex items-center gap-6 [&_a]:text-inherit [&_a]:underline-offset-[0.2em]"
+			>
 				<a
 					href={resolve('weekly')}
 					target="_blank"
-					rel="noopener noreferrer">View Weekly ↗</a
+					rel="noopener noreferrer">View weekly ↗</a
 				>
 				<form
 					method="POST"
@@ -85,20 +87,21 @@
 		<WeeklyLogin message={form?.message} />
 	{:else}
 		<nav
-			class="issues"
+			class="bg-surface p-6"
 			aria-label="Weekly issues"
 		>
-			<div class="issues-heading">
-				<h2>Issues</h2>
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<h2 class="font-sans text-body font-semibold">Issues</h2>
 				{#if data.canCreate}<a
-						class="new-issue"
+						class="font-semibold text-ink underline-offset-[0.2em]"
 						href={`${resolve('/(marketing)/admin')}?new=1`}
 						data-sveltekit-reload>New issue</a
 					>{/if}
 			</div>
-			<div class="issue-list">
+			<div class="mt-4 flex flex-wrap gap-2">
 				{#each data.archive as entry (entry.week)}
 					<a
+						class="inline-flex min-h-(--control-size) items-center gap-2 border border-line bg-paper px-4 py-2 text-ink no-underline transition-colors hover:bg-panel aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:hover:bg-secondary motion-reduce:transition-none"
 						href={`${resolve('/(marketing)/admin')}?week=${entry.week}`}
 						data-sveltekit-reload
 						aria-label={entry.week === data.currentWeek
@@ -108,14 +111,16 @@
 							? 'page'
 							: undefined}
 						><span>{entry.week}</span>{#if entry.week === data.currentWeek}
-							<span class="current-label">Current</span>{/if}</a
+							<span class="text-small opacity-75">Current</span>{/if}</a
 					>
 				{/each}
 				{#if data.archive.length === 0}<p>No issues published yet.</p>{/if}
 			</div>
 		</nav>
-		<div class="editor-grid">
-			<div class="selection-column">
+		<div
+			class="mt-12 grid gap-12 min-[992px]:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)] min-[992px]:gap-(--space-fluid-md)"
+		>
+			<div class="min-w-0">
 				<SelectedFilms
 					{selected}
 					selection={data.selection}
@@ -126,7 +131,7 @@
 					onBackdropChange={updateBackdrop}
 				/>
 			</div>
-			<aside class="search-column">
+			<aside class="min-w-0 self-start bg-surface p-6">
 				<FilmSearch
 					selectedIds={selected.map((movie) => movie.id)}
 					atLimit={selected.length === 5}
@@ -136,130 +141,3 @@
 		</div>
 	{/if}
 </section>
-
-<style lang="scss">
-	@use '../../../styles/glass';
-
-	.weekly-admin {
-		max-width: 80rem;
-	}
-
-	.page-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: end;
-		flex-wrap: wrap;
-		gap: var(--space-6);
-		padding-bottom: var(--space-8);
-	}
-
-	.page-header h1 {
-		font-size: var(--text-heading);
-		margin-block: var(--space-2);
-	}
-
-	.header-actions {
-		display: flex;
-		align-items: center;
-		gap: var(--space-6);
-	}
-
-	.header-actions a {
-		color: inherit;
-		text-underline-offset: 0.2em;
-	}
-
-	.issues {
-		padding: var(--space-6);
-		background: var(--surface);
-		border-radius: var(--space-4);
-	}
-
-	.issues-heading {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: var(--space-4);
-		align-items: center;
-	}
-
-	.issues-heading h2 {
-		font-family: var(--font-sans);
-		font-size: var(--text-body);
-		font-weight: var(--weight-semibold);
-	}
-
-	.new-issue {
-		color: var(--accent-text);
-		font-weight: var(--weight-semibold);
-		text-underline-offset: 0.2em;
-	}
-
-	.issue-list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin-top: var(--space-4);
-	}
-
-	.issue-list a {
-		@include glass.surface(0 6px 18px #00000014);
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--control-size);
-		padding: var(--space-2) var(--space-4);
-		border-radius: 999px;
-		text-decoration: none;
-		transition: background-color 150ms;
-	}
-
-	.issue-list a:hover:not([aria-current]) {
-		background: glass.$hover-background;
-	}
-
-	.issue-list a[aria-current] {
-		background: var(--action-background);
-		color: var(--action-foreground);
-	}
-
-	.issue-list a[aria-current]:hover {
-		background: #a92f24;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.issue-list a {
-			transition: none;
-		}
-	}
-
-	.issue-list .current-label {
-		font-size: var(--text-small);
-		opacity: 0.75;
-	}
-
-	.editor-grid {
-		display: grid;
-		gap: var(--space-12);
-		margin-top: var(--space-12);
-	}
-
-	.selection-column,
-	.search-column {
-		min-width: 0;
-	}
-
-	.search-column {
-		padding: var(--space-6);
-		background: var(--surface);
-		border-radius: var(--space-4);
-		align-self: start;
-	}
-
-	@include at-least(large) {
-		.editor-grid {
-			grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 0.8fr);
-			gap: var(--space-fluid-md);
-		}
-	}
-</style>

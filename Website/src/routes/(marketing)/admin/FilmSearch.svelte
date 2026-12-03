@@ -5,10 +5,12 @@
 	import { SearchIcon } from '@lucide/svelte';
 
 	let {
+		idPrefix = 'weekly',
 		selectedIds,
 		atLimit,
 		onAdd
 	}: {
+		idPrefix?: string;
 		selectedIds: number[];
 		atLimit: boolean;
 		onAdd: (movie: WeeklyMovie) => void;
@@ -63,22 +65,25 @@
 	}
 </script>
 
-<section
-	class="film-search"
-	aria-labelledby="film-search-title"
->
+<section aria-labelledby={`${idPrefix}-film-search-title`}>
 	<h2
-		class="admin-heading"
-		id="film-search-title"
+		class="mb-6 text-heading-small"
+		id={`${idPrefix}-film-search-title`}
 	>
 		Find a film
 	</h2>
-	<form onsubmit={search}>
-		<label for="movie-search">Movie title</label>
-		<div class="search-fields">
+	<form
+		class="mb-6"
+		onsubmit={search}
+	>
+		<label
+			class="mb-2 block font-semibold"
+			for={`${idPrefix}-movie-search`}>Movie title</label
+		>
+		<div class="flex flex-wrap gap-2">
 			<input
-				class="admin-field"
-				id="movie-search"
+				class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 min-w-0 flex-[1_1_12rem]"
+				id={`${idPrefix}-movie-search`}
 				bind:value={query}
 				placeholder="Search by title"
 			/>
@@ -96,24 +101,29 @@
 		</div>
 	</form>
 	{#if searchError}<p
-			class="message"
+			class="my-4 text-secondary"
 			role="alert"
 		>
 			{searchError}
 		</p>{/if}
-	{#if searched && !searchError && results.length === 0}<p class="empty">
+	{#if searched && !searchError && results.length === 0}<p
+			class="my-4 text-secondary"
+		>
 			No films found. Try another title.
 		</p>{/if}
 	{#if results.length > 0}
-		<p class="results-label">Search results</p>
+		<p class="mb-2 text-small font-semibold text-secondary">Search results</p>
 		<ul
-			class="results"
+			class="list-none"
 			aria-label="Search results"
 		>
 			{#each results as movie (movie.id)}
-				<li>
+				<li
+					class="grid grid-cols-[(--poster-thumbnail-width)_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-3"
+				>
 					{#if movie.posterPath}
 						<img
+							class="aspect-2/3 w-(--poster-thumbnail-width) bg-muted object-cover"
 							src={resolve('/(api)/images/tmdb/[size]/[file]', {
 								size: 'w92',
 								file: movie.posterPath.slice(1)
@@ -123,13 +133,19 @@
 						/>
 					{:else}
 						<div
-							class="poster-placeholder"
+							class="aspect-2/3 w-(--poster-thumbnail-width) bg-muted"
 							aria-hidden="true"
 						></div>
 					{/if}
-					<div class="film-info">
-						<h3>{movie.title}</h3>
-						{#if movie.releaseDate}<p>{movie.releaseDate.slice(0, 4)}</p>{/if}
+					<div class="min-w-0">
+						<h3
+							class="wrap-anywhere font-sans text-body leading-(--leading-copy) font-semibold"
+						>
+							{movie.title}
+						</h3>
+						{#if movie.releaseDate}<p class="mt-1 text-small text-secondary">
+								{movie.releaseDate.slice(0, 4)}
+							</p>{/if}
 					</div>
 					<Button
 						type="button"
@@ -145,87 +161,3 @@
 		</ul>
 	{/if}
 </section>
-
-<style lang="scss">
-	.film-search {
-		h2 {
-			font-size: var(--text-heading-small);
-			margin-bottom: var(--space-6);
-		}
-
-		form {
-			margin-bottom: var(--space-6);
-		}
-
-		label {
-			display: block;
-			margin-bottom: var(--space-2);
-			font-weight: var(--weight-semibold);
-		}
-	}
-
-	.search-fields {
-		flex-wrap: wrap;
-		display: flex;
-		gap: var(--space-2);
-
-		input {
-			flex: 1 1 12rem;
-			min-width: 0;
-		}
-	}
-
-	.results-label {
-		margin-bottom: var(--space-2);
-		color: var(--muted-foreground);
-		font-size: var(--text-small);
-		font-weight: var(--weight-semibold);
-	}
-
-	.results {
-		list-style: none;
-
-		li {
-			display: grid;
-			grid-template-columns: var(--poster-thumbnail-width) minmax(0, 1fr) auto;
-			align-items: center;
-			gap: var(--space-3);
-			padding: var(--space-3) 0;
-			border-top: var(--border-width) solid var(--border);
-		}
-
-		img,
-		.poster-placeholder {
-			width: var(--poster-thumbnail-width);
-			aspect-ratio: 2 / 3;
-			object-fit: cover;
-			border-radius: var(--space-1);
-			background: var(--muted);
-		}
-	}
-
-	.film-info {
-		min-width: 0;
-
-		h3 {
-			font-family: var(--font-sans);
-			font-size: var(--text-body);
-			font-weight: var(--weight-semibold);
-			line-height: var(--leading-copy);
-			letter-spacing: normal;
-			overflow-wrap: anywhere;
-		}
-
-		p {
-			margin-top: var(--space-1);
-			color: var(--muted-foreground);
-			font-size: var(--text-small);
-		}
-	}
-
-	.message,
-	.empty {
-		margin: var(--space-4) 0;
-		color: var(--muted-foreground);
-	}
-</style>

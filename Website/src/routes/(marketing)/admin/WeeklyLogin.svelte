@@ -3,15 +3,19 @@
 	let { message }: { message?: string } = $props();
 </script>
 
-<div class="login">
-	<h2 class="admin-heading">Sign in</h2>
+<div class="max-w-(--measure-copy) border-t border-line pt-8">
+	<h2 class="mb-8 text-heading">Sign in</h2>
 	<form
+		class="grid gap-3"
 		method="POST"
 		action="?/login"
 	>
-		<label for="password">Password</label>
+		<label
+			class="font-semibold"
+			for="password">Password</label
+		>
 		<input
-			class="admin-field"
+			class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 w-full"
 			id="password"
 			type="password"
 			name="password"
@@ -19,49 +23,14 @@
 			required
 		/>
 		<Button
-			class="login-action"
+			class="mt-2 justify-self-start"
 			type="submit">Sign in</Button
 		>
 	</form>
 	{#if message}<p
-			class="message"
+			class="mt-4 text-ink"
 			role="alert"
 		>
 			{message}
 		</p>{/if}
 </div>
-
-<style lang="scss">
-	.login {
-		max-width: var(--measure-copy);
-		padding-top: var(--space-8);
-		border-top: var(--border-width) solid var(--border);
-
-		h2 {
-			margin-bottom: var(--space-8);
-		}
-
-		form {
-			display: grid;
-			gap: var(--space-3);
-		}
-
-		label {
-			font-weight: var(--weight-semibold);
-		}
-
-		input {
-			width: 100%;
-		}
-
-		:global(.login-action) {
-			justify-self: start;
-			margin-top: var(--space-2);
-		}
-	}
-
-	.message {
-		margin-top: var(--space-4);
-		color: var(--accent-text);
-	}
-</style>

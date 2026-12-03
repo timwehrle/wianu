@@ -16,7 +16,7 @@
 </script>
 
 <section
-	class="weekly-publication"
+	class="bg-paper px-(--page-gutter) pt-(--page-top) pb-(--space-fluid-lg) text-ink"
 	aria-labelledby="weekly-title"
 >
 	<WeeklyCover
@@ -26,9 +26,13 @@
 	/>
 
 	{#if movies.length === 0}
-		<p class="empty-state">The next selection is coming soon.</p>
+		<p
+			class="mx-auto max-w-(--content-width) border-t border-line py-20 font-sans text-heading-small"
+		>
+			The next selection is coming soon.
+		</p>
 	{:else}
-		<ol class="films">
+		<ol class="mx-auto max-w-(--content-width) list-none">
 			{#each movies as movie, index (movie.id)}
 				<WeeklyFilm
 					{movie}
@@ -45,28 +49,3 @@
 		/>
 	{/if}
 </section>
-
-<style lang="scss">
-	.weekly-publication {
-		background: var(--background);
-		color: var(--foreground);
-		padding: var(--page-top) var(--page-gutter) var(--space-fluid-lg);
-	}
-
-	.empty-state,
-	.films {
-		max-width: var(--content-width);
-		margin-inline: auto;
-	}
-
-	.empty-state {
-		padding: var(--space-20) 0;
-		border-top: var(--border-width) solid var(--border);
-		font-family: var(--font-serif);
-		font-size: var(--text-heading-small);
-	}
-
-	.films {
-		list-style: none;
-	}
-</style>
