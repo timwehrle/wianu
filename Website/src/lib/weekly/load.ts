@@ -28,8 +28,10 @@ export async function fetchWeeklyMovies(
 			if (!response.ok) {
 				throw new Error('Movie details are unavailable.');
 			}
+			const movie = (await response.json()) as WeeklyMovie;
 			return {
-				...((await response.json()) as WeeklyMovie),
+				...movie,
+				backdropPath: selection?.backdrops?.[id] ?? movie.backdropPath,
 				reason: selection?.reasons[id] ?? ''
 			} satisfies WeeklySelectionMovie;
 		})

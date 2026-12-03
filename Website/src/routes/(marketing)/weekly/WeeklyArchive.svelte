@@ -11,25 +11,32 @@
 </script>
 
 <nav
-	class="archive"
+	class="mx-auto max-w-(--content-width) border-t border-ink pt-(--space-section)"
 	aria-label="Weekly archive"
 >
-	<h3>Previous issues</h3>
-	<ul>
+	<h3 class="mb-8 text-heading-display">Previous issues</h3>
+	<ul class="list-none">
 		{#each archive as entry (entry.week)}
-			<li>
+			<li class="border-t border-line last:border-b">
 				<a
+					class="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4 text-ink no-underline focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
 					href={resolve(`weekly?week=${entry.week}`)}
 					aria-current={entry.week === selection?.week ? 'page' : undefined}
 				>
-					<ArchiveArtwork movieId={entry.movieIds[0]} />
-					<span class="archive-copy">
-						<span class="archive-title"
+					<ArchiveArtwork
+						movieId={entry.movieIds[0]}
+						backdropPath={entry.backdrops?.[entry.movieIds[0]]}
+					/>
+					<span class="flex min-w-0 flex-col gap-2">
+						<span
+							class="font-sans text-title leading-(--leading-heading) group-hover:underline group-hover:underline-offset-[0.15em]"
 							>Issue {issueNumber(entry, archive)}</span
 						>
-						<span class="archive-date">Week of {issueDate(entry.week)}</span>
+						<span class="text-small leading-body text-secondary"
+							>Week of {issueDate(entry.week)}</span
+						>
 					</span>
-					<span class="archive-action"
+					<span class="text-right text-small leading-body text-secondary"
 						>{entry.week === selection?.week
 							? 'Viewing issue'
 							: 'Read issue'}</span
@@ -39,73 +46,3 @@
 		{/each}
 	</ul>
 </nav>
-
-<style lang="scss">
-	.archive {
-		max-width: var(--content-width);
-		margin-inline: auto;
-		padding-top: var(--space-section);
-		border-top: var(--border-width) solid var(--border-strong);
-
-		h3 {
-			margin-bottom: var(--space-8);
-			font-size: var(--text-heading-display);
-		}
-
-		ul {
-			list-style: none;
-		}
-
-		li {
-			border-top: var(--border-width) solid var(--border);
-
-			&:last-child {
-				border-bottom: var(--border-width) solid var(--border);
-			}
-		}
-
-		a {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
-			align-items: center;
-			gap: var(--space-4);
-			padding: var(--space-4) 0;
-			color: var(--foreground);
-			text-decoration: none;
-
-			&[aria-current='page'] {
-				color: var(--accent-text);
-			}
-
-			&:focus-visible {
-				outline: var(--focus-width) solid var(--accent);
-				outline-offset: var(--focus-offset);
-			}
-		}
-
-		.archive-copy {
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-2);
-			min-width: 0;
-		}
-		.archive-title {
-			font-family: var(--font-serif);
-			font-size: var(--text-title);
-			line-height: var(--leading-heading);
-		}
-		.archive-date,
-		.archive-action {
-			font-size: var(--text-small);
-			color: var(--muted-foreground);
-			line-height: var(--leading-body);
-		}
-		.archive-action {
-			text-align: right;
-		}
-		a:hover .archive-title {
-			text-decoration: underline;
-			text-underline-offset: 0.15em;
-		}
-	}
-</style>

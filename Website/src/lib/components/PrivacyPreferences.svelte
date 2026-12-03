@@ -3,7 +3,7 @@
 	import { XIcon } from '@lucide/svelte';
 	import { onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { fade } from 'svelte/transition';
+	import { fly } from 'svelte/transition';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -292,16 +292,21 @@
 		bind:this={preferences}
 		bind:offsetHeight={noticeHeight}
 		id="privacy-preferences"
-		class="privacy-preferences"
-		in:fade={{ duration: prefersReducedMotion.current ? 0 : 220 }}
+		class="fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible"
+		transition:fly={{ y: 12, duration: prefersReducedMotion.current ? 0 : 220 }}
 		aria-labelledby="privacy-title"
 		aria-describedby="privacy-description"
 		tabindex="-1"
 	>
-		<div class="notice-heading">
-			<h2 id="privacy-title">Site analytics</h2>
+		<div class="mb-2 flex flex-wrap items-center gap-3">
+			<h2
+				id="privacy-title"
+				class="flex-auto text-[1.75rem] leading-copy"
+			>
+				Site analytics
+			</h2>
 			{#if consent !== null && settingsOpen}
-				<span class="status"
+				<span class="text-sm text-[#56544e]"
 					>{consent === 'granted' ? 'Allowed' : 'Rejected'}</span
 				>
 				<Button
@@ -317,17 +322,25 @@
 				</Button>
 			{/if}
 		</div>
-		<p id="privacy-description">
-			Optional, cookie-free Umami analytics to understand visits.
-			<a href={resolve('privacy-policy#analytics-settings')}>Details</a>
+		<p
+			id="privacy-description"
+			class="text-sm leading-body text-[#56544e]"
+		>
+			Optional, cookie-free analytics to understand visits.
+			<a
+				class="whitespace-nowrap text-[#1d1d1f] underline-offset-[0.2em]"
+				href={resolve('privacy-policy#analytics-settings')}>Details</a
+			>
 		</p>
-		<div class="actions">
+		<div class="mt-5 flex flex-wrap gap-3">
 			<Button
+				class="flex-1 text-sm"
 				type="button"
 				onclick={() => choose('denied')}
 				aria-label="Reject analytics">Reject</Button
 			>
 			<Button
+				class="flex-1 text-sm"
 				type="button"
 				onclick={() => choose('granted')}
 				aria-label="Allow analytics">Allow</Button
@@ -338,122 +351,16 @@
 
 {#if noticeSpace > 0}
 	<div
-		class="privacy-space"
+		class="shrink-0 [@media(max-height:480px)]:hidden"
 		aria-hidden="true"
 		style:height={`${noticeSpace}px`}
 	></div>
 {/if}
 
 {#if storageUnavailable}
-	<p class="storage-notice">Choice not saved. Analytics is off.</p>
+	<p
+		class="fixed right-(--page-gutter) bottom-1 z-21 rounded-full bg-paper px-3 py-2 text-sm text-ink"
+	>
+		Choice not saved. Analytics is off.
+	</p>
 {/if}
-
-<style lang="scss">
-	@use '../../styles/glass';
-
-	.privacy-preferences {
-		@include glass.surface(0 16px 48px #0000001f);
-		position: fixed;
-		right: var(--page-gutter);
-		bottom: var(--space-5);
-		z-index: 20;
-		width: min(26rem, calc(100% - 2 * var(--page-gutter)));
-		overflow-y: auto;
-		padding: var(--space-6);
-		border-radius: var(--space-6);
-		background: rgba(255, 255, 255, 0.92);
-		max-height: calc(100dvh - var(--page-top));
-		scroll-margin-block-start: var(--page-top);
-		scroll-padding-block: var(--space-3);
-	}
-
-	.privacy-preferences:focus-visible {
-		outline: var(--focus-width) solid var(--accent);
-		outline-offset: var(--focus-offset);
-	}
-
-	.privacy-space {
-		flex-shrink: 0;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-		border: 0;
-	}
-
-	@media (max-height: 480px) {
-		.privacy-preferences {
-			position: relative;
-			right: auto;
-			bottom: auto;
-			align-self: flex-end;
-			margin: var(--space-6) var(--page-gutter) var(--page-top);
-			max-height: none;
-			overflow: visible;
-		}
-		.privacy-space {
-			display: none;
-		}
-	}
-
-	.notice-heading {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-		margin-bottom: var(--space-2);
-	}
-
-	h2 {
-		flex: 1 1 auto;
-		font-size: 1.75rem;
-		line-height: var(--leading-copy);
-	}
-
-	p {
-		font-size: var(--text-small);
-		line-height: var(--leading-body);
-		color: #56544e;
-	}
-
-	a {
-		color: #1d1d1f;
-		text-underline-offset: 0.2em;
-		white-space: nowrap;
-	}
-
-	.status {
-		font-size: var(--text-small);
-		color: #56544e;
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin-top: var(--space-5);
-	}
-
-	.actions :global(.button) {
-		flex: 1;
-		font-size: var(--text-small);
-	}
-
-	.storage-notice {
-		position: fixed;
-		right: var(--page-gutter);
-		bottom: var(--space-1);
-		z-index: 21;
-		padding: var(--space-2) var(--space-3);
-		border-radius: 999px;
-		background: var(--background);
-		color: var(--foreground);
-	}
-</style>

@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Imprint - Wianu</title>
+	<title>Imprint - wianu</title>
 	<meta
 		name="description"
 		content="Operator and contact information for Wianu."

@@ -1,103 +1,170 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { WeeklySelectionMovie } from '#lib/weekly/types.js';
+	import emblaCarouselSvelte from 'embla-carousel-svelte';
+	import type { EmblaCarouselType } from 'embla-carousel';
+	import { ArrowLeftIcon, ArrowRightIcon } from '@lucide/svelte';
+	import type { WeeklyEntry, WeeklySelectionMovie } from '#lib/weekly/types.js';
+	import { issueDate } from './weekly/utils';
+	import Wordmark from '#lib/components/Wordmark.svelte';
+	import Eyebrow from '#lib/components/Eyebrow.svelte';
 	import TextLink from '#lib/components/TextLink.svelte';
-	import WeeklyList from './WeeklyList.svelte';
 
-	let { movies }: { movies: WeeklySelectionMovie[] } = $props();
+	let {
+		movies,
+		selection
+	}: { movies: WeeklySelectionMovie[]; selection: WeeklyEntry | null } =
+		$props();
+
+	let carousel: EmblaCarouselType | undefined = $state();
+	let canScrollPrev = $state(false);
+	let canScrollNext = $state(false);
+
+	function initializeCarousel(event: CustomEvent<EmblaCarouselType>) {
+		carousel = event.detail;
+		const updateControls = () => {
+			canScrollPrev = carousel?.canScrollPrev() ?? false;
+			canScrollNext = carousel?.canScrollNext() ?? false;
+		};
+
+		carousel.on('select', updateControls).on('reInit', updateControls);
+		updateControls();
+	}
 </script>
 
-{#if movies.length > 0}
-	<section
-		class="weekly-preview"
-		aria-labelledby="weekly-title"
-	>
-		<div class="weekly-container page-container">
-			<header class="weekly-heading">
-				<div class="weekly-topline">
-					<span>Wianu</span>
-				</div>
-				<div class="weekly-titleline">
-					<h2 id="weekly-title"><em>Weekly</em></h2>
-					<span
-						class="weekly-mark"
-						aria-hidden="true">●</span
-					>
-				</div>
-				<p class="weekly-deck">Five films worth your time.</p>
-				<p class="weekly-intro">
-					Five films I think are worth watching, picked each week.
-				</p>
-			</header>
+{#snippet filmCard(movie: WeeklySelectionMovie, lead: boolean)}
+	<article class={lead ? '' : 'w-[85%] min-w-0 shrink-0 sm:w-[46%]'}>
+		<a
+			class="block text-inherit no-underline"
+			href={resolve(`weekly#movie-${movie.id}`)}
+		>
+			{#if movie.backdropPath || movie.posterPath}
+				<img
+					draggable="false"
+					class="aspect-video w-full object-cover"
+					src={resolve('/(api)/images/tmdb/[size]/[file]', {
+						size: lead ? 'w1280' : 'w780',
+						file: (movie.backdropPath || movie.posterPath || '').slice(1)
+					})}
+					alt={`Still or artwork for ${movie.title}`}
+					loading="lazy"
+				/>
+			{:else}<div class="aspect-video bg-white/10"></div>{/if}
+			<div class="mt-4 flex items-baseline justify-between gap-4">
+				<h3 class="text-2xl">{movie.title}</h3>
+				{#if movie.releaseDate}<Eyebrow
+						as="span"
+						class="text-white/65">{movie.releaseDate.slice(0, 4)}</Eyebrow
+					>{/if}
+			</div>
+		</a>
+		{#if lead && movie.reason}<p
+				class="mt-4 max-w-xl leading-relaxed text-white/75"
+			>
+				{movie.reason}
+			</p>{/if}
+	</article>
+{/snippet}
 
-			<WeeklyList {movies} />
-			<div class="weekly-link">
-				<TextLink href={resolve('weekly')}>Explore the latest issue</TextLink>
+<section
+	class="bg-ink py-24 text-paper sm:py-36"
+	aria-labelledby="weekly-title"
+>
+	<div class="page-container">
+		<div class="grid gap-8 lg:grid-cols-12 lg:gap-6">
+			<div class="lg:col-span-9 lg:col-start-4">
+				<div class="flex flex-wrap items-end justify-between gap-6">
+					<h2
+						id="weekly-title"
+						class="flex flex-wrap items-baseline gap-x-[0.2em] text-[clamp(3.5rem,8vw,8rem)] leading-none"
+					>
+						<span class="inline-block w-[2.54em] shrink-0"><Wordmark /></span>
+						<span>weekly</span>
+					</h2>
+					{#if selection}<Eyebrow class="text-white/65">
+							{issueDate(selection.week)}
+						</Eyebrow>{/if}
+				</div>
+				<div class="mt-8 flex flex-wrap items-end justify-between gap-6">
+					<p class="max-w-md text-lg leading-relaxed text-white/75">
+						Five films worth your time, picked each week.
+					</p>
+					<TextLink href={resolve('weekly')}>Read the latest issue</TextLink>
+				</div>
 			</div>
 		</div>
-	</section>
-{/if}
-
-<style lang="scss">
-	.weekly-preview {
-		padding-block: var(--space-fluid-xl);
-		background-color: var(--background);
-	}
-
-	.weekly-heading {
-		margin-bottom: var(--space-fluid-md);
-	}
-
-	.weekly-topline {
-		flex-wrap: wrap;
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-4);
-		padding-top: var(--space-3);
-		border-top: var(--border-width) solid var(--border-strong);
-		font-family: var(--font-serif);
-		font-size: var(--text-editorial-meta);
-	}
-
-	.weekly-titleline {
-		flex-wrap: wrap;
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--space-4);
-		margin-top: var(--space-fluid-md);
-		padding-bottom: var(--space-4);
-		border-bottom: var(--border-width) solid var(--border-strong);
-
-		h2 {
-			min-width: 0;
-			font-size: var(--text-masthead);
-			line-height: var(--leading-display);
-		}
-	}
-
-	.weekly-mark {
-		color: var(--accent);
-		font-size: var(--text-body-large);
-	}
-
-	.weekly-deck {
-		margin-top: var(--space-fluid-md);
-		font-family: var(--font-serif);
-		font-size: var(--text-deck);
-		line-height: var(--leading-heading);
-	}
-
-	.weekly-link {
-		padding-top: var(--space-8);
-		border-top: var(--border-width) solid var(--border-strong);
-	}
-
-	.weekly-intro {
-		margin-top: var(--space-4);
-		max-width: var(--measure-copy);
-		color: var(--muted-foreground);
-		font-size: var(--text-body-large);
-	}
-</style>
+		{#if movies.length > 0}
+			<div class="mt-16 lg:ml-1/4">
+				{@render filmCard(movies[0], true)}
+				{#if movies.length > 1}
+					<div class="mt-10 flex items-center justify-between gap-4">
+						<Eyebrow class="text-white/65">More from this issue</Eyebrow>
+						{#if carousel}
+							<div class="flex items-center gap-1">
+								<button
+									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 disabled:cursor-default disabled:text-white/25 focus-visible:outline-paper"
+									type="button"
+									aria-label="Previous films"
+									aria-controls="weekly-film-row"
+									disabled={!canScrollPrev}
+									onclick={() => carousel?.scrollPrev()}
+								>
+									<ArrowLeftIcon
+										size={20}
+										strokeWidth={1.5}
+										aria-hidden="true"
+									/>
+								</button>
+								<button
+									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 disabled:cursor-default disabled:text-white/25 focus-visible:outline-paper"
+									type="button"
+									aria-label="Next films"
+									aria-controls="weekly-film-row"
+									disabled={!canScrollNext}
+									onclick={() => carousel?.scrollNext()}
+								>
+									<ArrowRightIcon
+										size={20}
+										strokeWidth={1.5}
+										aria-hidden="true"
+									/>
+								</button>
+							</div>
+						{/if}
+					</div>
+					<div
+						id="weekly-film-row"
+						class={carousel ? 'mt-4 overflow-hidden' : 'mt-4 overflow-x-auto'}
+						use:emblaCarouselSvelte={{
+							plugins: [],
+							options: {
+								align: 'start',
+								dragFree: true,
+								breakpoints: {
+									'(prefers-reduced-motion: reduce)': {
+										duration: 0,
+										dragFree: false
+									}
+								}
+							}
+						}}
+						onemblaInit={initializeCarousel}
+						role="region"
+						aria-label="More films from this issue"
+					>
+						<div
+							class="flex touch-pan-y touch-pinch-zoom gap-6 pb-4"
+							class:cursor-grab={!!carousel}
+						>
+							{#each movies.slice(1) as movie (movie.id)}
+								{@render filmCard(movie, false)}
+							{/each}
+						</div>
+					</div>
+				{/if}
+			</div>
+			<p class="mt-10 text-xs text-white/65">
+				Film information and imagery provided by TMDB.
+			</p>
+		{/if}
+	</div>
+</section>

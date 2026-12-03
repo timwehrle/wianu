@@ -37,7 +37,8 @@ export const PUT: RequestHandler = ({ cookies, locals, request, url }) =>
 			await publishWeekly(
 				(body as { movieIds?: unknown })?.movieIds,
 				(body as { reasons?: unknown })?.reasons,
-				locals.requestId
+				locals.requestId,
+				(body as { backdrops?: unknown })?.backdrops
 			)
 		);
 	});

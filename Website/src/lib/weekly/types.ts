@@ -13,6 +13,7 @@ export interface WeeklyEntry {
 	week: string;
 	movieIds: number[];
 	reasons: Record<string, string>;
+	backdrops?: Record<string, string>;
 	updatedAt: string;
 }
 

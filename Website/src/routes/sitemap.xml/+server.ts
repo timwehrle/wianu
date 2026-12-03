@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types';
 import { readWeekly } from '#lib/server/weekly.js';
 
 const origin = 'https://wianu.com';
-const publicPaths = ['/', '/the-app', '/weekly', '/privacy-policy', '/imprint'];
+const publicPaths = ['/', '/weekly', '/privacy-policy', '/imprint'];
 
 function escapeXml(value: string): string {
 	return value

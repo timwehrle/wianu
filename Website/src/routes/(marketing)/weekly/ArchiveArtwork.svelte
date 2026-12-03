@@ -3,12 +3,23 @@
 	import { resolve } from '$app/paths';
 	import type { WeeklyMovie } from '#lib/weekly/types.js';
 
-	let { movieId }: { movieId: number | undefined } = $props();
+	let {
+		movieId,
+		backdropPath
+	}: { movieId: number | undefined; backdropPath?: string } = $props();
 	let element: HTMLSpanElement;
 	let image = $state<string | null>(null);
+	let savedImage = $derived(
+		backdropPath
+			? resolve('/(api)/images/tmdb/[size]/[file]', {
+					size: 'w500',
+					file: backdropPath.slice(1)
+				})
+			: null
+	);
 
 	onMount(() => {
-		if (!movieId) {
+		if (!movieId || backdropPath) {
 			return;
 		}
 		const controller = new AbortController();
@@ -29,7 +40,7 @@
 					const path = movie.backdropPath ?? movie.posterPath;
 					if (path) {
 						image = resolve('/(api)/images/tmdb/[size]/[file]', {
-							size: 'w780',
+							size: 'w500',
 							file: path.slice(1)
 						});
 					}
@@ -48,30 +59,16 @@
 </script>
 
 <span
-	class="artwork"
+	class="block aspect-16/10 w-[clamp(4rem,9vw,7rem)] shrink-0 overflow-hidden bg-image-placeholder"
 	bind:this={element}
 	aria-hidden="true"
 >
-	{#if image}<img
-			src={image}
+	{#if savedImage || image}
+		<img
+			class="block h-full w-full object-cover"
+			src={savedImage || image || ''}
 			alt=""
 			loading="lazy"
-		/>{/if}
+		/>
+	{/if}
 </span>
-
-<style lang="scss">
-	.artwork {
-		display: block;
-		width: clamp(4rem, 9vw, 7rem);
-		aspect-ratio: 16 / 10;
-		flex-shrink: 0;
-		overflow: hidden;
-		background: var(--image-placeholder);
-	}
-	img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-</style>
