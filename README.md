@@ -5,18 +5,18 @@
   </picture>
 </p>
 
-<div align="center">
-
-![Wianu](Assets/wianu-light-mode.svg#gh-light-mode-only)
-![Wianu](Assets/wianu-dark-mode.svg#gh-dark-mode-only)
-
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Assets/wianu-wordmark-light.svg">
+    <img src="Assets/wianu-wordmark.svg" width="240" alt="wianu">
+  </picture>
+</p>
 
 <p align="center">
   All your streaming. One home.
 </p>
 
-<img src="Assets/showcase.png">
+<img src="Assets/wianu-home.png" alt="Wianu showing streaming services, Continue Watching, and a watchlist alongside Apple TV">
 
 A macOS app for keeping streaming websites, shows, and movies in one place.
 Browse your services, search across them and keep a watchlist.
