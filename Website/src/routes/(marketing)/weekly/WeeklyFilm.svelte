@@ -65,7 +65,7 @@
 			></div>
 		{/if}
 		<a
-			class="absolute right-3 bottom-3 inline-flex items-center gap-2 bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper sm:right-5 sm:bottom-5"
+			class="absolute right-5 bottom-5 hidden items-center gap-2 bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper md:inline-flex"
 			href={`wianu://movie/${movie.id}`}
 			aria-label={`Open ${movie.title} in Wianu`}
 			>Open in Wianu <ArrowUpRightIcon

@@ -1,15 +1,6 @@
-@layer reset {
-	*,
-	*::before,
-	*::after {
-		margin: 0;
-		padding: 0;
-		box-sizing: border-box;
-	}
+@layer base {
 	html {
 		-webkit-font-smoothing: antialiased;
-		-webkit-text-size-adjust: none;
-		text-size-adjust: none;
 		scroll-padding-block-end: var(--privacy-notice-space, 0px);
 		hanging-punctuation: first allow-end last;
 	}
@@ -32,21 +23,9 @@
 		text-decoration-skip-ink: auto;
 		color: inherit;
 	}
-	ul[role='list'],
-	ol[role='list'] {
-		list-style: none;
-	}
-	img,
 	picture {
 		max-width: 100%;
 		display: block;
-	}
-	input,
-	button,
-	textarea,
-	select {
-		font-family: inherit;
-		font-size: inherit;
 	}
 	textarea:not([rows]) {
 		min-height: 10em;

@@ -6,7 +6,7 @@
 </script>
 
 <figure
-	class="hero-backdrop relative isolate m-1 flex min-h-[calc(100svh-8px)] items-end overflow-hidden bg-ink text-paper sm:m-3 sm:min-h-[calc(100svh-24px)]"
+	class="hero-backdrop relative isolate m-1 flex min-h-[66svh] items-end overflow-hidden bg-ink text-paper sm:m-3"
 >
 	<enhanced:img
 		class="absolute inset-0 -z-10 h-full w-full object-cover"
