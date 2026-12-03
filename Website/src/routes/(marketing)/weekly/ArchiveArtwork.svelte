@@ -3,12 +3,23 @@
 	import { resolve } from '$app/paths';
 	import type { WeeklyMovie } from '#lib/weekly/types.js';
 
-	let { movieId }: { movieId: number | undefined } = $props();
+	let {
+		movieId,
+		backdropPath
+	}: { movieId: number | undefined; backdropPath?: string } = $props();
 	let element: HTMLSpanElement;
 	let image = $state<string | null>(null);
+	let savedImage = $derived(
+		backdropPath
+			? resolve('/(api)/images/tmdb/[size]/[file]', {
+					size: 'w500',
+					file: backdropPath.slice(1)
+				})
+			: null
+	);
 
 	onMount(() => {
-		if (!movieId) {
+		if (!movieId || backdropPath) {
 			return;
 		}
 		const controller = new AbortController();
@@ -29,7 +40,7 @@
 					const path = movie.backdropPath ?? movie.posterPath;
 					if (path) {
 						image = resolve('/(api)/images/tmdb/[size]/[file]', {
-							size: 'w780',
+							size: 'w500',
 							file: path.slice(1)
 						});
 					}
@@ -52,10 +63,10 @@
 	bind:this={element}
 	aria-hidden="true"
 >
-	{#if image}
+	{#if savedImage || image}
 		<img
 			class="block h-full w-full object-cover"
-			src={image}
+			src={savedImage || image || ''}
 			alt=""
 			loading="lazy"
 		/>

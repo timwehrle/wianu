@@ -9,10 +9,11 @@ import {
 } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Cookies } from '@sveltejs/kit';
+import { LoginAttempts } from './login-attempts';
 
 const cookieName = 'wianu_admin';
 const sessionSeconds = 12 * 60 * 60;
-const attempts = new Map<string, { count: number; until: number }>();
+const attempts = new LoginAttempts();
 const scrypt = promisify(scryptCallback);
 
 function signature(
@@ -31,39 +32,31 @@ export async function checkPassword(
 	password: string,
 	client: string
 ): Promise<boolean> {
-	const now = Date.now();
-	const attempt = attempts.get(client);
-
-	if (attempt && attempt.until > now && attempt.count >= 5) {
+	const attempt = attempts.begin(client);
+	if (!attempt) {
 		return false;
 	}
 
 	const storedHash = WEEKLY_ADMIN_PASSWORD_HASH?.trim();
 	const secret = WEEKLY_SESSION_SECRET?.trim();
 	let valid = false;
-	if (storedHash && secret) {
-		const parts = storedHash.split(':');
-		if (parts.length === 3 && parts[0] === 'scrypt') {
-			const salt = Buffer.from(parts[1], 'base64url');
-			const expected = Buffer.from(parts[2], 'base64url');
-			if (salt.length === 16 && expected.length === 32) {
-				const actual = (await scrypt(password, salt, 32)) as Buffer;
-				valid = timingSafeEqual(actual, expected);
+	try {
+		if (storedHash && secret) {
+			const parts = storedHash.split(':');
+			if (parts.length === 3 && parts[0] === 'scrypt') {
+				const salt = Buffer.from(parts[1], 'base64url');
+				const expected = Buffer.from(parts[2], 'base64url');
+				if (salt.length === 16 && expected.length === 32) {
+					const actual = (await scrypt(password, salt, 32)) as Buffer;
+					valid = timingSafeEqual(actual, expected);
+				}
 			}
 		}
+
+		return valid;
+	} finally {
+		attempts.finish(client, attempt, valid);
 	}
-
-	if (valid) {
-		attempts.delete(client);
-		return true;
-	}
-
-	attempts.set(client, {
-		count: attempt && attempt.until > now ? attempt.count + 1 : 1,
-		until: attempt && attempt.until > now ? attempt.until : now + 15 * 60_000
-	});
-
-	return false;
 }
 
 export function isAdmin(cookies: Cookies): boolean {

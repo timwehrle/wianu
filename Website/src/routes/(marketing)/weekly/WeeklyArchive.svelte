@@ -23,7 +23,10 @@
 					href={resolve(`weekly?week=${entry.week}`)}
 					aria-current={entry.week === selection?.week ? 'page' : undefined}
 				>
-					<ArchiveArtwork movieId={entry.movieIds[0]} />
+					<ArchiveArtwork
+						movieId={entry.movieIds[0]}
+						backdropPath={entry.backdrops?.[entry.movieIds[0]]}
+					/>
 					<span class="flex min-w-0 flex-col gap-2">
 						<span
 							class="font-sans text-title leading-(--leading-heading) group-hover:underline group-hover:underline-offset-[0.15em]"
