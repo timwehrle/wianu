@@ -86,7 +86,7 @@
 			Everything you want to watch, in its place.
 		</h2>
 	</div>
-	<div class="mt-20 grid gap-16 md:grid-cols-2 md:gap-8 lg:mt-32">
+	<div class="mt-12 grid gap-16 md:grid-cols-2 md:gap-8 lg:mt-16">
 		<FeatureCard
 			label="Your services and continue watching"
 			title="Pick up where you left off."

@@ -17,7 +17,7 @@
 	} = $props();
 </script>
 
-<article class={['border-t border-line pt-5', className]}>
+<article class={className}>
 	<div class="relative aspect-square overflow-hidden bg-panel">
 		{@render image()}
 	</div>
