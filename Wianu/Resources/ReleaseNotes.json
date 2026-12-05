@@ -1,5 +1,20 @@
 [
 	{
+		"version": "1.9.3",
+		"changes": [
+			{
+				"title": "A new look",
+				"description": "Wianu has a refreshed logo and app icon.",
+				"symbol": "sparkles"
+			},
+			{
+				"title": "Open movies and shows from links",
+				"description": "Open links to movies and shows directly in Wianu.",
+				"symbol": "link"
+			}
+		]
+	},
+	{
 		"version": "1.9.2",
 		"changes": [
 			{
@@ -8,7 +23,7 @@
 				"symbol": "play.circle"
 			},
 			{
-				"title": "Faster Site Switching",
+				"title": "Faster site switching",
 				"description": "Switch between your streaming sites more quickly and return to where you left off.",
 				"symbol": "arrow.left.arrow.right"
 			}
@@ -18,12 +33,12 @@
 		"version": "1.9.1",
 		"changes": [
 			{
-				"title": "Disney+ Continue Watching Fixes",
+				"title": "Disney+ Continue Watching fixes",
 				"description": "Movies and shows from Disney+ now appear more reliably in Continue Watching.",
 				"symbol": "play.circle"
 			},
 			{
-				"title": "Reorder Your Sites",
+				"title": "Reorder your sites",
 				"description": "Drag sites in the sidebar to change their order. Your order is saved for the next time you open Wianu.",
 				"symbol": "arrow.up.arrow.down"
 			}
