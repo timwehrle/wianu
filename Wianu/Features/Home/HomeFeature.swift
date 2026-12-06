@@ -66,8 +66,6 @@ struct HomeFeature: View {
                     HomeFeatureAvailability(model: model, media: media)
                     Button("Where to Watch", systemImage: "play.fill", action: action)
                         .buttonStyle(.borderedProminent)
-                        .tint(.white)
-                        .foregroundStyle(.black)
                         .controlSize(.large)
                 }
                 .frame(maxWidth: 420, alignment: .leading)
@@ -88,7 +86,6 @@ struct HomeFeature: View {
                 }
             }
             .environment(\.colorScheme, .dark)
-            .foregroundStyle(.white)
             .clipped()
     }
 }
