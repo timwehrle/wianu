@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB2000010000000000000001 /* WhatToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000002 /* WhatToWatchView.swift */; };
 		21392BB5A368A104286329C5 /* TMDBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4864F4CC291E958A50456E1F /* TMDBClient.swift */; };
 		2A8A8308E06AA024385EF725 /* TMDBResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2779DA82DAB320184F2669D1 /* TMDBResponses.swift */; };
 		3B696CC64A0307E645BFBE56 /* LetterboxdImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AB648782105E118BE086F8 /* LetterboxdImportView.swift */; };
@@ -132,6 +133,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AB2000010000000000000002 /* WhatToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchView.swift; sourceTree = "<group>"; };
 		1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdTestSession.swift; sourceTree = "<group>"; };
 		2779DA82DAB320184F2669D1 /* TMDBResponses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TMDBResponses.swift; sourceTree = "<group>"; };
 		297D70DC28BF39EC09DA4C62 /* LetterboxdImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdImportTests.swift; sourceTree = "<group>"; };
@@ -425,6 +427,14 @@
 			path = Analytics;
 			sourceTree = "<group>";
 		};
+		AB2000010000000000000003 /* WhatToWatch */ = {
+			isa = PBXGroup;
+			children = (
+				AB2000010000000000000002 /* WhatToWatchView.swift */,
+			);
+			path = WhatToWatch;
+			sourceTree = "<group>";
+		};
 		AB1000000000000000000001 /* Home */ = {
 			isa = PBXGroup;
 			children = (
@@ -528,6 +538,7 @@
 			isa = PBXGroup;
 			children = (
 				AB1000000000000000000001 /* Home */,
+				AB2000010000000000000003 /* WhatToWatch */,
 				D1802E5230A8A46E0078DAA1 /* Support */,
 				AC7900000000000000000001 /* WhatsNew */,
 				1CC97F7F9472654E509E2D4D /* MediaIdentification */,
@@ -805,6 +816,7 @@
 				AB1000040000000000000001 /* HomePosterCard.swift in Sources */,
 				AB1000050000000000000001 /* HomeArtwork.swift in Sources */,
 				AB0000010000000000000001 /* HomeView.swift in Sources */,
+				AB2000010000000000000001 /* WhatToWatchView.swift in Sources */,
 				AB0000020000000000000001 /* WelcomeView.swift in Sources */,
 				D1D000013020000000000001 /* SettingsView.swift in Sources */,
 				D1B972703015341900B64B10 /* SiteEditorView.swift in Sources */,

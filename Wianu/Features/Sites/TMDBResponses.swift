@@ -114,3 +114,26 @@ struct TMDBTVDetailResponse: Decodable {
         media = try TMDBMediaResult(from: decoder, mediaType: .tv)
     }
 }
+
+struct TMDBDiscoverResponse: Decodable {
+    let page: Int
+    let totalPages: Int
+    let results: [TMDBDiscoverItem]
+
+    enum CodingKeys: String, CodingKey {
+        case page, results
+        case totalPages = "total_pages"
+    }
+}
+
+struct TMDBDiscoverItem: Decodable {
+    let media: TMDBMediaResult
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+        let type: TMDBMediaType = values.contains(.title) ? .movie : .tv
+        media = try TMDBMediaResult(from: decoder, mediaType: type)
+    }
+
+    private enum Key: String, CodingKey { case title }
+}

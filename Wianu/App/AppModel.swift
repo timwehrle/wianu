@@ -175,7 +175,7 @@ extension AppModel {
             continueWatchingQueues.first { $0.id == service }?.entries.first { $0.id == itemID }?.url
         case let .watchlistItem(itemID):
             watchlistStore.item(id: itemID)?.url
-        case .home, nil:
+        case .home, nil, .whatToWatch:
             nil
         }
     }
@@ -541,7 +541,7 @@ extension AppModel {
             continueWatchingSite(for: service)?.id
         case .watchlistItem:
             nil
-        case .home, nil:
+        case .home, nil, .whatToWatch:
             nil
         }
     }

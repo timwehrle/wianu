@@ -21,6 +21,8 @@ struct SidebarView: View {
             searchButton
             Label("Home", systemImage: "house")
                 .tag(SidebarSelection.home)
+            Label("What to Watch", systemImage: "popcorn")
+                .tag(SidebarSelection.whatToWatch)
             sitesSection
             ContinueWatchingSidebarSection(model: model)
             watchlistSection

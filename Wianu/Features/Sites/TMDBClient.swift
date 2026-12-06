@@ -27,6 +27,13 @@ nonisolated protocol TMDBSession: Sendable {
 
 extension URLSession: TMDBSession {}
 
+struct TMDBDiscoverFilters: Equatable, Sendable {
+    let genres: [Int]
+    var keywords: [Int] = []
+    var excludedGenres: [Int] = []
+    let runtime: Int?
+}
+
 struct TMDBClient: Sendable {
     private let session: any TMDBSession
     private let baseURL: URL
@@ -34,12 +41,31 @@ struct TMDBClient: Sendable {
 
     init(
         session: any TMDBSession = URLSession.shared,
-        baseURL: URL = URL(string: "https://api.wianu.com/v1")!,
+        baseURL: URL = TMDBClient.defaultBaseURL(),
         language: String = Locale.current.identifier
     ) {
         self.session = session
         self.baseURL = baseURL
         self.language = language.replacingOccurrences(of: "_", with: "-")
+    }
+
+    static func defaultBaseURL(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
+        #if DEBUG
+            if let value = environment["WIANU_API_BASE_URL"],
+               let components = URLComponents(string: value),
+               let scheme = components.scheme?.lowercased(),
+               ["http", "https"].contains(scheme),
+               let host = components.host?.lowercased(),
+               ["localhost", "127.0.0.1", "[::1]", "::1"].contains(host),
+               components.user == nil, components.password == nil,
+               components.query == nil, components.fragment == nil,
+               let url = components.url
+            {
+                return url
+            }
+        #endif
+        // This fixed production URL is a valid URL.
+        return URL(string: "https://api.wianu.com/v1")!
     }
 
     func weeklyMovies() async throws -> [TMDBMediaResult] {
@@ -124,6 +150,44 @@ struct TMDBClient: Sendable {
             }
         }
         throw TMDBError.invalidResponse
+    }
+
+    func discover(
+        type: TMDBMediaType,
+        region: String,
+        providers: [Int],
+        filters: TMDBDiscoverFilters,
+        page: Int
+    ) async throws -> TMDBSearchPage {
+        var query = [
+            URLQueryItem(name: "region", value: region.uppercased()),
+            URLQueryItem(name: "providers", value: providers.map(String.init).joined(separator: "|")),
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "language", value: language)
+        ]
+        if !filters.genres.isEmpty {
+            query.append(URLQueryItem(name: "genres", value: filters.genres.map(String.init).joined(separator: "|")))
+        }
+        if !filters.keywords.isEmpty {
+            query.append(URLQueryItem(
+                name: "keywords",
+                value: filters.keywords.map(String.init).joined(separator: "|")
+            ))
+        }
+        if !filters.excludedGenres.isEmpty {
+            query.append(URLQueryItem(
+                name: "exclude_genres", value: filters.excludedGenres.map(String.init).joined(separator: "|")
+            ))
+        }
+        if let runtime = filters.runtime {
+            query.append(URLQueryItem(name: "runtime", value: String(runtime)))
+        }
+        let response: TMDBDiscoverResponse = try await request(path: "discover/\(type.rawValue)", query: query)
+        return TMDBSearchPage(
+            page: response.page,
+            totalPages: response.totalPages,
+            results: response.results.map(\.media)
+        )
     }
 
     func watchProviders(
