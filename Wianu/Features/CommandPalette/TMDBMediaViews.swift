@@ -91,6 +91,7 @@ private struct Poster: View {
 
 struct ProviderLogo: View {
     let url: URL?
+    var size: CGFloat = 42
 
     var body: some View {
         AsyncImage(url: url) { image in
@@ -98,7 +99,7 @@ struct ProviderLogo: View {
         } placeholder: {
             Image(systemName: "play.tv").foregroundStyle(.secondary)
         }
-        .frame(width: 42, height: 42)
+        .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }

@@ -84,6 +84,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 28) {
             if let featured {
                 HomeFeature(
+                    model: model,
                     media: featured,
                     artworkURL: model.tmdbSearch.imageConfiguration?.backdropURL(path: featured.backdropPath),
                     position: (weekly.firstIndex(of: featured) ?? 0) + 1,

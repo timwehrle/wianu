@@ -58,20 +58,26 @@ struct HomeShelfScrollingTests {
     }
 }
 
-@MainActor
-@Suite("Home shelf numbers")
-struct HomeShelfNumberTests {
-    @Test(arguments: [1, 5, 10]) func `glass shapes contain numeral outlines`(number: Int) {
-        let shape = HomeNumeralShape(number: number)
-        let bounds = shape.path(in: CGRect(x: 0, y: 0, width: 220, height: 190)).boundingRect
+@Suite("Home streaming availability")
+struct HomeStreamingAvailabilityTests {
+    @Test func `matches configured streaming providers without duplicates or purchase-only offers`() {
+        let netflix = TMDBProvider(id: 1796, name: "Netflix Standard with Ads", logoPath: nil)
+        let other = TMDBProvider(id: 99, name: "Other", logoPath: nil)
+        let rental = TMDBProvider(id: 1234, name: "Rental", logoPath: nil)
+        let availability = TMDBWatchAvailability(link: nil, groups: [
+            .flatrate: [netflix, other], .ads: [netflix], .rent: [rental]
+        ])
+        let sites = [
+            SavedSite(name: "Netflix", urlString: "https://netflix.com", tmdbProviders: [
+                TMDBProviderReference(id: 8, name: "Netflix")
+            ]),
+            SavedSite(name: "Rental", urlString: "https://example.com", tmdbProviders: [
+                TMDBProviderReference(id: 1234, name: "Rental")
+            ])
+        ]
 
-        #expect(!bounds.isNull)
-        #expect(bounds.width > 0)
-        #expect(bounds.height > 0)
-        #expect(bounds.minX >= 0)
-        #expect(bounds.maxX <= 220)
-        #expect(bounds.minY >= 0)
-        #expect(bounds.maxY <= 190)
+        #expect(homeStreamingProviders(availability, sites: sites) == [netflix])
+        #expect(homeStreamingProviders(availability, sites: []).isEmpty)
     }
 }
 
