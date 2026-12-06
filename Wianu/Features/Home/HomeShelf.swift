@@ -12,6 +12,8 @@ struct HomeShelf<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position = ScrollPosition(x: 0)
+    @State private var isAtStart = true
+    @State private var isAtEnd = false
     @State private var metrics = HomeShelfScrollMetrics(offset: 0, viewportWidth: 0, contentWidth: 0)
 
     var body: some View {
@@ -25,13 +27,11 @@ struct HomeShelf<Content: View>: View {
                 }
                 Spacer()
                 HStack(spacing: 8) {
-                    Button("Previous Titles", systemImage: "chevron.left") { page(by: -1) }
-                        .disabled(metrics.offset <= 1)
-                    Button("Next Titles", systemImage: "chevron.right") { page(by: 1) }
-                        .disabled(metrics.offset >= metrics.maximumOffset - 1)
+                    HomeNavigationButton("Previous Titles", systemImage: "chevron.left") { page(by: -1) }
+                        .disabled(isAtStart)
+                    HomeNavigationButton("Next Titles", systemImage: "chevron.right") { page(by: 1) }
+                        .disabled(isAtEnd)
                 }
-                .labelStyle(.iconOnly)
-                .controlSize(.small)
                 .accessibilityLabel("\(title) navigation")
             }
             .padding(.horizontal, 32)
@@ -39,6 +39,14 @@ struct HomeShelf<Content: View>: View {
                 LazyHStack(spacing: isNumbered ? 28 : HomeShelfLayout.spacing) { content }
                     .padding(.horizontal, 32)
                     .padding(.vertical, 4)
+                    .overlay(alignment: .leading) {
+                        Color.clear.frame(width: 1)
+                            .onScrollVisibilityChange(threshold: 1) { isAtStart = $0 }
+                    }
+                    .overlay(alignment: .trailing) {
+                        Color.clear.frame(width: 1)
+                            .onScrollVisibilityChange(threshold: 1) { isAtEnd = $0 }
+                    }
             }
             .frame(height: 290)
             .scrollIndicators(.visible, axes: .horizontal)
@@ -46,9 +54,11 @@ struct HomeShelf<Content: View>: View {
             .scrollPosition($position)
             .onScrollGeometryChange(for: HomeShelfScrollMetrics.self) { geometry in
                 HomeShelfScrollMetrics(
-                    offset: max(0, geometry.contentOffset.x),
+                    offset: max(0, geometry.contentOffset.x + geometry.contentInsets.leading),
                     viewportWidth: geometry.containerSize.width,
                     contentWidth: geometry.contentSize.width
+                        + geometry.contentInsets.leading + geometry.contentInsets.trailing,
+                    leadingInset: geometry.contentInsets.leading
                 )
             } action: { _, updated in
                 metrics = updated
@@ -58,7 +68,7 @@ struct HomeShelf<Content: View>: View {
 
     private func page(by direction: CGFloat) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-            position.scrollTo(x: metrics.destination(direction: direction))
+            position.scrollTo(x: metrics.destination(direction: direction) - metrics.leadingInset)
         }
     }
 }
@@ -67,6 +77,7 @@ struct HomeShelfScrollMetrics: Equatable {
     let offset: CGFloat
     let viewportWidth: CGFloat
     let contentWidth: CGFloat
+    var leadingInset: CGFloat = 0
 
     var maximumOffset: CGFloat {
         max(0, contentWidth - viewportWidth)
@@ -77,5 +88,29 @@ struct HomeShelfScrollMetrics: Equatable {
         let cardStride = HomeShelfLayout.posterWidth + HomeShelfLayout.spacing
         let pageWidth = max(cardStride, viewportWidth - cardStride)
         return min(maximumOffset, max(0, offset + direction * pageWidth))
+    }
+}
+
+struct HomeNavigationButton: View {
+    let title: String
+    let systemImage: String
+    let action: () -> Void
+
+    init(_ title: String, systemImage: String, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .accessibilityLabel(title)
+        .help(title)
     }
 }

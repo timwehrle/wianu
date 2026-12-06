@@ -72,14 +72,12 @@ struct HomeFeature: View {
             .overlay(alignment: .topTrailing) {
                 if count > 1 {
                     HStack(spacing: 8) {
-                        Button("Previous Pick", systemImage: "chevron.left", action: previous)
+                        HomeNavigationButton("Previous Pick", systemImage: "chevron.left", action: previous)
                         Text("\(position) / \(count)")
                             .font(.caption.monospacedDigit().weight(.medium))
                             .accessibilityLabel("Pick \(position) of \(count)")
-                        Button("Next Pick", systemImage: "chevron.right", action: next)
+                        HomeNavigationButton("Next Pick", systemImage: "chevron.right", action: next)
                     }
-                    .labelStyle(.iconOnly)
-                    .controlSize(.small)
                     .padding(.horizontal, 32)
                     .padding(.top, 80)
                 }
