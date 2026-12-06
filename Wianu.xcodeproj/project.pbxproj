@@ -29,6 +29,11 @@
 		9F7B9262E1006687B0D87591 /* MediaIdentificationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96A377CC9548C46D1AD9057 /* MediaIdentificationCoordinatorTests.swift */; };
 		A6D1B39D20134D9DA7123A50 /* MediaMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22FFC23CF024EE97DC8594E /* MediaMatcher.swift */; };
 		A9C036BB01A04FAE823CE001 /* TMDBSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C036BB01A04FAE823CE002 /* TMDBSearchModel.swift */; };
+		AB1000010000000000000001 /* HomeShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000010000000000000002 /* HomeShelf.swift */; };
+		AB1000020000000000000001 /* HomeShelfNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000020000000000000002 /* HomeShelfNumber.swift */; };
+		AB1000030000000000000001 /* HomeFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000030000000000000002 /* HomeFeature.swift */; };
+		AB1000040000000000000001 /* HomePosterCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000040000000000000002 /* HomePosterCard.swift */; };
+		AB1000050000000000000001 /* HomeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000050000000000000002 /* HomeArtwork.swift */; };
 		AB0000010000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000010000000000000002 /* HomeView.swift */; };
 		AB0000020000000000000001 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000002 /* WelcomeView.swift */; };
 		AB0000030000000000000001 /* AnalyticsDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */; };
@@ -151,6 +156,11 @@
 		A3AB648782105E118BE086F8 /* LetterboxdImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdImportView.swift; sourceTree = "<group>"; };
 		A9C036BB01A04FAE823CE002 /* TMDBSearchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TMDBSearchModel.swift; sourceTree = "<group>"; };
 		AAA1D1A3EE5FB7EC05C5C573 /* MediaIdentificationMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentificationMenu.swift; sourceTree = "<group>"; };
+		AB1000010000000000000002 /* HomeShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShelf.swift; sourceTree = "<group>"; };
+		AB1000020000000000000002 /* HomeShelfNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShelfNumber.swift; sourceTree = "<group>"; };
+		AB1000030000000000000002 /* HomeFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeFeature.swift; sourceTree = "<group>"; };
+		AB1000040000000000000002 /* HomePosterCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePosterCard.swift; sourceTree = "<group>"; };
+		AB1000050000000000000002 /* HomeArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeArtwork.swift; sourceTree = "<group>"; };
 		AB0000010000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		AB0000020000000000000002 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDeliveryTests.swift; sourceTree = "<group>"; };
@@ -415,12 +425,24 @@
 			path = Analytics;
 			sourceTree = "<group>";
 		};
+		AB1000000000000000000001 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				AB0000010000000000000002 /* HomeView.swift */,
+				AB1000010000000000000002 /* HomeShelf.swift */,
+				AB1000020000000000000002 /* HomeShelfNumber.swift */,
+				AB1000030000000000000002 /* HomeFeature.swift */,
+				AB1000040000000000000002 /* HomePosterCard.swift */,
+				AB1000050000000000000002 /* HomeArtwork.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
 		D1B972443015341900B64B10 /* App */ = {
 			isa = PBXGroup;
 			children = (
 				D1B972413015341900B64B10 /* AppModel.swift */,
 				D1B972423015341900B64B10 /* ContentView.swift */,
-				AB0000010000000000000002 /* HomeView.swift */,
 				AB0000020000000000000002 /* WelcomeView.swift */,
 				D1D000023020000000000002 /* SettingsView.swift */,
 				D1B972433015341900B64B10 /* WianuApp.swift */,
@@ -505,6 +527,7 @@
 		D1B9725D3015341900B64B10 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				AB1000000000000000000001 /* Home */,
 				D1802E5230A8A46E0078DAA1 /* Support */,
 				AC7900000000000000000001 /* WhatsNew */,
 				1CC97F7F9472654E509E2D4D /* MediaIdentification */,
@@ -776,6 +799,11 @@
 				D1B9726D3015341900B64B10 /* WatchlistItem.swift in Sources */,
 				D1B9726E3015341900B64B10 /* BrowserPaneView.swift in Sources */,
 				D1B9726F3015341900B64B10 /* ContentView.swift in Sources */,
+				AB1000010000000000000001 /* HomeShelf.swift in Sources */,
+				AB1000020000000000000001 /* HomeShelfNumber.swift in Sources */,
+				AB1000030000000000000001 /* HomeFeature.swift in Sources */,
+				AB1000040000000000000001 /* HomePosterCard.swift in Sources */,
+				AB1000050000000000000001 /* HomeArtwork.swift in Sources */,
 				AB0000010000000000000001 /* HomeView.swift in Sources */,
 				AB0000020000000000000001 /* WelcomeView.swift in Sources */,
 				D1D000013020000000000001 /* SettingsView.swift in Sources */,

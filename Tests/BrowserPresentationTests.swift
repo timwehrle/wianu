@@ -59,6 +59,23 @@ struct HomeShelfScrollingTests {
 }
 
 @MainActor
+@Suite("Home shelf numbers")
+struct HomeShelfNumberTests {
+    @Test(arguments: [1, 5, 10]) func `glass shapes contain numeral outlines`(number: Int) {
+        let shape = HomeNumeralShape(number: number)
+        let bounds = shape.path(in: CGRect(x: 0, y: 0, width: 220, height: 190)).boundingRect
+
+        #expect(!bounds.isNull)
+        #expect(bounds.width > 0)
+        #expect(bounds.height > 0)
+        #expect(bounds.minX >= 0)
+        #expect(bounds.maxX <= 220)
+        #expect(bounds.minY >= 0)
+        #expect(bounds.maxY <= 190)
+    }
+}
+
+@MainActor
 @Suite("Welcome service presets")
 struct WelcomeServicePresetTests {
     @Test func `provider associations survive saving and reopening sites`() throws {
