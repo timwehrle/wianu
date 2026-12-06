@@ -58,6 +58,11 @@ struct HomeFeature: View {
                     Text([media.year, media.mediaType == .movie ? "Movie" : "TV Show"]
                         .compactMap(\.self).joined(separator: " · "))
                         .foregroundStyle(.secondary)
+                    if !media.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(media.overview)
+                            .font(.subheadline)
+                            .lineLimit(2)
+                    }
                     HomeFeatureAvailability(model: model, media: media)
                     Button("Where to Watch", systemImage: "play.fill", action: action)
                         .buttonStyle(.borderedProminent)
