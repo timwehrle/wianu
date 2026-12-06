@@ -11,7 +11,9 @@ struct WianuApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(model: model, releaseNotes: releaseNotes, supportPrompt: supportPrompt)
+                .frame(minWidth: 840, minHeight: 600)
         }
+        .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified(showsTitle: true))
         .defaultSize(width: 1200, height: 800)
         .commands {

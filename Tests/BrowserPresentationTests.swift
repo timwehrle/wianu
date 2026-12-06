@@ -58,6 +58,29 @@ struct HomeShelfScrollingTests {
     }
 }
 
+@Suite("Home streaming availability")
+struct HomeStreamingAvailabilityTests {
+    @Test func `matches configured streaming providers without duplicates or purchase-only offers`() {
+        let netflix = TMDBProvider(id: 1796, name: "Netflix Standard with Ads", logoPath: nil)
+        let other = TMDBProvider(id: 99, name: "Other", logoPath: nil)
+        let rental = TMDBProvider(id: 1234, name: "Rental", logoPath: nil)
+        let availability = TMDBWatchAvailability(link: nil, groups: [
+            .flatrate: [netflix, other], .ads: [netflix], .rent: [rental]
+        ])
+        let sites = [
+            SavedSite(name: "Netflix", urlString: "https://netflix.com", tmdbProviders: [
+                TMDBProviderReference(id: 8, name: "Netflix")
+            ]),
+            SavedSite(name: "Rental", urlString: "https://example.com", tmdbProviders: [
+                TMDBProviderReference(id: 1234, name: "Rental")
+            ])
+        ]
+
+        #expect(homeStreamingProviders(availability, sites: sites) == [netflix])
+        #expect(homeStreamingProviders(availability, sites: []).isEmpty)
+    }
+}
+
 @MainActor
 @Suite("Welcome service presets")
 struct WelcomeServicePresetTests {
