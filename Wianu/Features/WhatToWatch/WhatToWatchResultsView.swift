@@ -7,6 +7,9 @@ struct WhatToWatchResultsView: View {
     let totalPages: Int
     let isLoading: Bool
     let error: String?
+    let selectedProviderIDs: Set<Int>
+    let surpriseAgain: () -> Void
+    let retry: () -> Void
     let search: (Int) -> Void
 
     var body: some View {
@@ -15,39 +18,149 @@ struct WhatToWatchResultsView: View {
         }
         if let error {
             Text(error).foregroundStyle(.secondary)
-            Button("Retry") {
-                if let page {
-                    search(page)
-                }
-            }
+            Button("Retry", action: retry)
         } else if page != nil, !isLoading, results.isEmpty {
             Text("No titles found. Try another mood, more services, or a longer runtime.")
                 .foregroundStyle(.secondary)
         }
-        if !results.isEmpty {
-            Divider().padding(.top, 8)
-            HStack(alignment: .firstTextBaseline) {
-                Text("Your suggestions").font(.title2.bold())
-                Spacer()
-                Text("Availability by JustWatch").font(.caption).foregroundStyle(.secondary)
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), alignment: .top)], alignment: .leading) {
-                ForEach(results) { media in
-                    VStack(alignment: .leading) {
-                        HomePosterCard(
-                            media: media,
-                            posterURL: model.tmdbSearch.imageConfiguration?.posterURL(path: media.posterPath),
-                            actionLabel: "Where to Watch"
+        if let featured = results.first {
+            Divider().padding(.top, 12)
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Your suggestions").font(.title2.bold())
+                    Spacer()
+                    Button("Surprise Me Again", systemImage: "shuffle", action: surpriseAgain)
+                        .disabled(isLoading || totalPages < 2)
+                }
+
+                featuredSuggestion(featured)
+
+                if results.count > 1 {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("More to explore").font(.title3.weight(.semibold))
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 180), alignment: .top)],
+                            alignment: .leading, spacing: 24
                         ) {
-                            model.showCommandPalette(query: media.title)
-                            model.tmdbSearch.select(media)
+                            ForEach(Array(results.dropFirst())) { media in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HomePosterCard(
+                                        media: media,
+                                        posterURL: model.tmdbSearch.imageConfiguration?
+                                            .posterURL(path: media.posterPath),
+                                        actionLabel: "Where to Watch"
+                                    ) { open(media) }
+                                    Text(media.title).font(.headline).lineLimit(2)
+                                }
+                            }
                         }
-                        Text(media.title).font(.headline).lineLimit(2)
                     }
                 }
+                if let page, page < totalPages {
+                    Button("Show More") { search(page + 1) }.disabled(isLoading)
+                }
+                Text("Availability by JustWatch")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            if let page, page < totalPages {
-                Button("Show More") { search(page + 1) }.disabled(isLoading)
+        }
+    }
+
+    private func featuredSuggestion(_ media: TMDBMediaResult) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HomeArtwork(
+                url: model.tmdbSearch.imageConfiguration?.backdropURL(path: media.backdropPath),
+                contentMode: .fill,
+                placeholderTitle: nil,
+                backgroundColor: .black
+            )
+            .frame(height: 280)
+            .overlay {
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.8)],
+                    startPoint: .center, endPoint: .bottom
+                )
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(media.title)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .shadow(color: .black.opacity(0.5), radius: 5)
+                    .padding(24)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .allowsHitTesting(false)
+            .accessibilityLabel(media.title)
+
+            HStack(spacing: 12) {
+                Text(media.mediaType == .movie ? "Movie" : "TV Show")
+                if let year = media.year {
+                    Text(year)
+                }
+                if let genre = genreName(for: media) {
+                    Text(genre)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+
+            if !media.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(media.overview)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .frame(maxWidth: 700, alignment: .leading)
+            }
+
+            FeaturedServiceNames(model: model, media: media, selectedProviderIDs: selectedProviderIDs)
+            Button("Where to Watch", systemImage: "play.fill") { open(media) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        }
+    }
+
+    private func genreName(for media: TMDBMediaResult) -> String? {
+        let genres: [Int: String] = [
+            28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary",
+            18: "Drama", 10751: "Family", 14: "Fantasy", 27: "Horror", 9648: "Mystery", 10749: "Romance",
+            878: "Science Fiction", 53: "Thriller", 10759: "Action & Adventure", 10765: "Sci-Fi & Fantasy"
+        ]
+        return media.genreIDs?.compactMap { genres[$0] }.first
+    }
+
+    private func open(_ media: TMDBMediaResult) {
+        model.showCommandPalette(query: media.title)
+        model.tmdbSearch.select(media)
+    }
+}
+
+private struct FeaturedServiceNames: View {
+    let model: AppModel
+    let media: TMDBMediaResult
+    let selectedProviderIDs: Set<Int>
+    @State private var names: [String] = []
+
+    var body: some View {
+        Group {
+            if !names.isEmpty {
+                Label(names.joined(separator: ", "), systemImage: "play.rectangle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .task(id: media) {
+            names = []
+            do {
+                guard let availability = try await model.tmdbClient.watchProviders(
+                    for: media, region: model.tmdbSearch.selectedRegion
+                ) else { return }
+                try Task.checkCancellation()
+                names = homeStreamingProviders(availability, sites: model.siteStore.sites)
+                    .filter { selectedProviderIDs.contains($0.id) }
+                    .map(\.name)
+            } catch {
+                // Availability is optional; the title can still be opened for details.
             }
         }
     }

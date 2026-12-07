@@ -432,7 +432,7 @@ struct TMDBDiscoverTests {
     func `discovery sends filters and decodes results`(type: TMDBMediaType) async throws {
         let titleField = type == .movie ? #""title":"A Film""# : #""name":"A Show""#
         let session = FixtureSession("""
-        {"page":2,"total_pages":3,"results":[{"id":42,\(titleField),"overview":"A story"}]}
+        {"page":2,"total_pages":3,"results":[{"id":42,\(titleField),"overview":"A story","genre_ids":[35,18]}]}
         """)
         let client = TMDBClient(session: session, language: "de_DE")
         let page = try await client.discover(
@@ -452,9 +452,11 @@ struct TMDBDiscoverTests {
         #expect(components.queryItems?.contains(URLQueryItem(name: "keywords", value: "319357|335803")) == true)
         #expect(components.queryItems?.contains(URLQueryItem(name: "exclude_genres", value: "27|53")) == true)
         #expect(components.queryItems?.contains(URLQueryItem(name: "region", value: "DE")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "page", value: "2")) == true)
         #expect(components.queryItems?.contains(URLQueryItem(name: "runtime", value: "90")) == true)
         #expect(page.page == 2)
         #expect(page.totalPages == 3)
+        #expect(page.results.first?.genreIDs == [35, 18])
         #expect(page.results.first?.mediaType == type)
         #expect(page.results.first?.title == (type == .movie ? "A Film" : "A Show"))
     }
@@ -472,6 +474,13 @@ struct WatchMoodTests {
         #expect(!cozy.excludedGenres.isEmpty)
         #expect(!feelGood.excludedGenres.isEmpty)
         #expect(cozy.runtime == 90)
+    }
+
+    @Test(arguments: [TMDBMediaType.movie, .tv])
+    func `funny selects comedies and excludes darker genres`(type: TMDBMediaType) {
+        let filters = WatchMood.funny.filters(for: type, runtime: nil)
+        #expect(filters.genres == [35])
+        #expect(filters.excludedGenres.contains(80))
     }
 
     @Test func `scary TV uses the horror keyword instead of treating all science fiction as horror`() {

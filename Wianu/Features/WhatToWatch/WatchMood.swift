@@ -4,12 +4,25 @@ enum WatchMood: String, CaseIterable, Identifiable {
     case any = "Surprise Me"
     case cozy = "Cozy"
     case feelGood = "Feel-Good"
+    case funny = "Funny"
     case exciting = "Exciting"
-    case thoughtful = "Thought-Provoking"
+    case thoughtful = "Make Me Think"
     case scary = "Scary"
 
     var id: String {
         rawValue
+    }
+
+    var description: String {
+        switch self {
+        case .any: "A little of everything, picked from your services."
+        case .cozy: "Comforting stories for a quiet evening."
+        case .feelGood: "Uplifting stories to brighten your day."
+        case .funny: "Comedies when you could use a laugh."
+        case .exciting: "Action and adventure to keep you on the edge of your seat."
+        case .thoughtful: "Stories with ideas to think about afterward."
+        case .scary: "Something unsettling for a frightful night."
+        }
     }
 
     func filters(for type: TMDBMediaType, runtime: Int?) -> TMDBDiscoverFilters {
@@ -36,6 +49,10 @@ enum WatchMood: String, CaseIterable, Identifiable {
                 genres: [35, 10751], keywords: feelGoodKeywords,
                 excludedGenres: [80, 10759, 10768, 10765, 9648], runtime: runtime
             )
+        case (.funny, .movie):
+            TMDBDiscoverFilters(genres: [35], excludedGenres: [27, 53, 80, 10752], runtime: runtime)
+        case (.funny, .tv):
+            TMDBDiscoverFilters(genres: [35], excludedGenres: [80, 10768], runtime: runtime)
         case (.exciting, .movie):
             TMDBDiscoverFilters(genres: [28, 12], runtime: runtime)
         case (.exciting, .tv):

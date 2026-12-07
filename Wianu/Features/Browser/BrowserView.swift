@@ -15,14 +15,22 @@ struct BrowserView: View {
     var body: some View {
         browserContent
             .task(id: model.navigationRequest?.id) {
-                guard let request = model.navigationRequest else {
+                guard model.selection != .home, model.selection != .whatToWatch,
+                      let request = model.navigationRequest
+                else {
                     sessions.pauseActive()
                     return
                 }
 
                 sessions.open(request)
             }
+            .onChange(of: model.selection) { _, selection in
+                if selection == .home || selection == .whatToWatch || selection == nil {
+                    sessions.pauseActive()
+                }
+            }
             .onDisappear {
+                sessions.pauseActive()
                 sessions.cancelNavigation()
             }
             .onChange(of: model.siteStore.sites) { _, sites in

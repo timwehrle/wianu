@@ -19,6 +19,7 @@ struct WhatToWatchView: View {
         let providers: [Int]
         let filters: TMDBDiscoverFilters
         let page: Int
+        let replacesResults: Bool
     }
 
     private var providers: [TMDBProviderReference] {
@@ -32,11 +33,17 @@ struct WhatToWatchView: View {
                 WhatToWatchFiltersView(
                     mood: $mood, type: $type, runtime: $runtime, excludedProviders: $excludedProviders,
                     providers: providers, region: model.tmdbSearch.selectedRegion
-                ) { search(page: 1) }
+                ) {
+                    clearResults()
+                    search(page: 1)
+                }
                 WhatToWatchResultsView(
                     model: model, results: results, page: request?.page, totalPages: totalPages,
-                    isLoading: isLoading, error: error
-                ) { search(page: $0) }
+                    isLoading: isLoading, error: error,
+                    selectedProviderIDs: Set(providers.map(\.id)).subtracting(excludedProviders),
+                    surpriseAgain: surpriseAgain,
+                    retry: retry
+                ) { search(page: $0, replacingResults: false) }
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 32)
@@ -61,7 +68,7 @@ struct WhatToWatchView: View {
                 )
                 try Task.checkCancellation()
 
-                if request.page == 1 {
+                if request.replacesResults {
                     results = page.results
                 } else {
                     let existing = Set(results.map(\.id))
@@ -78,6 +85,17 @@ struct WhatToWatchView: View {
         }
     }
 
+    private func surpriseAgain() {
+        guard let request, totalPages > 1 else { return }
+        let nextPage = request.page < totalPages ? request.page + 1 : 1
+        search(page: nextPage, replacingResults: true)
+    }
+
+    private func retry() {
+        guard let request else { return }
+        search(page: request.page, replacingResults: request.replacesResults)
+    }
+
     private func clearResults() {
         request = nil
         results = []
@@ -86,14 +104,12 @@ struct WhatToWatchView: View {
         totalPages = 0
     }
 
-    private func search(page: Int) {
-        if page == 1 {
-            results = []
-        }
+    private func search(page: Int, replacingResults: Bool = true) {
         request = SearchRequest(
             type: type, region: model.tmdbSearch.selectedRegion,
             providers: providers.filter { !excludedProviders.contains($0.id) }.map(\.id).sorted(),
-            filters: mood.filters(for: type, runtime: type == .movie && runtime > 0 ? runtime : nil), page: page
+            filters: mood.filters(for: type, runtime: type == .movie && runtime > 0 ? runtime : nil),
+            page: page, replacesResults: replacingResults
         )
     }
 }

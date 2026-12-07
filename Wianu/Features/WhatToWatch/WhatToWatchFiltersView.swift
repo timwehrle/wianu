@@ -43,6 +43,10 @@ struct WhatToWatchFiltersView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
+            Text(mood.description)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
             Text("Suggestions use TMDB genres and keywords, so results may vary.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -136,7 +140,7 @@ struct WhatToWatchFiltersView: View {
                     Label(serviceSelectionTitle, systemImage: "checklist")
                 }
                 .menuStyle(.button)
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .controlSize(.large)
 
                 Text(selectedServiceNames)
