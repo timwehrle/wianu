@@ -32,14 +32,18 @@ struct WhatToWatchView: View {
             VStack(alignment: .leading, spacing: 20) {
                 WhatToWatchFiltersView(
                     mood: $mood, type: $type, runtime: $runtime, excludedProviders: $excludedProviders,
-                    providers: providers, region: model.tmdbSearch.selectedRegion
+                    providers: providers, region: model.tmdbSearch.selectedRegion,
+                    isSearching: isLoading && results.isEmpty
                 ) {
                     clearResults()
                     search(page: 1)
                 }
                 WhatToWatchResultsView(
                     model: model, results: results, page: request?.page, totalPages: totalPages,
-                    isLoading: isLoading, error: error,
+                    isLoading: isLoading,
+                    isRefreshing: isLoading && request?.replacesResults == true && !results.isEmpty,
+                    isLoadingMore: isLoading && request?.replacesResults == false,
+                    error: error,
                     selectedProviderIDs: Set(providers.map(\.id)).subtracting(excludedProviders),
                     surpriseAgain: surpriseAgain,
                     retry: retry

@@ -6,6 +6,8 @@ struct WhatToWatchResultsView: View {
     let page: Int?
     let totalPages: Int
     let isLoading: Bool
+    let isRefreshing: Bool
+    let isLoadingMore: Bool
     let error: String?
     let selectedProviderIDs: Set<Int>
     let surpriseAgain: () -> Void
@@ -13,9 +15,6 @@ struct WhatToWatchResultsView: View {
     let search: (Int) -> Void
 
     var body: some View {
-        if isLoading {
-            ProgressView("Finding suggestions…")
-        }
         if let error {
             Text(error).foregroundStyle(.secondary)
             Button("Retry", action: retry)
@@ -29,8 +28,11 @@ struct WhatToWatchResultsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Your suggestions").font(.title2.bold())
                     Spacer()
-                    Button("Surprise Me Again", systemImage: "shuffle", action: surpriseAgain)
-                        .disabled(isLoading || totalPages < 2)
+                    Button(action: surpriseAgain) {
+                        WatchLoadingLabel("Surprise Me Again", systemImage: "shuffle", isLoading: isRefreshing)
+                    }
+                    .accessibilityLabel(isRefreshing ? "Finding suggestions" : "Surprise Me Again")
+                    .disabled(isLoading || totalPages < 2)
                 }
 
                 featuredSuggestion(featured)
@@ -56,8 +58,12 @@ struct WhatToWatchResultsView: View {
                         }
                     }
                 }
-                if let page, page < totalPages {
-                    Button("Show More") { search(page + 1) }.disabled(isLoading)
+                if let page, page < totalPages || isLoadingMore {
+                    Button { search(page + 1) } label: {
+                        WatchLoadingLabel("Show More", isLoading: isLoadingMore)
+                    }
+                    .accessibilityLabel(isLoadingMore ? "Loading more suggestions" : "Show More")
+                    .disabled(isLoading)
                 }
                 Text("Availability by JustWatch")
                     .font(.caption)
@@ -140,10 +146,16 @@ private struct FeaturedServiceNames: View {
     let media: TMDBMediaResult
     let selectedProviderIDs: Set<Int>
     @State private var names: [String] = []
+    @State private var isLoading = true
 
     var body: some View {
         Group {
-            if !names.isEmpty {
+            if isLoading {
+                ProgressView("Checking availability…")
+                    .controlSize(.small)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if !names.isEmpty {
                 Label(names.joined(separator: ", "), systemImage: "play.rectangle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -151,6 +163,12 @@ private struct FeaturedServiceNames: View {
         }
         .task(id: media) {
             names = []
+            isLoading = true
+            defer {
+                if !Task.isCancelled {
+                    isLoading = false
+                }
+            }
             do {
                 guard let availability = try await model.tmdbClient.watchProviders(
                     for: media, region: model.tmdbSearch.selectedRegion
@@ -162,6 +180,32 @@ private struct FeaturedServiceNames: View {
             } catch {
                 // Availability is optional; the title can still be opened for details.
             }
+        }
+    }
+}
+
+struct WatchLoadingLabel: View {
+    let title: String
+    var systemImage: String?
+    let isLoading: Bool
+
+    init(_ title: String, systemImage: String? = nil, isLoading: Bool) {
+        self.title = title
+        self.systemImage = systemImage
+        self.isLoading = isLoading
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+            } else if let systemImage {
+                Image(systemName: systemImage)
+            }
+            Text(title)
         }
     }
 }

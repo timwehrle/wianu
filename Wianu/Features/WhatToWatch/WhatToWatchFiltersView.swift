@@ -7,6 +7,7 @@ struct WhatToWatchFiltersView: View {
     @Binding var excludedProviders: Set<Int>
     let providers: [TMDBProviderReference]
     let region: String
+    let isSearching: Bool
     let search: () -> Void
 
     var body: some View {
@@ -22,10 +23,13 @@ struct WhatToWatchFiltersView: View {
             Divider()
             viewingOptions
 
-            Button("Find Something to Watch", systemImage: "magnifyingglass") { search() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(providers.allSatisfy { excludedProviders.contains($0.id) })
+            Button(action: search) {
+                WatchLoadingLabel("Find Something to Watch", systemImage: "magnifyingglass", isLoading: isSearching)
+            }
+            .accessibilityLabel(isSearching ? "Finding suggestions" : "Find Something to Watch")
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(isSearching || providers.allSatisfy { excludedProviders.contains($0.id) })
         }
     }
 
