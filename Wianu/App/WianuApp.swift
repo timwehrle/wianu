@@ -19,6 +19,8 @@ struct WianuApp: App {
         .commands {
             VideoInformationCommands()
             SearchCommands()
+            NavigationCommands()
+            SidebarCommands()
             WhatsNewCommands()
 
             CommandGroup(replacing: .appInfo) {
@@ -127,6 +129,71 @@ private struct WhatsNewCommands: Commands {
         CommandGroup(before: .help) {
             Button("What's New…") { showWhatsNew?() }
                 .disabled(showWhatsNew == nil)
+        }
+    }
+}
+
+struct BrowserNavigationActions {
+    let back: (@MainActor () -> Void)?
+    let forward: (@MainActor () -> Void)?
+    let reloadOrStop: (@MainActor () -> Void)?
+    let isLoading: Bool
+}
+
+extension FocusedValues {
+    @Entry var browserNavigation: BrowserNavigationActions?
+    var goToDestination: GoToDestinationKey.Value? {
+        get { self[GoToDestinationKey.self] }
+        set { self[GoToDestinationKey.self] = newValue }
+    }
+
+    var showWatchlist: ShowWatchlistKey.Value? {
+        get { self[ShowWatchlistKey.self] }
+        set { self[ShowWatchlistKey.self] = newValue }
+    }
+}
+
+struct GoToDestinationKey: FocusedValueKey {
+    typealias Value = @MainActor (SidebarSelection) -> Void
+}
+
+struct ShowWatchlistKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
+private struct NavigationCommands: Commands {
+    @FocusedValue(\.browserNavigation) private var browser
+    @FocusedValue(\.goToDestination) private var goToDestination
+    @FocusedValue(\.showWatchlist) private var showWatchlist
+
+    var body: some Commands {
+        CommandMenu("Go") {
+            Button("Back") { browser?.back?() }
+                .keyboardShortcut("[")
+                .disabled(browser?.back == nil)
+
+            Button("Forward") { browser?.forward?() }
+                .keyboardShortcut("]")
+                .disabled(browser?.forward == nil)
+
+            Divider()
+
+            Button("Home") { goToDestination?(.home) }
+                .disabled(goToDestination == nil)
+
+            Button("Watchlist") { showWatchlist?() }
+                .disabled(showWatchlist == nil)
+
+            Button("What to Watch") { goToDestination?(.whatToWatch) }
+                .disabled(goToDestination == nil)
+        }
+
+        CommandGroup(after: .toolbar) {
+            Button(browser?.isLoading == true ? "Stop Loading" : "Reload Page") {
+                browser?.reloadOrStop?()
+            }
+            .keyboardShortcut("r")
+            .disabled(browser?.reloadOrStop == nil)
         }
     }
 }

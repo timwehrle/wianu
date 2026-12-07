@@ -22,14 +22,12 @@ private extension BrowserToolbar {
             }
             .disabled(session.backItem == nil)
             .help("Go Back")
-            .keyboardShortcut("[", modifiers: .command)
 
             Button(action: session.goForward) {
                 Image(systemName: "chevron.right")
             }
             .disabled(session.forwardItem == nil)
             .help("Go Forward")
-            .keyboardShortcut("]", modifiers: .command)
 
             Button {
                 session.reloadOrStop()
@@ -39,7 +37,6 @@ private extension BrowserToolbar {
             .help(reloadLabel)
             .accessibilityLabel(reloadLabel)
             .disabled(session.page.url == nil && !showsLoadingIndicator)
-            .keyboardShortcut("r", modifiers: .command)
 
             Button(action: goHome) {
                 Image(systemName: "house")

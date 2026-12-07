@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @Bindable var model: AppModel
     @Binding var showingAddSite: Bool
+    let watchlistRevealRequest: UUID?
 
     @State private var editingSite: SavedSite?
     @State private var pendingDeletion: SidebarDeletion?
@@ -17,17 +18,25 @@ struct SidebarView: View {
     @State private var watchlistExpanded = true
 
     var body: some View {
-        List(selection: selectionBinding) {
-            searchButton
-            Label("Home", systemImage: "house")
-                .tag(SidebarSelection.home)
-            Label("What to Watch", systemImage: "popcorn")
-                .tag(SidebarSelection.whatToWatch)
-            sitesSection
-            ContinueWatchingSidebarSection(model: model)
-            watchlistSection
+        ScrollViewReader { proxy in
+            List(selection: selectionBinding) {
+                searchButton
+                Label("Home", systemImage: "house")
+                    .tag(SidebarSelection.home)
+                Label("What to Watch", systemImage: "popcorn")
+                    .tag(SidebarSelection.whatToWatch)
+                sitesSection
+                ContinueWatchingSidebarSection(model: model)
+                watchlistSection
+            }
+            .listStyle(.sidebar)
+            .task(id: watchlistRevealRequest) {
+                guard watchlistRevealRequest != nil else { return }
+
+                watchlistExpanded = true
+                proxy.scrollTo(WatchlistScrollTarget.section, anchor: .top)
+            }
         }
-        .listStyle(.sidebar)
         .frame(minWidth: 240)
         .sheet(item: $editingSite) { site in
             SiteEditorView(
@@ -153,8 +162,12 @@ struct SidebarView: View {
         }
     }
 
+    private enum WatchlistScrollTarget {
+        case section
+    }
+
     private var watchlistSection: some View {
-        Section("Watchlist", isExpanded: $watchlistExpanded) {
+        Section(isExpanded: $watchlistExpanded) {
             ForEach(model.watchlistStore.newestItems) { item in
                 WatchlistRow(item: item, needsReview: model.mediaIdentification.needsReview(.watchlist(item.id)))
                     .tag(SidebarSelection.watchlistItem(item.id))
@@ -179,6 +192,8 @@ struct SidebarView: View {
             }
             .buttonStyle(.plain)
             .disabled(importURL != nil)
+        } header: {
+            Text("Watchlist").id(WatchlistScrollTarget.section)
         }
     }
 

@@ -14,6 +14,14 @@ struct BrowserView: View {
 
     var body: some View {
         browserContent
+            .focusedSceneValue(\.browserNavigation, navigationSession.map { session in
+                BrowserNavigationActions(
+                    back: session.backItem != nil ? session.goBack : nil,
+                    forward: session.forwardItem != nil ? session.goForward : nil,
+                    reloadOrStop: session.page.url != nil || showsLoadingIndicator ? session.reloadOrStop : nil,
+                    isLoading: session.page.isLoading
+                )
+            })
             .task(id: model.navigationRequest?.id) {
                 guard model.selection != .home, model.selection != .whatToWatch,
                       let request = model.navigationRequest
@@ -83,6 +91,13 @@ private extension BrowserView {
         sessions.active
     }
 
+    var navigationSession: BrowserSession? {
+        guard model.navigationRequest != nil, !model.isCommandPalettePresented,
+              model.selection != .home, model.selection != .whatToWatch else { return nil }
+
+        return session
+    }
+
     @ViewBuilder
     var browserContent: some View {
         if model.selection == .home {
@@ -90,7 +105,7 @@ private extension BrowserView {
         } else if model.selection == .whatToWatch {
             WhatToWatchView(model: model)
         } else if model.navigationRequest != nil, let session {
-            BrowserPaneView(page: session.page)
+            BrowserPaneView(session: session, navigationShortcutsEnabled: !model.isCommandPalettePresented)
         } else {
             ContentUnavailableView(
                 "No Site Selected",
