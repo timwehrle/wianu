@@ -64,7 +64,7 @@
          <EnvironmentVariable
             key = "WIANU_API_BASE_URL"
             value = "http://localhost:5173/v1"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
       </EnvironmentVariables>
    </LaunchAction>
