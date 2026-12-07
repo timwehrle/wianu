@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB2000010000000000000006 /* WhatToWatchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000009 /* WhatToWatchResultsView.swift */; };
+		AB2000010000000000000005 /* WhatToWatchFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000008 /* WhatToWatchFiltersView.swift */; };
+		AB2000010000000000000004 /* WatchMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000007 /* WatchMood.swift */; };
 		AB2000010000000000000001 /* WhatToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000002 /* WhatToWatchView.swift */; };
 		21392BB5A368A104286329C5 /* TMDBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4864F4CC291E958A50456E1F /* TMDBClient.swift */; };
 		2A8A8308E06AA024385EF725 /* TMDBResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2779DA82DAB320184F2669D1 /* TMDBResponses.swift */; };
@@ -133,6 +136,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AB2000010000000000000009 /* WhatToWatchResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchResultsView.swift; sourceTree = "<group>"; };
+		AB2000010000000000000008 /* WhatToWatchFiltersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchFiltersView.swift; sourceTree = "<group>"; };
+		AB2000010000000000000007 /* WatchMood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMood.swift; sourceTree = "<group>"; };
 		AB2000010000000000000002 /* WhatToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchView.swift; sourceTree = "<group>"; };
 		1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdTestSession.swift; sourceTree = "<group>"; };
 		2779DA82DAB320184F2669D1 /* TMDBResponses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TMDBResponses.swift; sourceTree = "<group>"; };
@@ -431,6 +437,9 @@
 			isa = PBXGroup;
 			children = (
 				AB2000010000000000000002 /* WhatToWatchView.swift */,
+				AB2000010000000000000009 /* WhatToWatchResultsView.swift */,
+				AB2000010000000000000008 /* WhatToWatchFiltersView.swift */,
+				AB2000010000000000000007 /* WatchMood.swift */,
 			);
 			path = WhatToWatch;
 			sourceTree = "<group>";
@@ -817,6 +826,9 @@
 				AB1000050000000000000001 /* HomeArtwork.swift in Sources */,
 				AB0000010000000000000001 /* HomeView.swift in Sources */,
 				AB2000010000000000000001 /* WhatToWatchView.swift in Sources */,
+				AB2000010000000000000006 /* WhatToWatchResultsView.swift in Sources */,
+				AB2000010000000000000005 /* WhatToWatchFiltersView.swift in Sources */,
+				AB2000010000000000000004 /* WatchMood.swift in Sources */,
 				AB0000020000000000000001 /* WelcomeView.swift in Sources */,
 				D1D000013020000000000001 /* SettingsView.swift in Sources */,
 				D1B972703015341900B64B10 /* SiteEditorView.swift in Sources */,
