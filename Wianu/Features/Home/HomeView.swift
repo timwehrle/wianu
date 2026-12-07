@@ -32,6 +32,7 @@ struct HomeView: View {
 
     private var weekly: [TMDBMediaResult] {
         guard case let .loaded(movies) = weeklyState else { return [] }
+
         return movies
     }
 
@@ -178,6 +179,7 @@ struct HomeView: View {
 
     private func changeFeature(by offset: Int) {
         guard !weekly.isEmpty else { return }
+
         let index = weekly.firstIndex { $0.id == featured?.id } ?? 0
         featuredID = weekly[(index + offset + weekly.count) % weekly.count].id
     }
@@ -195,6 +197,7 @@ struct HomeView: View {
             weeklyState = .loaded(movies)
         } catch {
             guard !Task.isCancelled else { return }
+
             weeklyState = .failed("Couldn’t load Wianu Weekly. \(error.localizedDescription)")
         }
     }

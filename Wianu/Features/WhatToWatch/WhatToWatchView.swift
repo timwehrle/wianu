@@ -63,6 +63,7 @@ struct WhatToWatchView: View {
         .onChange(of: model.tmdbSearch.selectedRegion) { _, _ in clearResults() }
         .task(id: request) {
             guard let request else { return }
+
             isLoading = true
             error = nil
             do {
@@ -83,6 +84,7 @@ struct WhatToWatchView: View {
                 isLoading = false
             } catch {
                 guard !Task.isCancelled else { return }
+
                 self.error = error.localizedDescription
                 isLoading = false
             }
@@ -91,11 +93,13 @@ struct WhatToWatchView: View {
 
     private func surpriseAgain() {
         guard let nextPage = pagination.nextPage else { return }
+
         search(page: nextPage, replacingResults: true)
     }
 
     private func retry() {
         guard let request else { return }
+
         search(page: request.page, replacingResults: request.replacesResults)
     }
 
@@ -123,6 +127,7 @@ struct WatchPagination {
 
     var nextPage: Int? {
         guard let currentPage, totalPages > 1 else { return nil }
+
         return currentPage < totalPages ? currentPage + 1 : 1
     }
 

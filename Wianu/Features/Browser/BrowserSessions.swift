@@ -31,6 +31,7 @@ final class BrowserSessions {
         let site = request.site
         let existingIndex = entries.firstIndex { entry in
             guard let site else { return false }
+
             return entry.siteID == site.id && entry.siteURL == site.url
         }
 
@@ -80,6 +81,7 @@ final class BrowserSessions {
         entries.removeAll { entry in
             guard let siteID = entry.siteID,
                   !sites.contains(where: { $0.id == siteID && $0.url == entry.siteURL }) else { return false }
+
             entry.session.cancelNavigation()
             return true
         }
@@ -93,6 +95,7 @@ final class BrowserSessions {
     private func discardInactive() {
         entries.removeAll { entry in
             guard entry.session !== active else { return false }
+
             entry.session.cancelNavigation()
             return true
         }

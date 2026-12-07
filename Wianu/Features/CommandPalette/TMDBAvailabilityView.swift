@@ -209,6 +209,7 @@ struct TMDBAvailabilityView: View {
         guard let site, site.resolvedSearchURLTemplate != nil else {
             return "Not configured"
         }
+
         return "Search in \(site.name)"
     }
 }

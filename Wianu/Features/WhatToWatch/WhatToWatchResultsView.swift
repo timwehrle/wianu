@@ -218,6 +218,7 @@ private struct FeaturedServiceNames: View {
                 guard let availability = try await model.tmdbClient.watchProviders(
                     for: media, region: model.tmdbSearch.selectedRegion
                 ) else { return }
+
                 try Task.checkCancellation()
                 names = whatToWatchStreamingProviders(availability, selectedProviders: selectedProviders)
                     .map(\.name)

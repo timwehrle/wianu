@@ -115,6 +115,7 @@ private extension BrowserToolbar {
 
     var currentPageIsOnWatchlist: Bool {
         guard let url = session.page.url else { return false }
+
         return model.watchlistStore.contains(url: url)
     }
 
@@ -128,11 +129,13 @@ private extension BrowserToolbar {
 
     func goHome() {
         guard let homeURL else { return }
+
         session.router.openInCurrentPage(URLRequest(url: homeURL))
     }
 
     func toggleWatchlist() {
         guard let url = session.page.url, let pageTitle else { return }
+
         model.toggleWatchlist(title: pageTitle, url: url)
     }
 }

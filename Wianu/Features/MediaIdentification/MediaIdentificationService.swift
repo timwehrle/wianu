@@ -13,6 +13,7 @@ struct MediaIdentificationService {
         guard !query.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return MediaIdentificationResult(candidates: [], match: nil, reviewReason: nil)
         }
+
         var candidates: [TMDBMediaResult] = []
         var complete = false
         // An incomplete search cannot establish uniqueness. Keep request counts bounded.

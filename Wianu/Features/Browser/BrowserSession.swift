@@ -93,11 +93,13 @@ final class BrowserSession {
 
     func goBack() {
         guard let backItem else { return }
+
         router.openHistoryItem(backItem)
     }
 
     func goForward() {
         guard let forwardItem else { return }
+
         router.openHistoryItem(forwardItem)
     }
 
@@ -128,7 +130,7 @@ private extension BrowserSession {
     static let customUserAgent = """
     Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) \
     AppleWebKit/605.1.15 (KHTML, like Gecko) \
-    Version/27.2 Safari/605.1.15
+    Version/27.3 Safari/605.1.15
     """
 
     static let pageInteractionScript = BundledJavaScript.load("PageInteraction")
@@ -216,6 +218,7 @@ private extension BrowserSession {
 
     func establishHistoryRoot() {
         guard historyRootID == nil else { return }
+
         historyRootID = page.backForwardList.currentItem?.id
     }
 

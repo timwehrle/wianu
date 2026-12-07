@@ -132,7 +132,7 @@ final class AppModel {
         watchlistStore: WatchlistStore,
         userDefaults: UserDefaults,
         tmdbClient: TMDBClient,
-        analytics: (any AnalyticsTracking)? = nil
+        analytics: any AnalyticsTracking? = nil
     ) {
         continueWatchingQueues = ContinueWatchingAdapter.all.map { ContinueWatchingController(adapter: $0) }
         self.siteStore = siteStore
@@ -158,6 +158,7 @@ final class AppModel {
 extension AppModel {
     var selectedSite: SavedSite? {
         guard let selectedSiteID else { return nil }
+
         return siteStore.sites.first { $0.id == selectedSiteID }
     }
 
@@ -259,6 +260,7 @@ extension AppModel {
 
     func dismissSupportPromptIfPresented(_ prompt: SupportPromptModel, in windowID: UUID) {
         guard prompt.presentingWindowID == windowID else { return }
+
         supportPromptDismissed(permanently: false)
         prompt.dismiss(in: windowID)
     }

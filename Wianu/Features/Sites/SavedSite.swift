@@ -142,6 +142,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
 
     func searchURL(for query: String) -> URL? {
         guard let resolvedSearchURLTemplate else { return nil }
+
         return StreamingSearchURL.makeURL(
             template: resolvedSearchURLTemplate,
             query: query

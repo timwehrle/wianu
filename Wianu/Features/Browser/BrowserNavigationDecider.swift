@@ -46,6 +46,7 @@ enum BrowserURLPolicy {
 
     static func rejectionMessage(for url: URL?) -> String {
         guard let url else { return "Wianu blocked an invalid link." }
+
         if url.scheme?.lowercased() == "http" {
             return "Wianu only opens secure HTTPS pages. Update this address before opening it."
         }
@@ -88,6 +89,7 @@ final class BrowserNavigationRouter {
             blockedNavigationMessage = BrowserURLPolicy.rejectionMessage(for: url)
             return false
         }
+
         BrowserNavigationLog.logger.notice("Queued app destination")
         upgradedNavigationURLs.removeAll()
         let request = Request(
@@ -109,6 +111,7 @@ final class BrowserNavigationRouter {
             )
             return false
         }
+
         BrowserNavigationLog.logger.debug("Queued website navigation")
         let establishesHistoryRoot = protectedDestinationRequestID != nil
         let replacement = Request(
@@ -156,6 +159,7 @@ final class BrowserNavigationRouter {
 
     func loadDidEnd(_ requestID: Request.ID) {
         guard activeLoadRequestID == requestID else { return }
+
         BrowserNavigationLog.logger.notice("Programmatic load ended")
         activeLoadRequestID = nil
         if request?.id == requestID {
@@ -169,6 +173,7 @@ final class BrowserNavigationRouter {
 
     func destinationDidEnd(_ requestID: Request.ID) {
         guard protectedDestinationRequestID == requestID else { return }
+
         protectedDestinationRequestID = nil
     }
 }
@@ -206,14 +211,12 @@ struct BrowserNavigationDecider: WebPage.NavigationDeciding {
             _ = router.openInCurrentPage(action.request)
             return .cancel
         }
-
         guard !router.isPerformingLoad else {
             BrowserNavigationLog.logger.notice(
                 "Allowed navigation for active programmatic load"
             )
             return .allow
         }
-
         guard action.target == nil else {
             return .allow
         }

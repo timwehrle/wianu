@@ -137,13 +137,16 @@ struct TMDBClient: Sendable {
                 return try await request(path: path, query: query)
             } catch let error as TMDBError {
                 guard attempt < 2 else { throw error }
+
                 let delay: TimeInterval
                 switch error {
                 case let .rateLimited(retryAfter):
                     delay = max(retryAfter ?? Double(attempt + 1), 1)
                     guard delay <= 30 else { throw error }
+
                 case let .server(status, _) where status >= 500:
                     delay = Double(attempt + 1)
+
                 default: throw error
                 }
                 try await Task.sleep(for: .seconds(delay))
@@ -289,7 +292,6 @@ struct TMDBClient: Sendable {
         guard let http = response as? HTTPURLResponse else {
             throw TMDBError.invalidResponse
         }
-
         guard (200 ..< 300).contains(http.statusCode) else {
             let message = try? JSONDecoder().decode(
                 TMDBErrorResponse.self,

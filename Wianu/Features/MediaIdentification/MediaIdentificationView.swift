@@ -48,15 +48,18 @@ struct MediaIdentificationView: View {
 
     private var validQuery: Bool {
         guard !query.title.isEmpty else { return false }
+
         if year.isEmpty {
             return true
         }
         guard year.count == 4, let year = Int(year) else { return false }
+
         return (1800 ... 2200).contains(year)
     }
 
     private var selectedMedia: TMDBMediaResult? {
         guard validQuery, !model.isSearching, model.query == query else { return nil }
+
         return model.result?.candidates.first { $0.identity == selected }
     }
 
@@ -103,6 +106,7 @@ struct MediaIdentificationView: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Use Selected Match") {
                     guard let selectedMedia else { return }
+
                     onSelect(selectedMedia)
                     dismiss()
                 }
@@ -114,6 +118,7 @@ struct MediaIdentificationView: View {
         .frame(width: 680, height: 540)
         .task(id: SearchRequest(query: query, retry: retry)) {
             guard validQuery else { return }
+
             await model.search(query, client: client)
         }
         .task { await model.loadImages(client: client) }

@@ -165,6 +165,7 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
            let profile = try? JSONDecoder().decode(ContinueWatchingProfile.self, from: data)
         {
             guard !profile.profileID.isEmpty, profile.profileID.count <= 150 else { return }
+
             if profileID != profile.profileID {
                 entries = []
                 updatedAt = nil
@@ -234,7 +235,6 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
             guard let destination = adapter.playbackURL(id: item.id, supplied: item.url) else {
                 return nil
             }
-
             guard seen.insert(item.id).inserted else { continue }
 
             let previous = previousEntries[item.id]
