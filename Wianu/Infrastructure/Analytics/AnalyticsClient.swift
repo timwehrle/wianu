@@ -10,7 +10,6 @@ enum AnalyticsEvent: String, Sendable {
     case searchOpened = "search-opened"
     case homeOpened = "home-opened"
     case whatToWatchOpened = "what-to-watch-opened"
-    case whatToWatchMoodSelected = "what-to-watch-mood-selected"
     case whatToWatchRecommendationsRequested = "what-to-watch-recommendations-requested"
     case whatToWatchRecommendationsCompleted = "what-to-watch-recommendations-completed"
     case whatToWatchRefreshed = "what-to-watch-refreshed"
@@ -375,7 +374,7 @@ final class AnalyticsClient: AnalyticsTracking {
             case "provider_id", "services_added_count": Int(value).map { $0 >= 0 } ?? false
             case "provider": ContinueWatchingService.allCases.contains { $0.rawValue == value }
             case "service": AnalyticsService.isKnown(value)
-            case "mood": ["any", "cozy", "feel-good", "funny", "exciting", "thoughtful", "scary"].contains(value)
+            case "mood": WatchMood.allCases.contains { $0.analyticsValue == value }
             case "media_type": ["movie", "tv"].contains(value)
             case "outcome": ["results", "empty", "failure"].contains(value)
             default: false

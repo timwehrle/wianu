@@ -61,10 +61,7 @@ struct WhatToWatchView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .onChange(of: mood) { _, newMood in
-            clearResults()
-            model.whatToWatchMoodSelected(newMood)
-        }
+        .onChange(of: mood) { _, _ in clearResults() }
         .onChange(of: type) { _, _ in clearResults() }
         .onChange(of: runtime) { _, _ in clearResults() }
         .onChange(of: excludedProviders) { _, _ in clearResults() }

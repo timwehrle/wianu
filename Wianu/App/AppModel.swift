@@ -299,10 +299,6 @@ extension AppModel {
         }
     }
 
-    func whatToWatchMoodSelected(_ mood: WatchMood) {
-        analytics.track(.whatToWatchMoodSelected, properties: ["mood": mood.analyticsValue])
-    }
-
     func whatToWatchRecommendationsRequested(mood: WatchMood, type: TMDBMediaType) {
         analytics.track(
             .whatToWatchRecommendationsRequested,

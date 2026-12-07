@@ -432,12 +432,31 @@ struct WhatToWatchAnalyticsTests {
         #expect(invalid["outcome"] == nil)
     }
 
+    @Test(arguments: WatchMood.allCases)
+    func `each mood including the default is sent with a recommendation request`(mood: WatchMood) async throws {
+        let defaults = try #require(UserDefaults(suiteName: "Analytics.mood.\(UUID().uuidString)"))
+        let session = AnalyticsFixtureSession()
+        let client = AnalyticsClient(
+            session: session, endpoint: URL(string: "https://analytics.example/api/send"),
+            websiteID: "website-id", userDefaults: defaults, appVersion: "1", build: "1"
+        )
+        client.track(.whatToWatchRecommendationsRequested, properties: ["mood": mood.analyticsValue])
+        let completions = await session.completionStream()
+        let completed = try await waitForTestEvent(in: completions, timeout: .seconds(5)) { $0 >= 1 }
+        try #require(completed)
+        let request = try #require(await session.capturedRequests().first)
+        let body = try #require(request.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        let payload = try #require(json["payload"] as? [String: Any])
+        let data = try #require(payload["data"] as? [String: String])
+        #expect(data["mood"] == mood.analyticsValue)
+    }
+
     @Test func `what to watch records navigation and recommendation actions without title metadata`() throws {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
         let model = fixture.model
         model.select(.whatToWatch)
-        model.whatToWatchMoodSelected(.cozy)
         model.whatToWatchRecommendationsRequested(mood: .cozy, type: .movie)
         model.whatToWatchRecommendationsCompleted(mood: .cozy, type: .movie, outcome: .empty)
         model.whatToWatchRefreshed()
@@ -447,14 +466,13 @@ struct WhatToWatchAnalyticsTests {
         model.openWhatToWatchSuggestion(media)
         #expect(fixture.tracker.pages == [.service, .whatToWatch, .search])
         #expect(fixture.tracker.events == [
-            .appLaunched, .whatToWatchOpened, .whatToWatchMoodSelected,
-            .whatToWatchRecommendationsRequested, .whatToWatchRecommendationsCompleted,
+            .appLaunched, .whatToWatchOpened, .whatToWatchRecommendationsRequested,
+            .whatToWatchRecommendationsCompleted,
             .whatToWatchRefreshed, .whatToWatchSuggestionOpened, .searchOpened
         ])
-        #expect(fixture.tracker.properties[2] == ["mood": "cozy"])
-        #expect(fixture.tracker.properties[3] == ["mood": "cozy", "media_type": "movie"])
-        #expect(fixture.tracker.properties[4] == ["mood": "cozy", "media_type": "movie", "outcome": "empty"])
-        #expect(fixture.tracker.properties[6] == ["media_type": "tv"])
+        #expect(fixture.tracker.properties[2] == ["mood": "cozy", "media_type": "movie"])
+        #expect(fixture.tracker.properties[3] == ["mood": "cozy", "media_type": "movie", "outcome": "empty"])
+        #expect(fixture.tracker.properties[5] == ["media_type": "tv"])
         #expect(model.tmdbSearch.selectedMedia == media)
     }
 }
