@@ -8,7 +8,7 @@ struct WhatToWatchView: View {
     @State private var excludedProviders: Set<Int> = []
     @State private var request: SearchRequest?
     @State private var results: [TMDBMediaResult] = []
-    @State private var totalPages = 0
+    @State private var pagination = WatchPagination()
     @State private var isLoading = false
     @State private var error: String?
 
@@ -39,12 +39,12 @@ struct WhatToWatchView: View {
                     search(page: 1)
                 }
                 WhatToWatchResultsView(
-                    model: model, results: results, page: request?.page, totalPages: totalPages,
+                    model: model, results: results, page: pagination.currentPage, totalPages: pagination.totalPages,
                     isLoading: isLoading,
                     isRefreshing: isLoading && request?.replacesResults == true && !results.isEmpty,
                     isLoadingMore: isLoading && request?.replacesResults == false,
                     error: error,
-                    selectedProviderIDs: Set(providers.map(\.id)).subtracting(excludedProviders),
+                    selectedProviders: providers.filter { !excludedProviders.contains($0.id) },
                     surpriseAgain: surpriseAgain,
                     retry: retry
                 ) { search(page: $0, replacingResults: false) }
@@ -79,7 +79,7 @@ struct WhatToWatchView: View {
                     results.append(contentsOf: page.results.filter { !existing.contains($0.id) })
                 }
 
-                totalPages = min(page.totalPages, 500)
+                pagination.record(page: page.page, totalPages: page.totalPages)
                 isLoading = false
             } catch {
                 guard !Task.isCancelled else { return }
@@ -90,8 +90,7 @@ struct WhatToWatchView: View {
     }
 
     private func surpriseAgain() {
-        guard let request, totalPages > 1 else { return }
-        let nextPage = request.page < totalPages ? request.page + 1 : 1
+        guard let nextPage = pagination.nextPage else { return }
         search(page: nextPage, replacingResults: true)
     }
 
@@ -103,9 +102,9 @@ struct WhatToWatchView: View {
     private func clearResults() {
         request = nil
         results = []
+        pagination = WatchPagination()
         error = nil
         isLoading = false
-        totalPages = 0
     }
 
     private func search(page: Int, replacingResults: Bool = true) {
@@ -115,5 +114,20 @@ struct WhatToWatchView: View {
             filters: mood.filters(for: type, runtime: type == .movie && runtime > 0 ? runtime : nil),
             page: page, replacesResults: replacingResults
         )
+    }
+}
+
+struct WatchPagination {
+    private(set) var currentPage: Int?
+    private(set) var totalPages = 0
+
+    var nextPage: Int? {
+        guard let currentPage, totalPages > 1 else { return nil }
+        return currentPage < totalPages ? currentPage + 1 : 1
+    }
+
+    mutating func record(page: Int, totalPages: Int) {
+        currentPage = page
+        self.totalPages = min(totalPages, 500)
     }
 }

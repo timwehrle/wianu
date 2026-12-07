@@ -462,6 +462,45 @@ struct TMDBDiscoverTests {
     }
 }
 
+@Suite("What to Watch pagination")
+struct WatchPaginationTests {
+    @Test func `next page advances after each recorded page and wraps at the end`() {
+        var pagination = WatchPagination()
+        #expect(pagination.nextPage == nil)
+
+        pagination.record(page: 1, totalPages: 3)
+        #expect(pagination.nextPage == 2)
+        #expect(pagination.currentPage == 1)
+
+        pagination.record(page: 2, totalPages: 3)
+        #expect(pagination.nextPage == 3)
+        pagination.record(page: 3, totalPages: 3)
+        #expect(pagination.nextPage == 1)
+    }
+
+    @Test func `pagination respects the TMDB page limit`() {
+        var pagination = WatchPagination()
+        pagination.record(page: 500, totalPages: 900)
+        #expect(pagination.totalPages == 500)
+        #expect(pagination.nextPage == 1)
+    }
+}
+
+@Suite("What to Watch availability")
+struct WhatToWatchAvailabilityTests {
+    @Test func `selected services match provider families but exclude unselected and purchase only offers`() {
+        let netflixAds = TMDBProvider(id: 1796, name: "Netflix Standard with Ads", logoPath: nil)
+        let disney = TMDBProvider(id: 337, name: "Disney Plus", logoPath: nil)
+        let rental = TMDBProvider(id: 8, name: "Netflix", logoPath: nil)
+        let availability = TMDBWatchAvailability(link: nil, groups: [
+            .flatrate: [netflixAds, disney], .ads: [netflixAds], .rent: [rental]
+        ])
+        let netflix = TMDBProviderReference(id: 8, name: "Netflix")
+        #expect(whatToWatchStreamingProviders(availability, selectedProviders: [netflix]) == [netflixAds])
+        #expect(whatToWatchStreamingProviders(availability, selectedProviders: []).isEmpty)
+    }
+}
+
 @Suite("Watch moods")
 struct WatchMoodTests {
     @Test(arguments: [TMDBMediaType.movie, .tv])

@@ -9,7 +9,7 @@ struct WhatToWatchResultsView: View {
     let isRefreshing: Bool
     let isLoadingMore: Bool
     let error: String?
-    let selectedProviderIDs: Set<Int>
+    let selectedProviders: [TMDBProviderReference]
     let surpriseAgain: () -> Void
     let retry: () -> Void
     let search: (Int) -> Void
@@ -74,30 +74,7 @@ struct WhatToWatchResultsView: View {
 
     private func featuredSuggestion(_ media: TMDBMediaResult) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HomeArtwork(
-                url: model.tmdbSearch.imageConfiguration?.backdropURL(path: media.backdropPath),
-                contentMode: .fill,
-                placeholderTitle: nil,
-                backgroundColor: .black
-            )
-            .frame(height: 280)
-            .overlay {
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.8)],
-                    startPoint: .center, endPoint: .bottom
-                )
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text(media.title)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .shadow(color: .black.opacity(0.5), radius: 5)
-                    .padding(24)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .allowsHitTesting(false)
-            .accessibilityLabel(media.title)
+            featuredArtwork(media)
 
             HStack(spacing: 12) {
                 Text(media.mediaType == .movie ? "Movie" : "TV Show")
@@ -119,11 +96,79 @@ struct WhatToWatchResultsView: View {
                     .frame(maxWidth: 700, alignment: .leading)
             }
 
-            FeaturedServiceNames(model: model, media: media, selectedProviderIDs: selectedProviderIDs)
+            FeaturedServiceNames(model: model, media: media, selectedProviders: selectedProviders)
             Button("Where to Watch", systemImage: "play.fill") { open(media) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
+    }
+
+    @ViewBuilder
+    private func featuredArtwork(_ media: TMDBMediaResult) -> some View {
+        if let backdropURL = model.tmdbSearch.imageConfiguration?.backdropURL(path: media.backdropPath) {
+            AsyncImage(url: backdropURL) { phase in
+                switch phase {
+                case let .success(image):
+                    Rectangle()
+                        .fill(.black)
+                        .overlay {
+                            GeometryReader { geometry in
+                                image.resizable().scaledToFill()
+                                    .frame(width: geometry.size.width, height: geometry.size.height)
+                                    .clipped()
+                            }
+                        }
+                        .frame(height: 280)
+                        .overlay {
+                            LinearGradient(
+                                colors: [.clear, .black.opacity(0.8)],
+                                startPoint: .center,
+                                endPoint: .bottom
+                            )
+                        }
+                        .overlay(alignment: .bottomLeading) {
+                            Text(media.title)
+                                .font(.largeTitle.bold())
+                                .foregroundStyle(.white)
+                                .lineLimit(2)
+                                .shadow(color: .black.opacity(0.5), radius: 5)
+                                .padding(24)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                case .failure:
+                    posterFallback(media)
+                case .empty:
+                    Rectangle().fill(.quaternary)
+                        .frame(height: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                @unknown default:
+                    posterFallback(media)
+                }
+            }
+            .allowsHitTesting(false)
+        } else {
+            posterFallback(media)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func posterFallback(_ media: TMDBMediaResult) -> some View {
+        HStack(spacing: 24) {
+            HomeArtwork(
+                url: model.tmdbSearch.imageConfiguration?.posterURL(path: media.posterPath),
+                contentMode: .fill,
+                placeholderTitle: nil
+            )
+            .frame(width: 128, height: 192)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(media.title)
+                .font(.largeTitle.bold())
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func genreName(for media: TMDBMediaResult) -> String? {
@@ -144,7 +189,7 @@ struct WhatToWatchResultsView: View {
 private struct FeaturedServiceNames: View {
     let model: AppModel
     let media: TMDBMediaResult
-    let selectedProviderIDs: Set<Int>
+    let selectedProviders: [TMDBProviderReference]
     @State private var names: [String] = []
     @State private var isLoading = true
 
@@ -174,8 +219,7 @@ private struct FeaturedServiceNames: View {
                     for: media, region: model.tmdbSearch.selectedRegion
                 ) else { return }
                 try Task.checkCancellation()
-                names = homeStreamingProviders(availability, sites: model.siteStore.sites)
-                    .filter { selectedProviderIDs.contains($0.id) }
+                names = whatToWatchStreamingProviders(availability, selectedProviders: selectedProviders)
                     .map(\.name)
             } catch {
                 // Availability is optional; the title can still be opened for details.
@@ -207,5 +251,15 @@ struct WatchLoadingLabel: View {
             }
             Text(title)
         }
+    }
+}
+
+func whatToWatchStreamingProviders(
+    _ availability: TMDBWatchAvailability,
+    selectedProviders: [TMDBProviderReference]
+) -> [TMDBProvider] {
+    var seen = Set<Int>()
+    return [TMDBOfferType.flatrate, .free, .ads].flatMap { availability[$0] }.filter { provider in
+        seen.insert(provider.id).inserted && selectedProviders.contains { $0.matches(provider) }
     }
 }
