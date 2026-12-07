@@ -60,6 +60,13 @@
             ReferencedContainer = "container:Wianu.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <EnvironmentVariables>
+         <EnvironmentVariable
+            key = "WIANU_API_BASE_URL"
+            value = "http://localhost:5173/v1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+      </EnvironmentVariables>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

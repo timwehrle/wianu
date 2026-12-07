@@ -425,3 +425,139 @@ struct TMDBClientTests {
         )
     }
 }
+
+@Suite("Discover")
+struct TMDBDiscoverTests {
+    @Test(arguments: [TMDBMediaType.movie, .tv])
+    func `discovery sends filters and decodes results`(type: TMDBMediaType) async throws {
+        let titleField = type == .movie ? #""title":"A Film""# : #""name":"A Show""#
+        let session = FixtureSession("""
+        {"page":2,"total_pages":3,"results":[{"id":42,\(titleField),"overview":"A story","genre_ids":[35,18]}]}
+        """)
+        let client = TMDBClient(session: session, language: "de_DE")
+        let page = try await client.discover(
+            type: type, region: "de", providers: [8, 337], filters: TMDBDiscoverFilters(
+                genres: [35, 10751],
+                keywords: [319_357, 335_803],
+                excludedGenres: [27, 53],
+                runtime: 90
+            ), page: 2
+        )
+        let request = try #require(await session.capturedRequest())
+        let url = try #require(request.url)
+        let components = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(components.path == "/v1/discover/\(type.rawValue)")
+        #expect(components.queryItems?.contains(URLQueryItem(name: "providers", value: "8|337")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "genres", value: "35|10751")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "keywords", value: "319357|335803")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "exclude_genres", value: "27|53")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "region", value: "DE")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "page", value: "2")) == true)
+        #expect(components.queryItems?.contains(URLQueryItem(name: "runtime", value: "90")) == true)
+        #expect(page.page == 2)
+        #expect(page.totalPages == 3)
+        #expect(page.results.first?.genreIDs == [35, 18])
+        #expect(page.results.first?.mediaType == type)
+        #expect(page.results.first?.title == (type == .movie ? "A Film" : "A Show"))
+    }
+}
+
+@Suite("What to Watch pagination")
+struct WatchPaginationTests {
+    @Test func `next page advances after each recorded page and wraps at the end`() {
+        var pagination = WatchPagination()
+        #expect(pagination.nextPage == nil)
+
+        pagination.record(page: 1, totalPages: 3)
+        #expect(pagination.nextPage == 2)
+        #expect(pagination.currentPage == 1)
+
+        pagination.record(page: 2, totalPages: 3)
+        #expect(pagination.nextPage == 3)
+        pagination.record(page: 3, totalPages: 3)
+        #expect(pagination.nextPage == 1)
+    }
+
+    @Test func `pagination respects the TMDB page limit`() {
+        var pagination = WatchPagination()
+        pagination.record(page: 500, totalPages: 900)
+        #expect(pagination.totalPages == 500)
+        #expect(pagination.nextPage == 1)
+    }
+}
+
+@Suite("What to Watch availability")
+struct WhatToWatchAvailabilityTests {
+    @Test func `selected services match provider families but exclude unselected and purchase only offers`() {
+        let netflixAds = TMDBProvider(id: 1796, name: "Netflix Standard with Ads", logoPath: nil)
+        let disney = TMDBProvider(id: 337, name: "Disney Plus", logoPath: nil)
+        let rental = TMDBProvider(id: 8, name: "Netflix", logoPath: nil)
+        let availability = TMDBWatchAvailability(link: nil, groups: [
+            .flatrate: [netflixAds, disney], .ads: [netflixAds], .rent: [rental]
+        ])
+        let netflix = TMDBProviderReference(id: 8, name: "Netflix")
+        #expect(whatToWatchStreamingProviders(availability, selectedProviders: [netflix]) == [netflixAds])
+        #expect(whatToWatchStreamingProviders(availability, selectedProviders: []).isEmpty)
+    }
+}
+
+@Suite("Watch moods")
+struct WatchMoodTests {
+    @Test(arguments: [TMDBMediaType.movie, .tv])
+    func `comforting moods use positive keywords and exclude dark genres`(type: TMDBMediaType) {
+        let cozy = WatchMood.cozy.filters(for: type, runtime: 90)
+        let feelGood = WatchMood.feelGood.filters(for: type, runtime: 90)
+        #expect(!cozy.keywords.isEmpty)
+        #expect(!feelGood.keywords.isEmpty)
+        #expect(cozy.keywords != feelGood.keywords)
+        #expect(!cozy.excludedGenres.isEmpty)
+        #expect(!feelGood.excludedGenres.isEmpty)
+        #expect(cozy.runtime == 90)
+    }
+
+    @Test(arguments: [TMDBMediaType.movie, .tv])
+    func `funny selects comedies and excludes darker genres`(type: TMDBMediaType) {
+        let filters = WatchMood.funny.filters(for: type, runtime: nil)
+        #expect(filters.genres == [35])
+        #expect(filters.excludedGenres.contains(80))
+    }
+
+    @Test func `scary TV uses the horror keyword instead of treating all science fiction as horror`() {
+        let filters = WatchMood.scary.filters(for: .tv, runtime: nil)
+        #expect(filters.keywords == [315_058])
+        #expect(filters.genres.isEmpty)
+    }
+
+    @Test func `surprise me keeps the search unconstrained by mood`() {
+        let filters = WatchMood.any.filters(for: .movie, runtime: 120)
+        #expect(filters.genres.isEmpty)
+        #expect(filters.keywords.isEmpty)
+        #expect(filters.excludedGenres.isEmpty)
+        #expect(filters.runtime == 120)
+    }
+}
+
+@Suite("Development API configuration")
+struct DevelopmentAPIConfigurationTests {
+    @Test func `default API remains production`() {
+        #expect(TMDBClient.defaultBaseURL(environment: [:]).absoluteString == "https://api.wianu.com/v1")
+    }
+
+    #if DEBUG
+        @Test(arguments: ["http://localhost:5173/v1", "http://127.0.0.1:5173/v1", "http://[::1]:5173/v1"])
+        func `debug accepts loopback API`(address: String) {
+            #expect(TMDBClient.defaultBaseURL(environment: ["WIANU_API_BASE_URL": address]).absoluteString == address)
+        }
+
+        @Test(arguments: [
+            "https://example.com/v1",
+            "http://localhost.example.com/v1",
+            "http://localhost:5173/v1?x=1",
+            "not a URL"
+        ])
+        func `debug rejects nonlocal and malformed API addresses`(address: String) {
+            #expect(TMDBClient.defaultBaseURL(environment: ["WIANU_API_BASE_URL": address])
+                .absoluteString == "https://api.wianu.com/v1")
+        }
+    #endif
+}

@@ -72,6 +72,9 @@ final class BrowserSession {
         pauseTask = Task {
             guard !Task.isCancelled else { return }
 
+            await page.pauseAllMediaPlayback()
+            guard !Task.isCancelled else { return }
+
             do {
                 _ = try await page.callJavaScript(
                     "document.querySelectorAll('video, audio').forEach(element => element.pause())",
@@ -81,8 +84,6 @@ final class BrowserSession {
                 BrowserNavigationLog.logger
                     .debug("Could not pause page media: \(String(describing: error), privacy: .private)")
             }
-            guard !Task.isCancelled else { return }
-            await page.pauseAllMediaPlayback()
         }
     }
 

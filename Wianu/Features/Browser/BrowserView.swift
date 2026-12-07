@@ -15,14 +15,22 @@ struct BrowserView: View {
     var body: some View {
         browserContent
             .task(id: model.navigationRequest?.id) {
-                guard let request = model.navigationRequest else {
+                guard model.selection != .home, model.selection != .whatToWatch,
+                      let request = model.navigationRequest
+                else {
                     sessions.pauseActive()
                     return
                 }
 
                 sessions.open(request)
             }
+            .onChange(of: model.selection) { _, selection in
+                if selection == .home || selection == .whatToWatch || selection == nil {
+                    sessions.pauseActive()
+                }
+            }
             .onDisappear {
+                sessions.pauseActive()
                 sessions.cancelNavigation()
             }
             .onChange(of: model.siteStore.sites) { _, sites in
@@ -30,7 +38,7 @@ struct BrowserView: View {
             }
             .task(id: pageInteractionID) {
                 await session?.setPageInteractionBlocked(
-                    model.isCommandPalettePresented || model.selection == .home
+                    model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch)
                 )
             }
             .onChange(of: session?.page.url) { _, url in
@@ -49,7 +57,9 @@ struct BrowserView: View {
                 await updateLoadingIndicator(for: session)
             }
             .toolbar {
-                if let session, !model.isCommandPalettePresented, model.selection != .home {
+                if let session, !model.isCommandPalettePresented,
+                   model.selection != .home, model.selection != .whatToWatch
+                {
                     BrowserToolbar(
                         model: model,
                         session: session,
@@ -77,6 +87,8 @@ private extension BrowserView {
     var browserContent: some View {
         if model.selection == .home {
             HomeView(model: model)
+        } else if model.selection == .whatToWatch {
+            WhatToWatchView(model: model)
         } else if model.navigationRequest != nil, let session {
             BrowserPaneView(page: session.page)
         } else {
@@ -91,7 +103,7 @@ private extension BrowserView {
     var pageInteractionID: PageInteractionID {
         PageInteractionID(
             sessionID: session.map(ObjectIdentifier.init),
-            isBlocked: model.isCommandPalettePresented || model.selection == .home,
+            isBlocked: model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch),
             url: session?.page.url
         )
     }

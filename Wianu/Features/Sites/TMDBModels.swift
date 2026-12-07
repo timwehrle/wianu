@@ -14,6 +14,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
     let posterPath: String?
     let backdropPath: String?
     let releaseDate: String?
+    let genreIDs: [Int]?
 
     var year: String? {
         releaseDate?.split(separator: "-").first.map(String.init)
@@ -33,8 +34,10 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
         posterPath: String?,
         releaseDate: String?,
         originalTitle: String? = nil,
-        backdropPath: String? = nil
+        backdropPath: String? = nil,
+        genreIDs: [Int]? = nil
     ) {
+        self.genreIDs = genreIDs
         self.backdropPath = backdropPath
         self.originalTitle = originalTitle
         self.id = id
@@ -47,6 +50,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, overview
+        case genreIDs = "genre_ids"
         case originalTitle = "original_title"
         case originalName = "original_name"
         case mediaType = "media_type"
@@ -68,6 +72,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
             ?? values.decodeIfPresent(String.self, forKey: .originalName)
         backdropPath = try values.decodeIfPresent(String.self, forKey: .backdropPath)
         id = try values.decode(Int.self, forKey: .id)
+        genreIDs = try values.decodeIfPresent([Int].self, forKey: .genreIDs)
 
         if let knownType {
             mediaType = knownType
@@ -93,6 +98,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
         var values = encoder.container(keyedBy: CodingKeys.self)
         try values.encodeIfPresent(originalTitle, forKey: mediaType == .movie ? .originalTitle : .originalName)
         try values.encode(id, forKey: .id)
+        try values.encodeIfPresent(genreIDs, forKey: .genreIDs)
         try values.encode(mediaType, forKey: .mediaType)
         try values.encode(overview, forKey: .overview)
         try values.encodeIfPresent(posterPath, forKey: .posterPath)
