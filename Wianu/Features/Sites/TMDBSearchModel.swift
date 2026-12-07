@@ -160,10 +160,12 @@ final class TMDBSearchModel {
                 let media = try await client.media(id: id, type: type)
                 try Task.checkCancellation()
                 guard generation == searchGeneration else { return }
+
                 isSearching = false
                 select(media)
             } catch {
                 guard !isCancellation(error), generation == searchGeneration else { return }
+
                 isSearching = false
                 errorMessage = error.localizedDescription
             }

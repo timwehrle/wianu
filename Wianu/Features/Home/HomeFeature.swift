@@ -110,6 +110,7 @@ private struct HomeFeatureAvailability: View {
 
     private var matchedProviders: [TMDBProvider] {
         guard case let .loaded(availability) = availability, let availability else { return [] }
+
         return homeStreamingProviders(availability, sites: model.siteStore.sites)
     }
 
@@ -164,6 +165,7 @@ private struct HomeFeatureAvailability: View {
                 availability = .loaded(result)
             } catch {
                 guard !Task.isCancelled else { return }
+
                 availability = .failed
             }
         }

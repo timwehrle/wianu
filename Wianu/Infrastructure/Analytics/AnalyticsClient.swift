@@ -290,6 +290,7 @@ final class AnalyticsClient: AnalyticsTracking {
 
                 if isFirstLaunchOnboarding {
                     guard await deliverOnboardingStart() else { continue }
+
                     if event == .onboardingStarted {
                         continue
                     }
@@ -453,6 +454,7 @@ final class AnalyticsClient: AnalyticsTracking {
     private static func validConfigurationValue(_ value: String) -> String? {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty, !value.contains("$(") else { return nil }
+
         return value
     }
 

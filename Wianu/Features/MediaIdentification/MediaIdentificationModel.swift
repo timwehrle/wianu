@@ -28,6 +28,7 @@ final class MediaIdentificationModel {
             let response = try await MediaIdentificationService(client: client).search(query)
             try Task.checkCancellation()
             guard generation == token else { return }
+
             self.query = query
             result = response
         } catch {

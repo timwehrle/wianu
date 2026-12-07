@@ -145,6 +145,7 @@ final class WatchlistStore {
 
     func associate(id: WatchlistItem.ID, with media: TMDBMediaResult?) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+
         items[index].tmdbID = media?.id
         items[index].tmdbMediaType = media?.mediaType
         items[index].tmdbMetadata = media

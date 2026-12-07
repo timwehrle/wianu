@@ -74,6 +74,7 @@ struct SiteDraft {
             in: .whitespacesAndNewlines
         )
         guard !trimmedAddress.isEmpty else { return nil }
+
         return trimmedAddress.hasHTTPPrefix
             ? trimmedAddress
             : "https://\(trimmedAddress)"

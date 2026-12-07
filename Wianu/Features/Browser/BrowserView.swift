@@ -131,6 +131,7 @@ private extension BrowserView {
 
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled, session === sessions.active, session.page.isLoading else { return }
+
         showsLoadingIndicator = true
     }
 }

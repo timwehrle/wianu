@@ -69,16 +69,19 @@ struct CommandPaletteView: View {
         }
         .onKeyPress(.downArrow) {
             guard search.selectedMedia == nil else { return .ignored }
+
             moveSelection(by: 1)
             return .handled
         }
         .onKeyPress(.upArrow) {
             guard search.selectedMedia == nil else { return .ignored }
+
             moveSelection(by: -1)
             return .handled
         }
         .onKeyPress(.return) {
             guard search.selectedMedia == nil, selectedResult != nil else { return .ignored }
+
             activateSelection()
             return .handled
         }
@@ -261,6 +264,7 @@ struct CommandPaletteView: View {
             selectedResult = ids.first
             return
         }
+
         self.selectedResult = ids[(index + offset + ids.count) % ids.count]
     }
 
@@ -273,6 +277,7 @@ struct CommandPaletteView: View {
             else {
                 return
             }
+
             search.select(media)
         case nil:
             break

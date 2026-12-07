@@ -16,6 +16,7 @@ nonisolated enum MediaMatcher {
         complete: Bool
     ) -> TMDBMediaResult? {
         guard complete else { return nil }
+
         var seen = Set<MediaIdentity>()
         let candidates = candidates.filter { $0.id > 0 && seen.insert($0.identity).inserted }
         let title = normalize(query.title)
@@ -32,6 +33,7 @@ nonisolated enum MediaMatcher {
 
     static func yearDistance(_ candidate: TMDBMediaResult, from year: Int?) -> Int? {
         guard let year, let candidateYear = candidate.year.flatMap(Int.init) else { return nil }
+
         return abs(year - candidateYear)
     }
 }

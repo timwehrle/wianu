@@ -64,14 +64,18 @@ struct ContinueWatchingAdapter: Identifiable {
             let matchesPreview = supplied.path == "/browse" && previewID == contentID
 
             guard contentID.allSatisfy(\.isNumber), matchesPath || matchesPreview else { return nil }
+
         case .primeVideo:
             guard supplied.path.contains("/detail/") else { return nil }
+
         case .disneyPlus:
             guard supplied.path.contains("/play/") || supplied.path.contains("/video/")
                 || supplied.path.contains("/browse/entity-") else { return nil }
+
         case .appleTV:
             guard supplied.path.contains("/episode/") || supplied.path.contains("/movie/")
                 || supplied.path.contains("/show/") else { return nil }
+
         case .hboMax:
             return nil
         }

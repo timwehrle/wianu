@@ -241,7 +241,7 @@ struct SidebarView: View {
         }
     }
 
-    private func isPresenting(_ item: Binding<(some Any)?>) -> Binding<Bool> {
+    private func isPresenting(_ item: Binding<some Any?>) -> Binding<Bool> {
         Binding(
             get: { item.wrappedValue != nil },
             set: { isPresented in

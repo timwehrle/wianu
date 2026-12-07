@@ -51,6 +51,7 @@ struct SupportPromptView: View {
         .frame(width: 380)
         .onAppear {
             guard !hasRecordedImpression else { return }
+
             hasRecordedImpression = true
             onShown()
         }

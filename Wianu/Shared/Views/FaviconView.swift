@@ -128,11 +128,13 @@ private actor FaviconLoader {
                     guard data.count < maximumResponseBytes else {
                         throw FaviconError.responseTooLarge
                     }
+
                     data.append(byte)
                 }
                 guard NSImage(data: data) != nil else {
                     throw FaviconError.invalidResponse
                 }
+
                 return data
             } catch is CancellationError {
                 throw CancellationError()

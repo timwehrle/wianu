@@ -34,6 +34,7 @@ struct BrowserNavigationRouterTests {
             Issue.record("Expected an HTTPS load")
             return
         }
+
         #expect(secureRequest.url?.absoluteString == "https://example.com/home?q=movie#section")
         router.loadDidEnd(original.id)
         #expect(!router.upgradeInsecureNavigation(request))

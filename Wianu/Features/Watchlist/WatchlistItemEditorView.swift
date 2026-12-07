@@ -142,6 +142,7 @@ struct WatchlistItemEditorView: View {
 
     private func save() {
         guard isValid else { return }
+
         onSave(trimmedTitle, parsedYear, parsedURL)
         dismiss()
     }

@@ -37,6 +37,7 @@ struct BrowserTitleView: View {
 private extension BrowserTitleView {
     var accessibilityLabel: String {
         guard let host = url?.host() else { return title }
+
         return "\(title), \(host)"
     }
 }

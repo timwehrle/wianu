@@ -20,8 +20,10 @@ enum LetterboxdMatcher {
     ) -> Classification {
         let movies = candidates.filter { $0.mediaType == .movie && $0.id > 0 }
         guard !movies.isEmpty else { return .unmatched }
+
         let query = MediaIdentificationQuery(title: item.title, year: item.year, mediaType: .movie)
         guard let match = MediaMatcher.match(query, candidates: movies, complete: complete) else { return .ambiguous }
+
         return .exact(match.id)
     }
 

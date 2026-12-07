@@ -64,6 +64,7 @@ struct VideoInformationView: View {
         guard video.videoWidth > 0, video.videoHeight > 0 else {
             return "Waiting for metadata"
         }
+
         return "\(video.videoWidth) × \(video.videoHeight)"
     }
 
@@ -75,11 +76,13 @@ struct VideoInformationView: View {
         guard let total = video.duration else {
             return duration(video.currentTime)
         }
+
         return "\(duration(video.currentTime)) / \(duration(total))"
     }
 
     private func frames(_ video: VideoDiagnostic) -> String {
         guard let total = video.totalFrames else { return "Unavailable" }
+
         if let dropped = video.droppedFrames {
             return "\(total) decoded, \(dropped) dropped"
         }
