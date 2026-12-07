@@ -6,6 +6,8 @@ struct ContentView: View {
     let supportPrompt: SupportPromptModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
+    @State private var watchlistRevealRequest: UUID?
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var showingAddSite = false
     @State private var windowID = UUID()
     @AppStorage("hasDismissedWelcome") private var hasDismissedWelcome = false
@@ -44,10 +46,11 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
                 model: model,
-                showingAddSite: $showingAddSite
+                showingAddSite: $showingAddSite,
+                watchlistRevealRequest: watchlistRevealRequest
             )
         } detail: {
             ZStack {
@@ -71,6 +74,13 @@ struct ContentView: View {
                     .padding(32)
                 }
             }
+        }
+        .focusedSceneValue(\.showWatchlist) {
+            columnVisibility = .all
+            watchlistRevealRequest = UUID()
+        }
+        .focusedSceneValue(\.goToDestination) { destination in
+            model.select(destination)
         }
         .onOpenURL { model.openDeepLink($0) }
         .task {
