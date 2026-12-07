@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct CommandPaletteView: View {
@@ -53,7 +54,9 @@ struct CommandPaletteView: View {
                 resultsView
             }
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
         .onAppear {
             searchFieldIsFocused = true
             selectedResult = visibleResultIDs.first
@@ -97,9 +100,9 @@ struct CommandPaletteView: View {
     }
 
     private var searchBar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 23, weight: .regular))
+                .font(.title2)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             TextField(
@@ -107,7 +110,7 @@ struct CommandPaletteView: View {
                 text: Bindable(search).query
             )
             .textFieldStyle(.plain)
-            .font(.system(size: 25, weight: .regular))
+            .font(.title2)
             .focused($searchFieldIsFocused)
             .onChange(of: search.query) { search.queryChanged() }
             if !search.query.isEmpty {
@@ -122,8 +125,8 @@ struct CommandPaletteView: View {
                 .help("Clear Search")
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 19)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
     }
 
     private var resultsView: some View {
@@ -143,9 +146,6 @@ struct CommandPaletteView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollPosition(id: $scrollTarget, anchor: .center)
-        .onChange(of: selectedResult) { _, selection in
-            scrollTarget = selection
-        }
     }
 
     @ViewBuilder
@@ -208,7 +208,7 @@ struct CommandPaletteView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.top, 10)
@@ -219,23 +219,24 @@ struct CommandPaletteView: View {
         resultButton(id: .command(command.action), action: { onAction(command.action) }, content: {
             HStack(spacing: 12) {
                 Image(systemName: command.systemImage)
-                    .font(.system(size: 24))
-                    .frame(width: 40, height: 40)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(command.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.body.weight(.medium))
                         .lineLimit(1)
                     if let subtitle = command.subtitle {
                         Text(subtitle)
-                            .font(.system(size: 12))
-                            .opacity(0.7)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
                 Spacer()
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 10)
+            .padding(.vertical, 6)
         })
     }
 
@@ -258,14 +259,16 @@ struct CommandPaletteView: View {
             selectedResult = nil
             return
         }
-        guard let selectedResult,
-              let index = ids.firstIndex(of: selectedResult)
-        else {
-            selectedResult = ids.first
-            return
+
+        let nextResult: ResultID = if let selectedResult, let index = ids.firstIndex(of: selectedResult) {
+            ids[(index + offset + ids.count) % ids.count]
+        } else {
+            ids[0]
         }
 
-        self.selectedResult = ids[(index + offset + ids.count) % ids.count]
+        selectedResult = nextResult
+        // Rows can enter under a stationary pointer while scrolling. Only keyboard navigation requests a scroll.
+        scrollTarget = nextResult
     }
 
     private func activateSelection() {
@@ -297,13 +300,9 @@ private extension CommandPaletteView {
                 .foregroundStyle(.primary)
                 .contentShape(Rectangle())
                 .background(
-                    isSelected ? Color.accentColor.opacity(0.35) : .clear,
-                    in: RoundedRectangle(cornerRadius: 10)
+                    isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : .clear,
+                    in: RoundedRectangle(cornerRadius: 8)
                 )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(isSelected ? Color.accentColor.opacity(0.8) : .clear)
-                }
         }
         .buttonStyle(.plain)
         .id(id)
@@ -328,17 +327,17 @@ private extension CommandPaletteView {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.body.weight(.medium))
                     .lineLimit(1)
                 Text([item.mediaType == .movie ? "Movie" : "TV Show", item.year]
-                    .compactMap(\.self).joined(separator: " · "))
-                    .font(.system(size: 12))
-                    .opacity(0.7)
+                    .compactMap(\.self).joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .opacity(0.5)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
