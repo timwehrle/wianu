@@ -13,6 +13,18 @@ enum WatchMood: String, CaseIterable, Identifiable {
         rawValue
     }
 
+    var analyticsValue: String {
+        switch self {
+        case .any: "any"
+        case .cozy: "cozy"
+        case .feelGood: "feel-good"
+        case .funny: "funny"
+        case .exciting: "exciting"
+        case .thoughtful: "thoughtful"
+        case .scary: "scary"
+        }
+    }
+
     var description: String {
         switch self {
         case .any: "A little of everything, picked from your services."

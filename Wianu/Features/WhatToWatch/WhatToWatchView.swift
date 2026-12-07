@@ -1,5 +1,9 @@
 import SwiftUI
 
+enum WhatToWatchRecommendationOutcome: String {
+    case results, empty, failure
+}
+
 struct WhatToWatchView: View {
     let model: AppModel
     @State private var mood: WatchMood = .any
@@ -20,6 +24,7 @@ struct WhatToWatchView: View {
         let filters: TMDBDiscoverFilters
         let page: Int
         let replacesResults: Bool
+        let initialMood: WatchMood?
     }
 
     private var providers: [TMDBProviderReference] {
@@ -36,7 +41,8 @@ struct WhatToWatchView: View {
                     isSearching: isLoading && results.isEmpty
                 ) {
                     clearResults()
-                    search(page: 1)
+                    model.whatToWatchRecommendationsRequested(mood: mood, type: type)
+                    search(page: 1, initialMood: mood)
                 }
                 WhatToWatchResultsView(
                     model: model, results: results, page: pagination.currentPage, totalPages: pagination.totalPages,
@@ -55,7 +61,10 @@ struct WhatToWatchView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .onChange(of: mood) { _, _ in clearResults() }
+        .onChange(of: mood) { _, newMood in
+            clearResults()
+            model.whatToWatchMoodSelected(newMood)
+        }
         .onChange(of: type) { _, _ in clearResults() }
         .onChange(of: runtime) { _, _ in clearResults() }
         .onChange(of: excludedProviders) { _, _ in clearResults() }
@@ -80,11 +89,19 @@ struct WhatToWatchView: View {
                     results.append(contentsOf: page.results.filter { !existing.contains($0.id) })
                 }
 
+                if let mood = request.initialMood {
+                    model.whatToWatchRecommendationsCompleted(
+                        mood: mood, type: request.type, outcome: page.results.isEmpty ? .empty : .results
+                    )
+                }
                 pagination.record(page: page.page, totalPages: page.totalPages)
                 isLoading = false
             } catch {
                 guard !Task.isCancelled else { return }
 
+                if let mood = request.initialMood {
+                    model.whatToWatchRecommendationsCompleted(mood: mood, type: request.type, outcome: .failure)
+                }
                 self.error = error.localizedDescription
                 isLoading = false
             }
@@ -94,6 +111,7 @@ struct WhatToWatchView: View {
     private func surpriseAgain() {
         guard let nextPage = pagination.nextPage else { return }
 
+        model.whatToWatchRefreshed()
         search(page: nextPage, replacingResults: true)
     }
 
@@ -111,12 +129,12 @@ struct WhatToWatchView: View {
         isLoading = false
     }
 
-    private func search(page: Int, replacingResults: Bool = true) {
+    private func search(page: Int, replacingResults: Bool = true, initialMood: WatchMood? = nil) {
         request = SearchRequest(
             type: type, region: model.tmdbSearch.selectedRegion,
             providers: providers.filter { !excludedProviders.contains($0.id) }.map(\.id).sorted(),
             filters: mood.filters(for: type, runtime: type == .movie && runtime > 0 ? runtime : nil),
-            page: page, replacesResults: replacingResults
+            page: page, replacesResults: replacingResults, initialMood: initialMood
         )
     }
 }

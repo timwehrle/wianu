@@ -163,11 +163,12 @@
 		</p>
 		<p>
 			The app sends feature and screen usage, service and provider choices,
-			onboarding progress, and app, build, and macOS versions. It sends a random
-			identifier stored on your Mac so events can be associated with the same
-			installation. Titles, search terms, playback history, and streaming URLs
-			are not included in these analytics events. Other app features may send
-			data separately, as described elsewhere in this policy.
+			onboarding progress, selected recommendation moods and media types, and
+			app, build, and macOS versions. It sends a random identifier stored on
+			your Mac so events can be associated with the same installation. Titles,
+			search terms, playback history, and streaming URLs are not included in
+			these analytics events. Other app features may send data separately, as
+			described elsewhere in this policy.
 		</p>
 		<p>
 			Analytics requests go to our self-hosted service on Hetzner infrastructure

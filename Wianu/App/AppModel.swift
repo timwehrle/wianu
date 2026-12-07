@@ -291,11 +291,43 @@ extension AppModel {
     private func trackSelectedPage() {
         switch selection {
         case .home: analytics.pageview(.home)
+        case .whatToWatch: analytics.pageview(.whatToWatch)
         case .site where navigationRequest != nil: analytics.pageview(.service)
         case .continueWatching where navigationRequest != nil: analytics.pageview(.continueWatching)
         case .watchlistItem: analytics.pageview(.watchlist)
         default: break
         }
+    }
+
+    func whatToWatchMoodSelected(_ mood: WatchMood) {
+        analytics.track(.whatToWatchMoodSelected, properties: ["mood": mood.analyticsValue])
+    }
+
+    func whatToWatchRecommendationsRequested(mood: WatchMood, type: TMDBMediaType) {
+        analytics.track(
+            .whatToWatchRecommendationsRequested,
+            properties: ["mood": mood.analyticsValue, "media_type": type.rawValue]
+        )
+    }
+
+    func whatToWatchRecommendationsCompleted(
+        mood: WatchMood,
+        type: TMDBMediaType,
+        outcome: WhatToWatchRecommendationOutcome
+    ) {
+        analytics.track(.whatToWatchRecommendationsCompleted, properties: [
+            "mood": mood.analyticsValue, "media_type": type.rawValue, "outcome": outcome.rawValue
+        ])
+    }
+
+    func whatToWatchRefreshed() {
+        analytics.track(.whatToWatchRefreshed)
+    }
+
+    func openWhatToWatchSuggestion(_ media: TMDBMediaResult) {
+        analytics.track(.whatToWatchSuggestionOpened, properties: ["media_type": media.mediaType.rawValue])
+        showCommandPalette(query: media.title)
+        tmdbSearch.select(media)
     }
 
     func updateCheckStarted() {
@@ -387,6 +419,8 @@ extension AppModel {
         switch newSelection {
         case .home:
             analytics.track(.homeOpened)
+        case .whatToWatch:
+            analytics.track(.whatToWatchOpened)
         case .site where navigationRequest != nil:
             analytics.track(.siteOpened, properties: serviceProperties(
                 url: selectedSite?.url, providers: selectedSite?.tmdbProviders ?? []
