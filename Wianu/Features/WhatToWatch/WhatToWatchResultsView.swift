@@ -181,8 +181,7 @@ struct WhatToWatchResultsView: View {
     }
 
     private func open(_ media: TMDBMediaResult) {
-        model.showCommandPalette(query: media.title)
-        model.tmdbSearch.select(media)
+        model.openWhatToWatchSuggestion(media)
     }
 }
 
