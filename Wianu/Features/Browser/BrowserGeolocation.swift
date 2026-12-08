@@ -6,6 +6,11 @@ import WebKit
 final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerDelegate {
     private typealias Reply = @MainActor @Sendable (Any?, String?) -> Void
 
+    private struct PendingConsent {
+        let id = UUID()
+        var dismiss: ConsentPresentation.Dismiss?
+    }
+
     private struct Origin: Hashable {
         let host: String
         let port: Int
@@ -69,14 +74,16 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
     private var activeOrigin: Origin?
     private weak var requestingWebView: WKWebView?
     private var isSuspended = false
-    private var consentAlert: NSAlert?
+    private var pendingConsent: PendingConsent?
     private var requestedSystemAuthorization = false
     private var isUpdating = false
 
     private let manager: CLLocationManager
+    private let consent: ConsentPresentation
 
-    init(manager: CLLocationManager = CLLocationManager()) {
+    init(manager: CLLocationManager = CLLocationManager(), consent: ConsentPresentation? = nil) {
         self.manager = manager
+        self.consent = consent ?? .windowSheet
         super.init()
         manager.delegate = self
     }
@@ -146,7 +153,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
 
         isSuspended = true
         stopUpdating()
-        dismissConsentAlert()
+        dismissPendingConsent()
         for (id, request) in requests {
             if request.isWatch {
                 request.timer?.cancel()
@@ -164,24 +171,26 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
         updateRequests()
     }
 
-    private func askForConsent(for origin: Origin, in window: NSWindow) {
-        let alert = NSAlert()
-        alert.messageText = "Allow “\(origin.displayName)” to use your current location?"
-        alert.informativeText = "This applies while the site is open in this browser session."
-        alert.addButton(withTitle: "Allow")
-        alert.addButton(withTitle: "Don’t Allow")
-        consentAlert = alert
-        alert.beginSheetModal(for: window) { [weak self, weak alert] result in
-            guard let self, let alert, consentAlert === alert else { return }
+    private func askForConsent(for origin: Origin, in webView: WKWebView) {
+        let prompt = PendingConsent()
+        pendingConsent = prompt
+        let dismiss = consent.present(origin.displayName, webView) { [weak self] allowed in
+            guard let self, pendingConsent?.id == prompt.id else { return }
 
-            consentAlert = nil
-            let allowed = result == .alertFirstButtonReturn
+            pendingConsent = nil
             decisions[origin] = allowed
             if allowed {
                 updateRequests()
             } else {
                 completeAll(with: Self.permissionDenied)
             }
+        }
+        guard pendingConsent?.id == prompt.id else { return }
+
+        if let dismiss {
+            pendingConsent?.dismiss = dismiss
+        } else {
+            completeAll(with: Self.positionUnavailable)
         }
     }
 
@@ -190,18 +199,14 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
     }
 
     private func updateRequests() {
-        guard !isSuspended, let origin = activeOrigin, consentAlert == nil else { return }
-        guard let window = requestingWebView?.window, window.isVisible else {
+        guard !isSuspended, let origin = activeOrigin, pendingConsent == nil else { return }
+        guard let webView = requestingWebView, consent.isAvailable(webView) else {
             completeAll(with: Self.positionUnavailable)
             return
         }
 
         if decisions[origin] != true {
-            if window.attachedSheet == nil {
-                askForConsent(for: origin, in: window)
-            } else {
-                completeAll(with: Self.positionUnavailable)
-            }
+            askForConsent(for: origin, in: webView)
             return
         }
 
@@ -308,7 +313,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             activeOrigin = nil
             requestingWebView = nil
             stopUpdating()
-            dismissConsentAlert()
+            dismissPendingConsent()
         }
 
         request.reply(result, nil)
@@ -321,11 +326,10 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
         manager.stopUpdatingLocation()
     }
 
-    private func dismissConsentAlert() {
-        guard let alert = consentAlert else { return }
-
-        consentAlert = nil
-        alert.window.sheetParent?.endSheet(alert.window, returnCode: .abort)
+    private func dismissPendingConsent() {
+        let dismiss = pendingConsent?.dismiss
+        pendingConsent = nil
+        dismiss?()
     }
 
     private static var permissionDenied: [String: Any] {
@@ -338,5 +342,34 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
 
     private static var timedOut: [String: Any] {
         ["error": ["code": 3, "message": "The location request timed out."]]
+    }
+}
+
+extension BrowserGeolocation {
+    struct ConsentPresentation {
+        typealias Decision = @MainActor (Bool) -> Void
+        typealias Dismiss = @MainActor () -> Void
+
+        let isAvailable: @MainActor (WKWebView) -> Bool
+        let present: @MainActor (String, WKWebView, @escaping Decision) -> Dismiss?
+
+        static let windowSheet = Self(
+            isAvailable: { $0.window?.isVisible == true },
+            present: { site, webView, decide in
+                guard let window = webView.window, window.attachedSheet == nil else { return nil }
+
+                let alert = NSAlert()
+                alert.messageText = "Allow “\(site)” to use your current location?"
+                alert.informativeText = "This applies while the site is open in this browser session."
+                alert.addButton(withTitle: "Allow")
+                alert.addButton(withTitle: "Don’t Allow")
+                alert.beginSheetModal(for: window) { response in
+                    decide(response == .alertFirstButtonReturn)
+                }
+                return {
+                    alert.window.sheetParent?.endSheet(alert.window, returnCode: .abort)
+                }
+            }
+        )
     }
 }
