@@ -1,5 +1,6 @@
+import Dispatch
+import Foundation
 import Observation
-import WebKit
 
 @MainActor
 @Observable
@@ -17,6 +18,11 @@ final class BrowserSessions {
 
     init(continueWatchingQueues: [ContinueWatchingController]) {
         self.continueWatchingQueues = continueWatchingQueues
+    }
+
+    private func monitorMemoryPressureIfNeeded() {
+        guard memoryPressureSource == nil else { return }
+
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
 
         source.setEventHandler { [weak self] in
@@ -28,6 +34,7 @@ final class BrowserSessions {
     }
 
     func open(_ request: AppModel.NavigationRequest) {
+        monitorMemoryPressureIfNeeded()
         let site = request.site
         let existingIndex = entries.firstIndex { entry in
             guard let site else { return false }

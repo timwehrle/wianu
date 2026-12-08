@@ -5,6 +5,12 @@ import WebKit
 @MainActor
 @Observable
 final class BrowserSession {
+    enum LoadIssue: Equatable {
+        case failed
+        case interrupted
+        case stopped
+    }
+
     private final class SessionWebView: WKWebView {
         weak var geolocation: BrowserGeolocation?
 
@@ -27,32 +33,29 @@ final class BrowserSession {
     let router: BrowserNavigationRouter
     let webView: WKWebView
     let videoDiagnostics: VideoDiagnosticsController
-    let continueWatchingQueues: [ContinueWatchingController]
 
     private(set) var url: URL?
     private(set) var title: String?
     private(set) var isLoading = false
     private(set) var estimatedProgress = 0.0
     private(set) var hasLoadedPage = false
+    private(set) var loadIssue: LoadIssue?
     private(set) var backItem: WKBackForwardListItem?
     private(set) var forwardItem: WKBackForwardListItem?
 
+    private var hasCommittedPage = false
     private var historyRoot: WKBackForwardListItem?
     private var activeLoad: ActiveLoad?
     let geolocation: BrowserGeolocation
-    private let navigationDecider: BrowserNavigationDecider
+    private let navigationHandler: BrowserNavigationDelegate
     private var observations: [NSKeyValueObservation] = []
     private var navigationTask: Task<Void, Never>?
-    private var handledNavigationRequestID: UUID?
     private var pauseTask: Task<Void, Never>?
 
     init(
-        continueWatchingQueues: [ContinueWatchingController]? = nil,
+        continueWatchingQueues: [ContinueWatchingController],
         geolocation: BrowserGeolocation? = nil
     ) {
-        let continueWatchingQueues = continueWatchingQueues ?? ContinueWatchingAdapter.all.map {
-            ContinueWatchingController(adapter: $0)
-        }
         let geolocation = geolocation ?? BrowserGeolocation()
         let router = BrowserNavigationRouter()
         let videoDiagnostics = VideoDiagnosticsController()
@@ -66,32 +69,40 @@ final class BrowserSession {
 
         let webView = SessionWebView(frame: .zero, configuration: configuration)
         webView.geolocation = geolocation
-        let navigationDecider = BrowserNavigationDecider(router: router)
-        webView.navigationDelegate = navigationDecider
+        let navigationDelegate = BrowserNavigationDelegate(router: router)
+        webView.navigationDelegate = navigationDelegate
         webView.customUserAgent = Self.customUserAgent
 
         self.router = router
         self.webView = webView
-        self.navigationDecider = navigationDecider
+        navigationHandler = navigationDelegate
         self.geolocation = geolocation
         self.videoDiagnostics = videoDiagnostics
-        self.continueWatchingQueues = continueWatchingQueues
-        navigationDecider.session = self
+        navigationDelegate.session = self
         observations = [
             observe(\.url),
             observe(\.title),
             observe(\.isLoading),
-            observe(\.estimatedProgress),
+            observe(\.estimatedProgress) { session in
+                session.estimatedProgress = session.webView.estimatedProgress
+            },
             observe(\.canGoBack),
             observe(\.canGoForward)
         ]
-        router.setNavigationRequestHandler { [weak self] in self?.startQueuedNavigation() }
+        router.setNavigationRequestHandler { [weak self] request in
+            self?.scheduleNavigation(request)
+        }
     }
 
-    private func observe(_ keyPath: KeyPath<WKWebView, some Any>) -> NSKeyValueObservation {
+    private func observe(
+        _ keyPath: KeyPath<WKWebView, some Any>,
+        update: @escaping @MainActor @Sendable (BrowserSession) -> Void = { $0.updatePageState() }
+    ) -> NSKeyValueObservation {
         webView.observe(keyPath) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                self?.updatePageState()
+                if let self {
+                    update(self)
+                }
             }
         }
     }
@@ -100,19 +111,14 @@ final class BrowserSession {
         url = webView.url
         title = webView.title
         isLoading = webView.isLoading
-        estimatedProgress = webView.estimatedProgress
 
         let history = webView.backForwardList
         backItem = historyRoot != nil && history.currentItem !== historyRoot ? history.backItem : nil
         forwardItem = history.forwardItem
     }
 
-    private func startQueuedNavigation() {
-        guard let request = router.request,
-              request.id != handledNavigationRequestID
-        else { return }
-
-        handledNavigationRequestID = request.id
+    private func scheduleNavigation(_ request: BrowserNavigationRouter.Request) {
+        // Leave the delegate callback before starting a replacement load.
         navigationTask?.cancel()
         navigationTask = Task { [weak self] in
             guard !Task.isCancelled else { return }
@@ -127,7 +133,7 @@ final class BrowserSession {
         webView.stopLoading()
         endActiveLoad()
         if let requestID = router.request?.id {
-            router.destinationDidEnd(requestID)
+            router.finishLoad(requestID)
         }
     }
 
@@ -139,18 +145,6 @@ final class BrowserSession {
             guard !Task.isCancelled else { return }
 
             await webView.pauseAllMediaPlayback()
-            guard !Task.isCancelled else { return }
-
-            do {
-                _ = try await webView.callAsyncJavaScript(
-                    "document.querySelectorAll('video, audio').forEach(element => element.pause())",
-                    in: nil,
-                    contentWorld: .page
-                )
-            } catch {
-                BrowserNavigationLog.logger
-                    .debug("Could not pause page media: \(String(describing: error), privacy: .private)")
-            }
         }
     }
 
@@ -170,11 +164,21 @@ final class BrowserSession {
         router.openHistoryItem(forwardItem)
     }
 
+    var canReload: Bool {
+        url != nil || router.hasRetryableLoad
+    }
+
     func reloadOrStop() {
         if webView.isLoading {
             webView.stopLoading()
             endActiveLoad()
             revealCommittedPage()
+            if !hasLoadedPage {
+                loadIssue = .stopped
+            }
+            updatePageState()
+        } else if webView.backForwardList.currentItem == nil, router.hasRetryableLoad {
+            router.retryLastLoad()
         } else {
             router.reload()
         }
@@ -210,14 +214,11 @@ private extension BrowserSession {
 
         switch request.action {
         case let .load(urlRequest, establishesHistoryRoot):
-            router.loadDidBegin(request.id)
-            if establishesHistoryRoot {
-                historyRoot = nil
-            }
-
             guard let navigation = webView.load(urlRequest) else {
-                router.loadDidEnd(request.id)
-                router.destinationDidEnd(request.id)
+                router.finishLoad(request.id)
+                if !hasLoadedPage {
+                    loadIssue = .failed
+                }
                 return
             }
 
@@ -236,7 +237,7 @@ private extension BrowserSession {
     }
 
     func revealCommittedPage() {
-        if webView.backForwardList.currentItem != nil {
+        if hasCommittedPage {
             hasLoadedPage = true
         }
     }
@@ -245,31 +246,63 @@ private extension BrowserSession {
         guard let load = activeLoad else { return }
 
         activeLoad = nil
-        router.loadDidEnd(load.requestID)
-        router.destinationDidEnd(load.requestID)
+        router.finishLoad(load.requestID)
     }
 }
 
 extension BrowserSession {
+    func navigationDidStart() {
+        loadIssue = nil
+    }
+
+    func navigationDidCommit(_ navigation: WKNavigation?) {
+        geolocation.cancelRequests()
+        hasCommittedPage = true
+
+        if let load = activeLoad, load.navigation === navigation, load.establishesHistoryRoot {
+            historyRoot = webView.backForwardList.currentItem
+        }
+
+        updatePageState()
+    }
+
     func navigationDidEnd(_ navigation: WKNavigation?, error: any Error? = nil) {
+        // A replaced load can complete after its replacement has started.
+        if let load = activeLoad, let navigation, load.navigation !== navigation {
+            return
+        }
+
         if let error {
-            revealCommittedPage()
-            if (error as? URLError)?.code != .cancelled {
+            let code = (error as? URLError)?.code
+            if code != .cancelled, loadIssue != .interrupted {
+                revealCommittedPage()
+                if !hasLoadedPage {
+                    loadIssue = .failed
+                }
                 BrowserNavigationLog.logger.error(
                     "Navigation failed: \(String(describing: error), privacy: .private)"
                 )
             }
         } else {
             hasLoadedPage = true
+            loadIssue = nil
         }
 
         if let load = activeLoad, load.navigation === navigation {
-            if error == nil, load.establishesHistoryRoot {
-                historyRoot = webView.backForwardList.currentItem
-            }
             endActiveLoad()
         }
 
+        estimatedProgress = webView.estimatedProgress
+        updatePageState()
+    }
+
+    func webContentProcessDidTerminate() {
+        geolocation.cancelRequests()
+        videoDiagnostics.clear()
+        endActiveLoad()
+        hasCommittedPage = false
+        hasLoadedPage = false
+        loadIssue = .interrupted
         updatePageState()
     }
 }

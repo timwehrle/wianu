@@ -68,17 +68,20 @@ final class BrowserNavigationRouter {
         case reload
     }
 
-    private var navigationRequestHandler: (() -> Void)?
+    private var navigationRequestHandler: ((Request) -> Void)?
     private(set) var request: Request? {
-        didSet { navigationRequestHandler?() }
+        didSet {
+            if let request {
+                navigationRequestHandler?(request)
+            }
+        }
     }
 
     private(set) var blockedNavigationMessage: String?
     private var protectedDestinationRequestID: Request.ID?
-    private var activeLoadRequestID: Request.ID?
     private var upgradedNavigationURLs: Set<URL> = []
 
-    func setNavigationRequestHandler(_ handler: @escaping () -> Void) {
+    func setNavigationRequestHandler(_ handler: @escaping (Request) -> Void) {
         precondition(navigationRequestHandler == nil)
         navigationRequestHandler = handler
     }
@@ -147,39 +150,42 @@ final class BrowserNavigationRouter {
         request = Request(action: .history(item))
     }
 
+    var hasRetryableLoad: Bool {
+        if case .load = request?.action {
+            return true
+        }
+
+        return false
+    }
+
+    func retryLastLoad() {
+        guard let request, case let .load(_, establishesHistoryRoot) = request.action else { return }
+
+        upgradedNavigationURLs.removeAll()
+        let retry = Request(action: request.action)
+        if establishesHistoryRoot {
+            protectedDestinationRequestID = retry.id
+        }
+        self.request = retry
+    }
+
     func reload() {
         upgradedNavigationURLs.removeAll()
         request = Request(action: .reload)
     }
 
-    func loadDidBegin(_ requestID: Request.ID) {
-        BrowserNavigationLog.logger.notice("Programmatic load started")
-        activeLoadRequestID = requestID
-    }
-
-    func loadDidEnd(_ requestID: Request.ID) {
-        guard activeLoadRequestID == requestID else { return }
-
-        BrowserNavigationLog.logger.notice("Programmatic load ended")
-        activeLoadRequestID = nil
+    func finishLoad(_ requestID: Request.ID) {
         if request?.id == requestID {
             upgradedNavigationURLs.removeAll()
         }
-    }
-
-    var isPerformingLoad: Bool {
-        activeLoadRequestID != nil
-    }
-
-    func destinationDidEnd(_ requestID: Request.ID) {
-        guard protectedDestinationRequestID == requestID else { return }
-
-        protectedDestinationRequestID = nil
+        if protectedDestinationRequestID == requestID {
+            protectedDestinationRequestID = nil
+        }
     }
 }
 
 @MainActor
-final class BrowserNavigationDecider: NSObject, WKNavigationDelegate {
+final class BrowserNavigationDelegate: NSObject, WKNavigationDelegate {
     let router: BrowserNavigationRouter
     weak var session: BrowserSession?
 
@@ -241,11 +247,15 @@ final class BrowserNavigationDecider: NSObject, WKNavigationDelegate {
         session?.navigationDidEnd(navigation, error: error)
     }
 
-    func webView(_: WKWebView, didCommit _: WKNavigation!) {
-        session?.geolocation.cancelRequests()
+    func webView(_: WKWebView, didStartProvisionalNavigation _: WKNavigation!) {
+        session?.navigationDidStart()
+    }
+
+    func webView(_: WKWebView, didCommit navigation: WKNavigation!) {
+        session?.navigationDidCommit(navigation)
     }
 
     func webViewWebContentProcessDidTerminate(_: WKWebView) {
-        session?.geolocation.cancelRequests()
+        session?.webContentProcessDidTerminate()
     }
 }

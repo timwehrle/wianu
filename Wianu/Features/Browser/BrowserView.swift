@@ -17,7 +17,7 @@ struct BrowserView: View {
                 BrowserNavigationActions(
                     back: session.backItem != nil ? session.goBack : nil,
                     forward: session.forwardItem != nil ? session.goForward : nil,
-                    reloadOrStop: session.url != nil || showsLoadingIndicator ? session.reloadOrStop : nil,
+                    reloadOrStop: session.canReload || session.isLoading ? session.reloadOrStop : nil,
                     isLoading: session.isLoading
                 )
             })
@@ -69,8 +69,7 @@ struct BrowserView: View {
                 {
                     BrowserToolbar(
                         model: model,
-                        session: session,
-                        showsLoadingIndicator: showsLoadingIndicator
+                        session: session
                     )
                 }
             }

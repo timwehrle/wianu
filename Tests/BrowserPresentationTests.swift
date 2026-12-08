@@ -266,8 +266,55 @@ struct BrowserPresentationTests {
         }
     }
 
+    @Test func `a failed initial load can retry the original destination`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let url = try #require(URL(string: "https://127.0.0.1:1/"))
+        #expect(session.router.openDestination(url))
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while session.loadIssue == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(session.loadIssue == .failed)
+        #expect(session.canReload)
+
+        let originalRequestID = session.router.request?.id
+        session.reloadOrStop()
+
+        let retry = try #require(session.router.request)
+        #expect(retry.id != originalRequestID)
+        guard case let .load(request, establishesHistoryRoot) = retry.action else {
+            Issue.record("Expected to retry the initial load")
+            return
+        }
+
+        #expect(request.url == url)
+        #expect(establishesHistoryRoot)
+        session.cancelNavigation()
+    }
+
+    @Test func `a terminated content process offers to reload the committed page`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let url = try #require(URL(string: "https://example.test/"))
+        session.webView.loadHTMLString("<title>Wianu Recovery Test</title>", baseURL: url)
+        try await waitForTitle("Wianu Recovery Test", in: session)
+
+        session.webView.navigationDelegate?.webViewWebContentProcessDidTerminate?(session.webView)
+        #expect(session.loadIssue == .interrupted)
+        #expect(!session.hasLoadedPage)
+        #expect(session.canReload)
+
+        session.reloadOrStop()
+        guard case .reload = session.router.request?.action else {
+            Issue.record("Expected to reload the committed page")
+            return
+        }
+
+        session.cancelNavigation()
+    }
+
     @Test func `reloads when the page is idle`() {
-        let session = BrowserSession()
+        let session = BrowserSession(continueWatchingQueues: [])
 
         #expect(!session.isLoading)
         session.reloadOrStop()

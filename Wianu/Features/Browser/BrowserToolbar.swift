@@ -3,7 +3,6 @@ import SwiftUI
 struct BrowserToolbar: ToolbarContent {
     @Bindable var model: AppModel
     let session: BrowserSession
-    let showsLoadingIndicator: Bool
 
     var body: some ToolbarContent {
         navigationItems
@@ -35,7 +34,7 @@ private extension BrowserToolbar {
             }
             .help(reloadLabel)
             .accessibilityLabel(reloadLabel)
-            .disabled(session.url == nil && !showsLoadingIndicator)
+            .disabled(!session.canReload && !session.isLoading)
 
             Button(action: goHome) {
                 Image(systemName: "house")
@@ -86,11 +85,11 @@ private extension BrowserToolbar {
     }
 
     var reloadSystemImage: String {
-        showsLoadingIndicator ? "xmark" : "arrow.clockwise"
+        session.isLoading ? "xmark" : "arrow.clockwise"
     }
 
     var reloadLabel: String {
-        showsLoadingIndicator ? "Stop Loading" : "Reload"
+        session.isLoading ? "Stop Loading" : "Reload"
     }
 
     var displayedTitle: String {

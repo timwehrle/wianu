@@ -79,7 +79,7 @@
 		D1B9727D3015341900B64B10 /* BrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972473015341900B64B10 /* BrowserView.swift */; };
 		D1B9727E3015341900B64B10 /* SiteDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972583015341900B64B10 /* SiteDraft.swift */; };
 		D1B9727F3015341900B64B10 /* SiteRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9725A3015341900B64B10 /* SiteRow.swift */; };
-		D1B972813015341900B64B10 /* BrowserNavigationDecider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972453015341900B64B10 /* BrowserNavigationDecider.swift */; };
+		D1B972813015341900B64B10 /* BrowserNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972453015341900B64B10 /* BrowserNavigation.swift */; };
 		D1B972833015341900B64B10 /* WatchlistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972523015341900B64B10 /* WatchlistStore.swift */; };
 		D1B972843015341900B64B10 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972553015341900B64B10 /* SidebarView.swift */; };
 		D1B972853015341900B64B10 /* SavedSite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972573015341900B64B10 /* SavedSite.swift */; };
@@ -210,7 +210,7 @@
 		D1B972413015341900B64B10 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		D1B972423015341900B64B10 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D1B972433015341900B64B10 /* WianuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WianuApp.swift; sourceTree = "<group>"; };
-		D1B972453015341900B64B10 /* BrowserNavigationDecider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserNavigationDecider.swift; sourceTree = "<group>"; };
+		D1B972453015341900B64B10 /* BrowserNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserNavigation.swift; sourceTree = "<group>"; };
 		D1B972463015341900B64B10 /* BrowserPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPaneView.swift; sourceTree = "<group>"; };
 		D1B972473015341900B64B10 /* BrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserView.swift; sourceTree = "<group>"; };
 		D1B972483015341900B64B10 /* BrowserTitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserTitleView.swift; sourceTree = "<group>"; };
@@ -478,7 +478,7 @@
 			children = (
 				E2B300033040000000000003 /* Scripts */,
 				E2B100023040000000000002 /* BundledJavaScript.swift */,
-				D1B972453015341900B64B10 /* BrowserNavigationDecider.swift */,
+				D1B972453015341900B64B10 /* BrowserNavigation.swift */,
 				D1B972463015341900B64B10 /* BrowserPaneView.swift */,
 				D1F100033070000000000003 /* BrowserSession.swift */,
 				FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */,
@@ -857,7 +857,7 @@
 				E2A600013040000000000001 /* ContinueWatchingController.swift in Sources */,
 				E2AC00013040000000000001 /* ContinueWatchingScripts.swift in Sources */,
 				E2AB00013040000000000001 /* ContinueWatchingAdapter.swift in Sources */,
-				D1B972813015341900B64B10 /* BrowserNavigationDecider.swift in Sources */,
+				D1B972813015341900B64B10 /* BrowserNavigation.swift in Sources */,
 				D1B972833015341900B64B10 /* WatchlistStore.swift in Sources */,
 				D1B972843015341900B64B10 /* SidebarView.swift in Sources */,
 				E2AA00013040000000000001 /* ContinueWatchingSidebarSection.swift in Sources */,

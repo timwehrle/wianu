@@ -14,7 +14,18 @@ struct BrowserPaneView: View {
             .id(ObjectIdentifier(session))
             .accessibilityHidden(!session.hasLoadedPage)
             .overlay {
-                if !session.hasLoadedPage {
+                if let issue = session.loadIssue {
+                    Color(nsColor: .windowBackgroundColor)
+                        .overlay {
+                            ContentUnavailableView {
+                                Label(issue.title, systemImage: "globe")
+                            } actions: {
+                                if session.canReload {
+                                    Button("Try Again", action: session.reloadOrStop)
+                                }
+                            }
+                        }
+                } else if !session.hasLoadedPage {
                     Color(nsColor: .windowBackgroundColor)
                         .overlay {
                             if showsLoadingIndicator {
@@ -30,6 +41,16 @@ struct BrowserPaneView: View {
             .background {
                 BrowserNavigationInput(session: navigationShortcutsEnabled ? session : nil)
             }
+    }
+}
+
+private extension BrowserSession.LoadIssue {
+    var title: String {
+        switch self {
+        case .failed: "Couldn’t Load Site"
+        case .interrupted: "Page Was Interrupted"
+        case .stopped: "Loading Stopped"
+        }
     }
 }
 
@@ -78,11 +99,18 @@ private struct BrowserLoadingView: View {
 private struct BrowserWebView: NSViewRepresentable {
     let webView: WKWebView
 
-    func makeNSView(context _: Context) -> WKWebView {
-        webView
+    func makeNSView(context _: Context) -> NSView {
+        // WebKit moves the web view to another window for element fullscreen.
+        // SwiftUI should constrain the container so the web view can move freely.
+        let container = NSView()
+        webView.frame = container.bounds
+        webView.translatesAutoresizingMaskIntoConstraints = true
+        webView.autoresizingMask = [.width, .height]
+        container.addSubview(webView)
+        return container
     }
 
-    func updateNSView(_: WKWebView, context _: Context) {}
+    func updateNSView(_: NSView, context _: Context) {}
 }
 
 private struct BrowserNavigationInput: NSViewRepresentable {

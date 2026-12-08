@@ -8,10 +8,8 @@ struct BrowserNavigationRouterTests {
     @Test func `navigation handler receives each queued request`() throws {
         let router = BrowserNavigationRouter()
         var received: [UUID] = []
-        router.setNavigationRequestHandler {
-            if let request = router.request {
-                received.append(request.id)
-            }
+        router.setNavigationRequestHandler { request in
+            received.append(request.id)
         }
 
         try router.openDestination(#require(URL(string: "https://example.com")))
@@ -27,7 +25,6 @@ struct BrowserNavigationRouterTests {
         let request = URLRequest(url: url)
         try router.openDestination(#require(URL(string: "https://example.com")))
         let original = try #require(router.request)
-        router.loadDidBegin(original.id)
         #expect(router.upgradeInsecureNavigation(request))
         let queued = try #require(router.request)
         guard case let .load(secureRequest, _) = queued.action else {
@@ -36,12 +33,11 @@ struct BrowserNavigationRouterTests {
         }
 
         #expect(secureRequest.url?.absoluteString == "https://example.com/home?q=movie#section")
-        router.loadDidEnd(original.id)
+        router.finishLoad(original.id)
         #expect(!router.upgradeInsecureNavigation(request))
-        router.loadDidBegin(queued.id)
         #expect(!router.upgradeInsecureNavigation(request))
         #expect(router.request?.id == queued.id)
-        router.loadDidEnd(queued.id)
+        router.finishLoad(queued.id)
         #expect(router.upgradeInsecureNavigation(request))
     }
 
@@ -61,35 +57,27 @@ struct BrowserNavigationRouterTests {
         #expect(BrowserURLPolicy.upgradingToHTTPS(request) == nil)
     }
 
-    @Test func `tracks a programmatic load through its policy phase`() throws {
+    @Test func `stale completion preserves the replacement history boundary`() throws {
         let router = BrowserNavigationRouter()
         try router.openDestination(#require(URL(string: "https://example.com")))
-        let request = try #require(router.request)
-
-        #expect(!router.isPerformingLoad)
-
-        router.loadDidBegin(request.id)
-        #expect(router.isPerformingLoad)
-
-        router.loadDidEnd(request.id)
-        #expect(!router.isPerformingLoad)
-    }
-
-    @Test func `stale completion cannot clear a replacement load`() throws {
-        let router = BrowserNavigationRouter()
-        try router.openDestination(#require(URL(string: "https://example.com")))
-        let firstRequest = try #require(router.request)
-        router.loadDidBegin(firstRequest.id)
-
+        let first = try #require(router.request)
         try router.openDestination(#require(URL(string: "https://example.org")))
-        let replacementRequest = try #require(router.request)
-        router.loadDidBegin(replacementRequest.id)
 
-        router.loadDidEnd(firstRequest.id)
-        #expect(router.isPerformingLoad)
+        router.finishLoad(first.id)
+        let redirect = try URLRequest(url: #require(URL(string: "https://example.org/sign-in")))
+        #expect(router.openInCurrentPage(redirect))
+        let replacement = try #require(router.request)
+        guard case .load(_, establishesHistoryRoot: true) = replacement.action else {
+            Issue.record("Expected the replacement to establish the history boundary")
+            return
+        }
 
-        router.loadDidEnd(replacementRequest.id)
-        #expect(!router.isPerformingLoad)
+        router.finishLoad(replacement.id)
+        #expect(router.openInCurrentPage(redirect))
+        guard case .load(_, establishesHistoryRoot: false) = router.request?.action else {
+            Issue.record("Expected ordinary site navigation after the destination finished")
+            return
+        }
     }
 
     @Test func `only secure credential-free web URLs are accepted`() {

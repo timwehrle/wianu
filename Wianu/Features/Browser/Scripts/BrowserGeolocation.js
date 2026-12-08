@@ -71,11 +71,7 @@
 
 		async function update(after = null) {
 			watch.requestID = crypto.randomUUID();
-			const result = await request(
-				watch.requestID,
-				{ ...settings, watch: true },
-				after
-			);
+			const result = await request(watch.requestID, settings, after);
 
 			if (!watches.has(watchID)) {
 				return;
