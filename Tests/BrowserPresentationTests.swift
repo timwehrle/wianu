@@ -58,6 +58,69 @@ struct BrowserPresentationTests {
         #expect(container.hitTest(point) === child)
     }
 
+    @Test func `a failed initial load can retry the original destination`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let url = try #require(URL(string: "https://127.0.0.1:1/"))
+        #expect(session.router.openDestination(url))
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while session.loadIssue == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(session.loadIssue == .failed)
+        #expect(session.canReload)
+
+        let originalRequestID = session.router.request?.id
+        session.reloadOrStop()
+
+        let retry = try #require(session.router.request)
+        #expect(retry.id != originalRequestID)
+        guard case let .load(request, establishesHistoryRoot) = retry.action else {
+            Issue.record("Expected to retry the initial load")
+            return
+        }
+
+        #expect(request.url == url)
+        #expect(establishesHistoryRoot)
+        session.cancelNavigation()
+    }
+
+    @Test func `a terminated content process offers to reload the committed page`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let url = try #require(URL(string: "https://example.test/"))
+        session.webView.loadHTMLString("<title>Wianu Recovery Test</title>", baseURL: url)
+        try await waitForTitle("Wianu Recovery Test", in: session)
+
+        session.webView.navigationDelegate?.webViewWebContentProcessDidTerminate?(session.webView)
+        #expect(session.loadIssue == .interrupted)
+        #expect(!session.hasLoadedPage)
+        #expect(session.canReload)
+
+        session.reloadOrStop()
+        guard case .reload = session.router.request?.action else {
+            Issue.record("Expected to reload the committed page")
+            return
+        }
+
+        session.cancelNavigation()
+    }
+
+    @Test func `reloads when the page is idle`() {
+        let session = BrowserSession(continueWatchingQueues: [])
+
+        #expect(!session.isLoading)
+        session.reloadOrStop()
+
+        guard case .reload = session.router.request?.action else {
+            Issue.record("Expected an idle page to queue a reload")
+            return
+        }
+    }
+}
+
+@MainActor
+@Suite("Browser geolocation")
+struct BrowserGeolocationTests {
     @Test func `geolocation watches can cancel consent and site denial reaches the page`() async throws {
         let consent = TestConsent()
         let session = BrowserSession(
@@ -161,12 +224,12 @@ struct BrowserPresentationTests {
         try await waitForTitle("Watch Test", in: session)
 
         _ = try await webView.evaluateJavaScript("""
-        window.watchResult = new Promise((resolve) => {
-            window.watchID = navigator.geolocation.watchPosition(
-                (position) => resolve(position.coords.latitude),
-                (error) => resolve(-error.code)
-            );
-        });
+        window.watchLatitudes = [];
+        window.watchID = navigator.geolocation.watchPosition(
+            (position) => window.watchLatitudes.push(position.coords.latitude),
+            undefined,
+            { maximumAge: 60000 }
+        );
         window.oneShot = new Promise((resolve) => {
             navigator.geolocation.getCurrentPosition(() => resolve(0), (error) => resolve(error.code));
         });
@@ -190,21 +253,41 @@ struct BrowserPresentationTests {
             "return await window.oneShot", arguments: [:], in: nil, contentWorld: .page
         )
         #expect(denial as? Int == 2)
-        manager.deliverPosition()
 
-        let latitude = try await webView.callAsyncJavaScript(
-            "return await window.watchResult", arguments: [:], in: nil, contentWorld: .page
-        )
-        #expect(latitude as? Double == 12.5)
+        _ = try await webView.evaluateJavaScript("""
+        window.accurateWatch = navigator.geolocation.watchPosition(
+            () => {}, undefined, { enableHighAccuracy: true }
+        );
+        """)
+        try await waitFor { manager.desiredAccuracy == kCLLocationAccuracyBest }
+        _ = try await webView.evaluateJavaScript("navigator.geolocation.clearWatch(window.accurateWatch)")
+        try await waitFor { manager.desiredAccuracy == kCLLocationAccuracyHundredMeters }
+
+        for (index, latitude) in [12.5, 13.5].enumerated() {
+            manager.deliverPosition(latitude: latitude, cache: true)
+            try await waitFor {
+                try await webView.evaluateJavaScript("window.watchLatitudes.length") as? Int == index + 1
+            }
+        }
+        let latitudes = try await webView.evaluateJavaScript("window.watchLatitudes")
+        #expect(latitudes as? [Double] == [12.5, 13.5])
         #expect(manager.updateCount == 2)
         #expect(manager.stopCount == 1)
 
         _ = try await webView.evaluateJavaScript("navigator.geolocation.clearWatch(window.watchID)")
-        let stopDeadline = ContinuousClock.now + .seconds(5)
-        while manager.stopCount == 1, ContinuousClock.now < stopDeadline {
+        try await waitFor { manager.stopCount == 2 }
+    }
+
+    private func waitFor(_ condition: () async throws -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            if try await condition() {
+                return
+            }
+
             try await Task.sleep(for: .milliseconds(20))
         }
-        #expect(manager.stopCount == 2)
+        Issue.record("Timed out waiting for the geolocation bridge")
     }
 
     private final class TestConsent {
@@ -243,6 +326,7 @@ struct BrowserPresentationTests {
 
     private final class TestLocationManager: CLLocationManager {
         private let automaticallyDelivers: Bool
+        private var cachedPosition: CLLocation?
         private(set) var updateCount = 0
         private(set) var stopCount = 0
 
@@ -256,7 +340,7 @@ struct BrowserPresentationTests {
         }
 
         override var location: CLLocation? {
-            nil
+            cachedPosition
         }
 
         override func startUpdatingLocation() {
@@ -266,14 +350,17 @@ struct BrowserPresentationTests {
             }
         }
 
-        func deliverPosition() {
+        func deliverPosition(latitude: Double = 12.5, cache: Bool = false) {
             let position = CLLocation(
-                coordinate: CLLocationCoordinate2D(latitude: 12.5, longitude: 34.5),
+                coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: 34.5),
                 altitude: 0,
                 horizontalAccuracy: 10,
                 verticalAccuracy: -1,
                 timestamp: .now
             )
+            if cache {
+                cachedPosition = position
+            }
             delegate?.locationManager?(self, didUpdateLocations: [position])
         }
 
@@ -281,74 +368,16 @@ struct BrowserPresentationTests {
             stopCount += 1
         }
     }
+}
 
-    @Test func `a failed initial load can retry the original destination`() async throws {
-        let session = BrowserSession(continueWatchingQueues: [])
-        let url = try #require(URL(string: "https://127.0.0.1:1/"))
-        #expect(session.router.openDestination(url))
-
-        let deadline = ContinuousClock.now + .seconds(5)
-        while session.loadIssue == nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        try #require(session.loadIssue == .failed)
-        #expect(session.canReload)
-
-        let originalRequestID = session.router.request?.id
-        session.reloadOrStop()
-
-        let retry = try #require(session.router.request)
-        #expect(retry.id != originalRequestID)
-        guard case let .load(request, establishesHistoryRoot) = retry.action else {
-            Issue.record("Expected to retry the initial load")
-            return
-        }
-
-        #expect(request.url == url)
-        #expect(establishesHistoryRoot)
-        session.cancelNavigation()
+@MainActor
+private func waitForTitle(_ title: String, in session: BrowserSession) async throws {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while session.title != title, ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(20))
     }
 
-    @Test func `a terminated content process offers to reload the committed page`() async throws {
-        let session = BrowserSession(continueWatchingQueues: [])
-        let url = try #require(URL(string: "https://example.test/"))
-        session.webView.loadHTMLString("<title>Wianu Recovery Test</title>", baseURL: url)
-        try await waitForTitle("Wianu Recovery Test", in: session)
-
-        session.webView.navigationDelegate?.webViewWebContentProcessDidTerminate?(session.webView)
-        #expect(session.loadIssue == .interrupted)
-        #expect(!session.hasLoadedPage)
-        #expect(session.canReload)
-
-        session.reloadOrStop()
-        guard case .reload = session.router.request?.action else {
-            Issue.record("Expected to reload the committed page")
-            return
-        }
-
-        session.cancelNavigation()
-    }
-
-    @Test func `reloads when the page is idle`() {
-        let session = BrowserSession(continueWatchingQueues: [])
-
-        #expect(!session.isLoading)
-        session.reloadOrStop()
-
-        guard case .reload = session.router.request?.action else {
-            Issue.record("Expected an idle page to queue a reload")
-            return
-        }
-    }
-
-    private func waitForTitle(_ title: String, in session: BrowserSession) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while session.title != title, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-
-        try #require(session.title == title)
-    }
+    try #require(session.title == title)
 }
 
 @MainActor

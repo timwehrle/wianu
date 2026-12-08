@@ -241,8 +241,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
 
             guard !requests.isEmpty else { return }
 
-            manager.desiredAccuracy = requests.values.contains(where: \.highAccuracy)
-                ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+            updateDesiredAccuracy()
             if !isUpdating {
                 isUpdating = true
                 manager.startUpdatingLocation()
@@ -329,9 +328,16 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             requestingWebView = nil
             stopUpdating()
             dismissPendingConsent()
+        } else if request.highAccuracy, isUpdating {
+            updateDesiredAccuracy()
         }
 
         request.reply?(result, nil)
+    }
+
+    private func updateDesiredAccuracy() {
+        manager.desiredAccuracy = requests.values.contains(where: \.highAccuracy)
+            ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
     }
 
     private func stopUpdating() {
