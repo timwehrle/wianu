@@ -35,9 +35,8 @@
 	}
 
 	function cancel(id) {
-		if (pending.delete(id)) {
-			handler.postMessage({ id, cancel: true }).catch(() => {});
-		}
+		pending.delete(id);
+		handler.postMessage({ id, cancel: true }).catch(() => {});
 	}
 
 	function notify(callback, value) {
@@ -66,11 +65,10 @@
 		}
 
 		const watchID = nextWatchID++;
-		const watch = { requestID: null, timer: null };
+		const watch = { requestID: crypto.randomUUID(), timer: null };
 		const settings = { ...readOptions(options), watch: true };
 
 		async function update(after = null) {
-			watch.requestID = crypto.randomUUID();
 			const result = await request(watch.requestID, settings, after);
 
 			if (!watches.has(watchID)) {

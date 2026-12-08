@@ -196,7 +196,15 @@ struct BrowserPresentationTests {
             "return await window.watchResult", arguments: [:], in: nil, contentWorld: .page
         )
         #expect(latitude as? Double == 12.5)
+        #expect(manager.updateCount == 2)
+        #expect(manager.stopCount == 1)
+
         _ = try await webView.evaluateJavaScript("navigator.geolocation.clearWatch(window.watchID)")
+        let stopDeadline = ContinuousClock.now + .seconds(5)
+        while manager.stopCount == 1, ContinuousClock.now < stopDeadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(manager.stopCount == 2)
     }
 
     private final class TestConsent {

@@ -37,7 +37,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
     }
 
     private struct Request {
-        let reply: Reply
+        var reply: Reply?
         let isWatch: Bool
         let highAccuracy: Bool
         let oldestPosition: Date
@@ -131,12 +131,13 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             replyHandler(Self.permissionDenied, nil)
             return
         }
-        guard requests[id] == nil else {
+
+        let request = Request(body: body, reply: replyHandler)
+        if let existing = requests[id], existing.reply != nil || !existing.isWatch || !request.isWatch {
             replyHandler(nil, "Duplicate geolocation request.")
             return
         }
 
-        let request = Request(body: body, reply: replyHandler)
         if isSuspended, !request.isWatch {
             replyHandler(Self.positionUnavailable, nil)
             return
@@ -223,16 +224,17 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             }
 
             for id in Array(requests.keys) {
-                guard let request = requests[id], request.timer == nil, let timeout = request.timeout else { continue }
+                guard let request = requests[id], request.reply != nil,
+                      request.timer == nil, let timeout = request.timeout else { continue }
 
                 if timeout == .zero {
-                    complete(id, with: Self.timedOut)
+                    replyToRequest(id, with: Self.timedOut)
                 } else {
                     requests[id]?.timer = Task { [weak self] in
                         try? await Task.sleep(for: timeout)
                         guard !Task.isCancelled else { return }
 
-                        self?.complete(id, with: Self.timedOut)
+                        self?.replyToRequest(id, with: Self.timedOut)
                     }
                 }
             }
@@ -279,7 +281,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
     }
 
     private func deliver(_ position: CLLocation) {
-        let accepted = requests.filter { $0.value.accepts(position) }
+        let accepted = requests.filter { $0.value.reply != nil && $0.value.accepts(position) }
         guard !accepted.isEmpty else { return }
 
         let coordinates: [String: Any] = [
@@ -295,8 +297,21 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             "position": ["coords": coordinates, "timestamp": position.timestamp.timeIntervalSince1970 * 1000]
         ]
         for id in accepted.keys {
-            complete(id, with: result)
+            replyToRequest(id, with: result)
         }
+    }
+
+    private func replyToRequest(_ id: UUID, with result: [String: Any]) {
+        guard let request = requests[id], request.isWatch else {
+            complete(id, with: result)
+            return
+        }
+
+        // Keep the watch registered while JavaScript handles this reply and asks for the next update.
+        request.timer?.cancel()
+        requests[id]?.timer = nil
+        requests[id]?.reply = nil
+        request.reply?(result, nil)
     }
 
     private func completeAll(with result: [String: Any]) {
@@ -316,7 +331,7 @@ final class BrowserGeolocation: NSObject, WKScriptMessageHandlerWithReply, CLLoc
             dismissPendingConsent()
         }
 
-        request.reply(result, nil)
+        request.reply?(result, nil)
     }
 
     private func stopUpdating() {
