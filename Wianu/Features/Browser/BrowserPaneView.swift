@@ -6,6 +6,8 @@ struct BrowserPaneView: View {
     let session: BrowserSession
     let navigationShortcutsEnabled: Bool
     let showsLoadingIndicator: Bool
+    let siteName: String?
+    let siteURL: URL?
 
     var body: some View {
         BrowserWebView(webView: session.webView)
@@ -15,10 +17,12 @@ struct BrowserPaneView: View {
                 if !session.hasLoadedPage {
                     Color(nsColor: .windowBackgroundColor)
                         .overlay {
-                            if session.isLoading, showsLoadingIndicator {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .accessibilityLabel("Loading site")
+                            if showsLoadingIndicator {
+                                BrowserLoadingView(
+                                    siteName: siteName,
+                                    siteURL: siteURL,
+                                    progress: session.estimatedProgress
+                                )
                             }
                         }
                 }
@@ -26,6 +30,48 @@ struct BrowserPaneView: View {
             .background {
                 BrowserNavigationInput(session: navigationShortcutsEnabled ? session : nil)
             }
+    }
+}
+
+private struct BrowserLoadingView: View {
+    let siteName: String?
+    let siteURL: URL?
+    let progress: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                FaviconView(url: siteURL)
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+            }
+            .accessibilityHidden(true)
+
+            Capsule()
+                .fill(Color.primary.opacity(0.10))
+                .overlay {
+                    Rectangle()
+                        .fill(.tint)
+                        .scaleEffect(x: progress, y: 1, anchor: .leading)
+                }
+                .clipShape(Capsule())
+                .frame(height: 4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(title)
+                .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
+        }
+        .frame(maxWidth: 260)
+        .padding(.horizontal, 24)
+    }
+
+    private var title: String {
+        if let siteName {
+            return "Opening \(siteName)"
+        }
+        return "Opening site"
     }
 }
 

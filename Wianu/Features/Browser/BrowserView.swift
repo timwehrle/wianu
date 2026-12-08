@@ -4,7 +4,7 @@ struct BrowserView: View {
     @Bindable var model: AppModel
     @State private var sessions: BrowserSessions
     @State private var isVideoInformationPresented = false
-    @State private var showsLoadingIndicator = false
+    @State private var displayedLoadingIndicatorID: LoadingIndicatorID?
 
     init(model: AppModel) {
         self.model = model
@@ -107,7 +107,9 @@ private extension BrowserView {
             BrowserPaneView(
                 session: session,
                 navigationShortcutsEnabled: !model.isCommandPalettePresented,
-                showsLoadingIndicator: showsLoadingIndicator
+                showsLoadingIndicator: showsLoadingIndicator,
+                siteName: model.navigationRequest?.site?.name ?? model.destinationURL?.host(),
+                siteURL: model.destinationURL
             )
         } else {
             ContentUnavailableView(
@@ -130,6 +132,10 @@ private extension BrowserView {
         LoadingIndicatorID(sessionID: session.map(ObjectIdentifier.init), isLoading: session?.isLoading)
     }
 
+    var showsLoadingIndicator: Bool {
+        displayedLoadingIndicatorID == loadingIndicatorID && session?.isLoading == true
+    }
+
     var blockedNavigationBinding: Binding<Bool> {
         Binding(
             get: { session?.router.blockedNavigationMessage != nil },
@@ -142,15 +148,13 @@ private extension BrowserView {
     }
 
     func updateLoadingIndicator(for session: BrowserSession?) async {
-        guard let session, session.isLoading else {
-            showsLoadingIndicator = false
-            return
-        }
+        displayedLoadingIndicatorID = nil
+        guard let session, session.isLoading else { return }
 
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled, session === sessions.active, session.isLoading else { return }
 
-        showsLoadingIndicator = true
+        displayedLoadingIndicatorID = loadingIndicatorID
     }
 }
 

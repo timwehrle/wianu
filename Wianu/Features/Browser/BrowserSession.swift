@@ -32,6 +32,7 @@ final class BrowserSession {
     private(set) var url: URL?
     private(set) var title: String?
     private(set) var isLoading = false
+    private(set) var estimatedProgress = 0.0
     private(set) var hasLoadedPage = false
     private(set) var backItem: WKBackForwardListItem?
     private(set) var forwardItem: WKBackForwardListItem?
@@ -80,6 +81,7 @@ final class BrowserSession {
             observe(\.url),
             observe(\.title),
             observe(\.isLoading),
+            observe(\.estimatedProgress),
             observe(\.canGoBack),
             observe(\.canGoForward)
         ]
@@ -98,6 +100,7 @@ final class BrowserSession {
         url = webView.url
         title = webView.title
         isLoading = webView.isLoading
+        estimatedProgress = webView.estimatedProgress
 
         let history = webView.backForwardList
         backItem = historyRoot != nil && history.currentItem !== historyRoot ? history.backItem : nil

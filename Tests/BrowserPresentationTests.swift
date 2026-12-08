@@ -38,6 +38,7 @@ struct BrowserPresentationTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(session.hasLoadedPage)
+        #expect(session.estimatedProgress == 1)
 
         _ = try await session.webView.evaluateJavaScript("document.title = 'Updated page title'")
         try await waitForTitle("Updated page title", in: session)
