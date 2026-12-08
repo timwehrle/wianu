@@ -1,3 +1,4 @@
+import AppKit
 import CoreLocation
 import Foundation
 import Testing
@@ -23,7 +24,7 @@ struct BrowserPresentationTests {
         )
     }
 
-    @Test func `tracks page metadata and updates page interaction`() async throws {
+    @Test func `tracks page metadata and observes title changes`() async throws {
         let session = BrowserSession(continueWatchingQueues: [])
         let url = try #require(URL(string: "https://example.test/"))
         #expect(!session.hasLoadedPage)
@@ -41,13 +42,20 @@ struct BrowserPresentationTests {
 
         _ = try await session.webView.evaluateJavaScript("document.title = 'Updated page title'")
         try await waitForTitle("Updated page title", in: session)
+    }
 
-        await session.setPageInteractionBlocked(true)
-        let isBlocked = try await session.webView.callAsyncJavaScript(
-            "return document.documentElement.hasAttribute('data-wianu-interaction-blocked')",
-            arguments: [:], in: nil, contentWorld: .defaultClient
-        )
-        #expect(isBlocked as? Bool == true)
+    @Test func `blocking browser interaction keeps its child out of hit testing`() {
+        let bounds = NSRect(x: 0, y: 0, width: 200, height: 100)
+        let container = BrowserWebViewContainer(frame: bounds)
+        let child = NSView(frame: bounds)
+        container.addSubview(child)
+        let point = NSPoint(x: 20, y: 20)
+
+        #expect(container.hitTest(point) === child)
+        container.allowsInteraction = false
+        #expect(container.hitTest(point) == nil)
+        container.allowsInteraction = true
+        #expect(container.hitTest(point) === child)
     }
 
     @Test func `geolocation watches can cancel consent and site denial reaches the page`() async throws {

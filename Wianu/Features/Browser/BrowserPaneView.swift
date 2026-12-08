@@ -4,13 +4,13 @@ import WebKit
 
 struct BrowserPaneView: View {
     let session: BrowserSession
-    let navigationShortcutsEnabled: Bool
+    let allowsInteraction: Bool
     let showsLoadingIndicator: Bool
     let siteName: String?
     let siteURL: URL?
 
     var body: some View {
-        BrowserWebView(webView: session.webView)
+        BrowserWebView(webView: session.webView, allowsInteraction: allowsInteraction)
             .id(ObjectIdentifier(session))
             .accessibilityHidden(!session.hasLoadedPage)
             .overlay {
@@ -39,7 +39,7 @@ struct BrowserPaneView: View {
                 }
             }
             .background {
-                BrowserNavigationInput(session: navigationShortcutsEnabled ? session : nil)
+                BrowserNavigationInput(session: allowsInteraction ? session : nil)
             }
     }
 }
@@ -98,11 +98,13 @@ private struct BrowserLoadingView: View {
 
 private struct BrowserWebView: NSViewRepresentable {
     let webView: WKWebView
+    let allowsInteraction: Bool
 
-    func makeNSView(context _: Context) -> NSView {
+    func makeNSView(context _: Context) -> BrowserWebViewContainer {
         // WebKit moves the web view to another window for element fullscreen.
         // SwiftUI should constrain the container so the web view can move freely.
-        let container = NSView()
+        let container = BrowserWebViewContainer()
+        container.allowsInteraction = allowsInteraction
         webView.frame = container.bounds
         webView.translatesAutoresizingMaskIntoConstraints = true
         webView.autoresizingMask = [.width, .height]
@@ -110,7 +112,17 @@ private struct BrowserWebView: NSViewRepresentable {
         return container
     }
 
-    func updateNSView(_: NSView, context _: Context) {}
+    func updateNSView(_ container: BrowserWebViewContainer, context _: Context) {
+        container.allowsInteraction = allowsInteraction
+    }
+}
+
+final class BrowserWebViewContainer: NSView {
+    var allowsInteraction = true
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        allowsInteraction ? super.hitTest(point) : nil
+    }
 }
 
 private struct BrowserNavigationInput: NSViewRepresentable {

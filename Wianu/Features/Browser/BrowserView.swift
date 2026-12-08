@@ -43,11 +43,6 @@ struct BrowserView: View {
             .onChange(of: model.siteStore.sites) { _, sites in
                 sessions.removeChangedSites(sites)
             }
-            .task(id: pageInteractionID) {
-                await session?.setPageInteractionBlocked(
-                    model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch)
-                )
-            }
             .onChange(of: session?.url) { _, url in
                 session?.videoDiagnostics.clear()
                 model.activateSite(matching: url)
@@ -105,7 +100,7 @@ private extension BrowserView {
         } else if model.navigationRequest != nil, let session {
             BrowserPaneView(
                 session: session,
-                navigationShortcutsEnabled: !model.isCommandPalettePresented,
+                allowsInteraction: !model.isCommandPalettePresented,
                 showsLoadingIndicator: showsLoadingIndicator,
                 siteName: model.navigationRequest?.site?.name ?? model.destinationURL?.host(),
                 siteURL: model.destinationURL
@@ -117,14 +112,6 @@ private extension BrowserView {
                 description: Text("Select a site or a Continue Watching item.")
             )
         }
-    }
-
-    var pageInteractionID: PageInteractionID {
-        PageInteractionID(
-            sessionID: session.map(ObjectIdentifier.init),
-            isBlocked: model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch),
-            url: session?.url
-        )
     }
 
     var loadingIndicatorID: LoadingIndicatorID {
@@ -155,12 +142,6 @@ private extension BrowserView {
 
         displayedLoadingIndicatorID = loadingIndicatorID
     }
-}
-
-private struct PageInteractionID: Hashable {
-    let sessionID: ObjectIdentifier?
-    let isBlocked: Bool
-    let url: URL?
 }
 
 private struct LoadingIndicatorID: Hashable {

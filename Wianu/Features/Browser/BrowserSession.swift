@@ -80,14 +80,15 @@ final class BrowserSession {
         self.videoDiagnostics = videoDiagnostics
         navigationDelegate.session = self
         observations = [
-            observe(\.url),
-            observe(\.title),
-            observe(\.isLoading),
-            observe(\.estimatedProgress) { session in
-                session.estimatedProgress = session.webView.estimatedProgress
+            observe(\.url) { session in
+                session.url = session.webView.url
+                session.updateHistory()
             },
-            observe(\.canGoBack),
-            observe(\.canGoForward)
+            observe(\.title) { $0.title = $0.webView.title },
+            observe(\.isLoading) { $0.isLoading = $0.webView.isLoading },
+            observe(\.estimatedProgress) { $0.estimatedProgress = $0.webView.estimatedProgress },
+            observe(\.canGoBack) { $0.updateHistory() },
+            observe(\.canGoForward) { $0.updateHistory() }
         ]
         router.setNavigationRequestHandler { [weak self] request in
             self?.scheduleNavigation(request)
@@ -96,7 +97,7 @@ final class BrowserSession {
 
     private func observe(
         _ keyPath: KeyPath<WKWebView, some Any>,
-        update: @escaping @MainActor @Sendable (BrowserSession) -> Void = { $0.updatePageState() }
+        update: @escaping @MainActor @Sendable (BrowserSession) -> Void
     ) -> NSKeyValueObservation {
         webView.observe(keyPath) { [weak self] _, _ in
             Task { @MainActor [weak self] in
@@ -107,11 +108,7 @@ final class BrowserSession {
         }
     }
 
-    private func updatePageState() {
-        url = webView.url
-        title = webView.title
-        isLoading = webView.isLoading
-
+    private func updateHistory() {
         let history = webView.backForwardList
         backItem = historyRoot != nil && history.currentItem !== historyRoot ? history.backItem : nil
         forwardItem = history.forwardItem
@@ -176,26 +173,11 @@ final class BrowserSession {
             if !hasLoadedPage {
                 loadIssue = .stopped
             }
-            updatePageState()
+            isLoading = webView.isLoading
         } else if webView.backForwardList.currentItem == nil, router.hasRetryableLoad {
             router.retryLastLoad()
         } else {
             router.reload()
-        }
-    }
-
-    func setPageInteractionBlocked(_ blocked: Bool) async {
-        do {
-            _ = try await webView.callAsyncJavaScript(
-                Self.pageInteractionScript,
-                arguments: ["blocked": blocked],
-                in: nil,
-                contentWorld: .defaultClient
-            )
-        } catch {
-            BrowserNavigationLog.logger.debug(
-                "Could not update page interaction: \(String(describing: error), privacy: .private)"
-            )
         }
     }
 }
@@ -206,8 +188,6 @@ private extension BrowserSession {
     AppleWebKit/605.1.15 (KHTML, like Gecko) \
     Version/27.3 Safari/605.1.15
     """
-
-    static let pageInteractionScript = BundledJavaScript.load("PageInteraction")
 
     func perform(_ request: BrowserNavigationRouter.Request) {
         endActiveLoad()
@@ -232,8 +212,6 @@ private extension BrowserSession {
         case .reload:
             webView.reload()
         }
-
-        updatePageState()
     }
 
     func revealCommittedPage() {
@@ -263,7 +241,7 @@ extension BrowserSession {
             historyRoot = webView.backForwardList.currentItem
         }
 
-        updatePageState()
+        updateHistory()
     }
 
     func navigationDidEnd(_ navigation: WKNavigation?, error: any Error? = nil) {
@@ -293,7 +271,7 @@ extension BrowserSession {
         }
 
         estimatedProgress = webView.estimatedProgress
-        updatePageState()
+        updateHistory()
     }
 
     func webContentProcessDidTerminate() {
@@ -303,6 +281,6 @@ extension BrowserSession {
         hasCommittedPage = false
         hasLoadedPage = false
         loadIssue = .interrupted
-        updatePageState()
+        updateHistory()
     }
 }

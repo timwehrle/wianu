@@ -112,7 +112,6 @@
 		E2AE00013040000000000001 /* ContinueWatchingDOMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE00023040000000000002 /* ContinueWatchingDOMTests.swift */; };
 		E2B000013040000000000001 /* AppleContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B000023040000000000002 /* AppleContinueWatchingTests.swift */; };
 		E2B100013040000000000001 /* BundledJavaScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B100023040000000000002 /* BundledJavaScript.swift */; };
-		E2B300013040000000000001 /* PageInteraction.js in Resources */ = {isa = PBXBuildFile; fileRef = E2B300023040000000000002 /* PageInteraction.js */; };
 		F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */ = {isa = PBXBuildFile; fileRef = C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */; };
 		E2B400013040000000000001 /* ContinueWatchingSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */; };
 		E397569E96586D7858595AD4 /* LetterboxdTestSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */; };
@@ -264,7 +263,6 @@
 		E2AE00023040000000000002 /* ContinueWatchingDOMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingDOMTests.swift; sourceTree = "<group>"; };
 		E2B000023040000000000002 /* AppleContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleContinueWatchingTests.swift; sourceTree = "<group>"; };
 		E2B100023040000000000002 /* BundledJavaScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledJavaScript.swift; sourceTree = "<group>"; };
-		E2B300023040000000000002 /* PageInteraction.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = PageInteraction.js; sourceTree = "<group>"; };
 		C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = BrowserGeolocation.js; sourceTree = "<group>"; };
 		E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingSnapshotTests.swift; sourceTree = "<group>"; };
 		E3C000023040000000000002 /* SiteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteStoreTests.swift; sourceTree = "<group>"; };
@@ -683,7 +681,6 @@
 		E2B300033040000000000003 /* Scripts */ = {
 			isa = PBXGroup;
 			children = (
-				E2B300023040000000000002 /* PageInteraction.js */,
 				C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */,
 				39C8403A43C84AA3853F6A74 /* VideoObserver.js */,
 			);
@@ -784,7 +781,6 @@
 				E6694C6DCC9B478991E6AEF8 /* Netflix.js in Resources */,
 				4B5C1BECF6C24792B7B1BF4F /* PrimeVideo.js in Resources */,
 				5DB07386953043D881AA472A /* AppleTV.js in Resources */,
-				E2B300013040000000000001 /* PageInteraction.js in Resources */,
 				F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */,
 				E8246EA4A72F4AED8556DF41 /* VideoObserver.js in Resources */,
 				D1B9726A3015341900B64B10 /* Assets.xcassets in Resources */,
