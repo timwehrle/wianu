@@ -5,14 +5,38 @@ import WebKit
 struct BrowserPaneView: View {
     let session: BrowserSession
     let navigationShortcutsEnabled: Bool
+    let showsLoadingIndicator: Bool
 
     var body: some View {
-        WebView(session.page)
-            .webViewElementFullscreenBehavior(.enabled)
+        BrowserWebView(webView: session.webView)
+            .id(ObjectIdentifier(session))
+            .accessibilityHidden(!session.hasLoadedPage)
+            .overlay {
+                if !session.hasLoadedPage {
+                    Color(nsColor: .windowBackgroundColor)
+                        .overlay {
+                            if session.isLoading, showsLoadingIndicator {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .accessibilityLabel("Loading site")
+                            }
+                        }
+                }
+            }
             .background {
                 BrowserNavigationInput(session: navigationShortcutsEnabled ? session : nil)
             }
     }
+}
+
+private struct BrowserWebView: NSViewRepresentable {
+    let webView: WKWebView
+
+    func makeNSView(context _: Context) -> WKWebView {
+        webView
+    }
+
+    func updateNSView(_: WKWebView, context _: Context) {}
 }
 
 private struct BrowserNavigationInput: NSViewRepresentable {

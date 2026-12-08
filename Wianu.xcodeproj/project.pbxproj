@@ -98,6 +98,7 @@
 		D1F000023040000000000002 /* VideoInformationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F000043040000000000004 /* VideoInformationView.swift */; };
 		D1F000053040000000000005 /* VideoDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F000063040000000000006 /* VideoDiagnosticsTests.swift */; };
 		D1F100013070000000000001 /* BrowserSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100033070000000000003 /* BrowserSession.swift */; };
+		E3413F35D82046E6A59EE2F2 /* BrowserGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */; };
 		D1F100023070000000000002 /* BrowserToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100043070000000000004 /* BrowserToolbar.swift */; };
 		D1F100053070000000000005 /* BrowserPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100063070000000000006 /* BrowserPresentationTests.swift */; };
 		DD5C1851C85141DF833CF18E /* HBOMax.js in Resources */ = {isa = PBXBuildFile; fileRef = 31A5E1A307C5486686FE499F /* HBOMax.js */; };
@@ -112,6 +113,7 @@
 		E2B000013040000000000001 /* AppleContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B000023040000000000002 /* AppleContinueWatchingTests.swift */; };
 		E2B100013040000000000001 /* BundledJavaScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B100023040000000000002 /* BundledJavaScript.swift */; };
 		E2B300013040000000000001 /* PageInteraction.js in Resources */ = {isa = PBXBuildFile; fileRef = E2B300023040000000000002 /* PageInteraction.js */; };
+		F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */ = {isa = PBXBuildFile; fileRef = C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */; };
 		E2B400013040000000000001 /* ContinueWatchingSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */; };
 		E397569E96586D7858595AD4 /* LetterboxdTestSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */; };
 		E3C000013040000000000001 /* SiteStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C000023040000000000002 /* SiteStoreTests.swift */; };
@@ -245,6 +247,7 @@
 		D1F000043040000000000004 /* VideoInformationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoInformationView.swift; sourceTree = "<group>"; };
 		D1F000063040000000000006 /* VideoDiagnosticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDiagnosticsTests.swift; sourceTree = "<group>"; };
 		D1F100033070000000000003 /* BrowserSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserSession.swift; sourceTree = "<group>"; };
+		FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserGeolocation.swift; sourceTree = "<group>"; };
 		D1F100043070000000000004 /* BrowserToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserToolbar.swift; sourceTree = "<group>"; };
 		D1F100063070000000000006 /* BrowserPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPresentationTests.swift; sourceTree = "<group>"; };
 		D1FE0019301638DA00DA12EE /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
@@ -262,6 +265,7 @@
 		E2B000023040000000000002 /* AppleContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleContinueWatchingTests.swift; sourceTree = "<group>"; };
 		E2B100023040000000000002 /* BundledJavaScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledJavaScript.swift; sourceTree = "<group>"; };
 		E2B300023040000000000002 /* PageInteraction.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = PageInteraction.js; sourceTree = "<group>"; };
+		C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = BrowserGeolocation.js; sourceTree = "<group>"; };
 		E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingSnapshotTests.swift; sourceTree = "<group>"; };
 		E3C000023040000000000002 /* SiteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteStoreTests.swift; sourceTree = "<group>"; };
 		F1A000023040000000000002 /* PrimeContinueWatchingDOMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimeContinueWatchingDOMTests.swift; sourceTree = "<group>"; };
@@ -477,6 +481,7 @@
 				D1B972453015341900B64B10 /* BrowserNavigationDecider.swift */,
 				D1B972463015341900B64B10 /* BrowserPaneView.swift */,
 				D1F100033070000000000003 /* BrowserSession.swift */,
+				FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */,
 				F45210023070000000000002 /* BrowserSessions.swift */,
 				D1F100043070000000000004 /* BrowserToolbar.swift */,
 				D1B972473015341900B64B10 /* BrowserView.swift */,
@@ -679,6 +684,7 @@
 			isa = PBXGroup;
 			children = (
 				E2B300023040000000000002 /* PageInteraction.js */,
+				C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */,
 				39C8403A43C84AA3853F6A74 /* VideoObserver.js */,
 			);
 			path = Scripts;
@@ -779,6 +785,7 @@
 				4B5C1BECF6C24792B7B1BF4F /* PrimeVideo.js in Resources */,
 				5DB07386953043D881AA472A /* AppleTV.js in Resources */,
 				E2B300013040000000000001 /* PageInteraction.js in Resources */,
+				F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */,
 				E8246EA4A72F4AED8556DF41 /* VideoObserver.js in Resources */,
 				D1B9726A3015341900B64B10 /* Assets.xcassets in Resources */,
 			);
@@ -866,6 +873,7 @@
 				E2B100013040000000000001 /* BundledJavaScript.swift in Sources */,
 				D1F000023040000000000002 /* VideoInformationView.swift in Sources */,
 				D1F100013070000000000001 /* BrowserSession.swift in Sources */,
+				E3413F35D82046E6A59EE2F2 /* BrowserGeolocation.swift in Sources */,
 				F45210013070000000000001 /* BrowserSessions.swift in Sources */,
 				D1F100023070000000000002 /* BrowserToolbar.swift in Sources */,
 			);

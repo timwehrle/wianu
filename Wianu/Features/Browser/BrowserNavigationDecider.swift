@@ -64,7 +64,7 @@ final class BrowserNavigationRouter {
 
     enum Action {
         case load(URLRequest, establishesHistoryRoot: Bool)
-        case history(WebPage.BackForwardList.Item)
+        case history(WKBackForwardListItem)
         case reload
     }
 
@@ -142,7 +142,7 @@ final class BrowserNavigationRouter {
         return openInCurrentPage(secureRequest)
     }
 
-    func openHistoryItem(_ item: WebPage.BackForwardList.Item) {
+    func openHistoryItem(_ item: WKBackForwardListItem) {
         upgradedNavigationURLs.removeAll()
         request = Request(action: .history(item))
     }
@@ -178,15 +178,24 @@ final class BrowserNavigationRouter {
     }
 }
 
-struct BrowserNavigationDecider: WebPage.NavigationDeciding {
+@MainActor
+final class BrowserNavigationDecider: NSObject, WKNavigationDelegate {
     let router: BrowserNavigationRouter
+    weak var session: BrowserSession?
 
-    // Required to be async by WebPage.NavigationDeciding.
-    // swiftlint:disable:next async_without_await
-    func decidePolicy(
-        for action: WebPage.NavigationAction,
-        preferences: inout WebPage.NavigationPreferences
-    ) async -> WKNavigationActionPolicy {
+    init(router: BrowserNavigationRouter) {
+        self.router = router
+    }
+
+    func webView(
+        _: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
+    ) {
+        decisionHandler(policy(for: action))
+    }
+
+    private func policy(for action: WKNavigationAction) -> WKNavigationActionPolicy {
         guard let url = action.request.url else {
             BrowserNavigationLog.logger.error(
                 "Cancelled navigation without a URL"
@@ -197,7 +206,7 @@ struct BrowserNavigationDecider: WebPage.NavigationDeciding {
         // Streaming providers use non-HTTPS internal URLs in sandboxed
         // subframes for playback and authentication. They do not replace the
         // user-visible origin, so leave their handling to WebKit.
-        if let target = action.target, !target.isMainFrame {
+        if let target = action.targetFrame, !target.isMainFrame {
             return .allow
         }
 
@@ -211,38 +220,32 @@ struct BrowserNavigationDecider: WebPage.NavigationDeciding {
             _ = router.openInCurrentPage(action.request)
             return .cancel
         }
-        guard !router.isPerformingLoad else {
-            BrowserNavigationLog.logger.notice(
-                "Allowed navigation for active programmatic load"
-            )
-            return .allow
-        }
-        guard action.target == nil else {
-            return .allow
-        }
 
-        if router.openInCurrentPage(action.request) {
-            BrowserNavigationLog.logger.notice(
-                "Rerouted targetless navigation into current page"
-            )
+        if action.targetFrame == nil {
+            _ = router.openInCurrentPage(action.request)
             return .cancel
         }
 
-        BrowserNavigationLog.logger.notice(
-            "Allowed targetless navigation because rerouting was unavailable"
-        )
         return .allow
     }
 
-    // Required to be async by WebPage.NavigationDeciding.
-    // swiftlint:disable:next async_without_await
-    func decidePolicy(
-        for response: WebPage.NavigationResponse
-    ) async -> WKNavigationResponsePolicy {
-        BrowserNavigationLog.logger.notice("Received navigation response")
-        // NavigationResponse does not expose its target frame. The action
-        // policy above validates every user-visible navigation, while WebKit
-        // remains responsible for provider subresource responses.
-        return .allow
+    func webView(_: WKWebView, didFinish navigation: WKNavigation!) {
+        session?.navigationDidEnd(navigation)
+    }
+
+    func webView(_: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        session?.navigationDidEnd(navigation, error: error)
+    }
+
+    func webView(_: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        session?.navigationDidEnd(navigation, error: error)
+    }
+
+    func webView(_: WKWebView, didCommit _: WKNavigation!) {
+        session?.geolocation.cancelRequests()
+    }
+
+    func webViewWebContentProcessDidTerminate(_: WKWebView) {
+        session?.geolocation.cancelRequests()
     }
 }

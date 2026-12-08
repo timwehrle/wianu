@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 struct BrowserToolbar: ToolbarContent {
     @Bindable var model: AppModel
@@ -36,7 +35,7 @@ private extension BrowserToolbar {
             }
             .help(reloadLabel)
             .accessibilityLabel(reloadLabel)
-            .disabled(session.page.url == nil && !showsLoadingIndicator)
+            .disabled(session.url == nil && !showsLoadingIndicator)
 
             Button(action: goHome) {
                 Image(systemName: "house")
@@ -51,7 +50,7 @@ private extension BrowserToolbar {
             if model.destinationURL != nil {
                 BrowserTitleView(
                     title: displayedTitle,
-                    url: session.page.url
+                    url: session.url
                 )
             }
         }
@@ -103,15 +102,17 @@ private extension BrowserToolbar {
     }
 
     var canSaveCurrentPage: Bool {
-        session.page.url != nil && pageTitle != nil
+        session.url != nil && pageTitle != nil
     }
 
     var pageTitle: String? {
-        BrowserPageMetadata.normalizedTitle(session.page.title)
+        guard let title = session.title else { return nil }
+
+        return BrowserPageMetadata.normalizedTitle(title)
     }
 
     var currentPageIsOnWatchlist: Bool {
-        guard let url = session.page.url else { return false }
+        guard let url = session.url else { return false }
 
         return model.watchlistStore.contains(url: url)
     }
@@ -121,7 +122,7 @@ private extension BrowserToolbar {
             return siteURL
         }
 
-        return BrowserPageMetadata.homeURL(for: session.page.url)
+        return BrowserPageMetadata.homeURL(for: session.url)
     }
 
     func goHome() {
@@ -131,7 +132,7 @@ private extension BrowserToolbar {
     }
 
     func toggleWatchlist() {
-        guard let url = session.page.url, let pageTitle else { return }
+        guard let url = session.url, let pageTitle else { return }
 
         model.toggleWatchlist(title: pageTitle, url: url)
     }

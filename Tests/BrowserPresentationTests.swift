@@ -1,5 +1,8 @@
+import AppKit
+import CoreLocation
 import Foundation
 import Testing
+import WebKit
 @testable import Wianu
 
 @MainActor
@@ -21,16 +24,267 @@ struct BrowserPresentationTests {
         )
     }
 
+    @Test func `tracks page metadata and updates page interaction`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let url = try #require(URL(string: "https://example.test/"))
+        #expect(!session.hasLoadedPage)
+        session.webView.loadHTMLString("<title>Wianu Browser Test</title><p>Test page</p>", baseURL: url)
+
+        try await waitForTitle("Wianu Browser Test", in: session)
+        #expect(session.url == url)
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !session.hasLoadedPage, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(session.hasLoadedPage)
+
+        _ = try await session.webView.evaluateJavaScript("document.title = 'Updated page title'")
+        try await waitForTitle("Updated page title", in: session)
+
+        await session.setPageInteractionBlocked(true)
+        let isBlocked = try await session.webView.callAsyncJavaScript(
+            "return document.documentElement.hasAttribute('data-wianu-interaction-blocked')",
+            arguments: [:], in: nil, contentWorld: .defaultClient
+        )
+        #expect(isBlocked as? Bool == true)
+    }
+
+    @Test func `geolocation watches can cancel consent and site denial reaches the page`() async throws {
+        let session = BrowserSession(continueWatchingQueues: [])
+        let window = showWebView(session.webView)
+        defer {
+            session.cancelNavigation()
+            window.orderOut(nil)
+        }
+
+        let url = try #require(URL(string: "https://geolocation.example.test/"))
+        session.webView.loadHTMLString("<title>Geolocation Test</title>", baseURL: url)
+        try await waitForTitle("Geolocation Test", in: session)
+
+        _ = try await session.webView.evaluateJavaScript("""
+        window.watchID = navigator.geolocation.watchPosition(() => {}, () => {});
+        """)
+        _ = try await waitForSheet(in: window)
+        _ = try await session.webView.evaluateJavaScript("navigator.geolocation.clearWatch(window.watchID)")
+
+        let deadline = ContinuousClock.now + .seconds(5)
+        while window.attachedSheet != nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(window.attachedSheet == nil)
+
+        _ = try await session.webView.evaluateJavaScript("""
+        window.locationResult = new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(() => resolve(0), (error) => resolve(error.code));
+        });
+        void 0;
+        """)
+        let sheet = try await waitForSheet(in: window)
+        window.endSheet(sheet, returnCode: .alertSecondButtonReturn)
+
+        let code = try await session.webView.callAsyncJavaScript(
+            "return await window.locationResult",
+            arguments: [:], in: nil, contentWorld: .page
+        )
+        #expect(code as? Int == 1)
+    }
+
+    @Test func `geolocation delivers coordinates only after consent for the new page`() async throws {
+        let manager = TestLocationManager()
+        let geolocation = BrowserGeolocation(manager: manager)
+        let configuration = WKWebViewConfiguration()
+        geolocation.install(in: configuration.userContentController)
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let window = showWebView(webView)
+        defer {
+            geolocation.cancelRequests()
+            window.orderOut(nil)
+        }
+
+        let first = try #require(URL(string: "https://first.example.test/"))
+        webView.loadHTMLString("""
+        <script>
+        window.locationResult = new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                () => resolve('shared'), () => resolve('denied'), { maximumAge: 60000 }
+            );
+        });
+        </script>
+        """, baseURL: first)
+        let firstSheet = try await waitForSheet(in: window)
+
+        let second = try #require(URL(string: "https://second.example.test/"))
+        webView.loadHTMLString("""
+        <script>
+        window.locationResult = new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                (position) => resolve(position.coords.latitude),
+                () => resolve(null),
+                { maximumAge: 60000 }
+            );
+        });
+        </script>
+        """, baseURL: second)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while webView.url != second, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(webView.url == second)
+        let sheet = try await waitForSheet(in: window, replacing: firstSheet)
+        #expect(manager.updateCount == 0)
+        window.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+
+        let latitude = try await webView.callAsyncJavaScript(
+            "return await window.locationResult",
+            arguments: [:], in: nil, contentWorld: .page
+        )
+        #expect(latitude as? Double == 12.5)
+        #expect(manager.updateCount == 1)
+    }
+
+    @Test func `returning to a site resumes its watch and interrupted one-shot requests fail`() async throws {
+        let manager = TestLocationManager(automaticallyDelivers: false)
+        let session = BrowserSession(continueWatchingQueues: [], geolocation: BrowserGeolocation(manager: manager))
+        let webView = session.webView
+        let window = showWebView(webView)
+        defer {
+            session.cancelNavigation()
+            window.orderOut(nil)
+        }
+
+        let url = try #require(URL(string: "https://watch.example.test/"))
+        webView.loadHTMLString("<title>Watch Test</title>", baseURL: url)
+        try await waitForTitle("Watch Test", in: session)
+
+        _ = try await webView.evaluateJavaScript("""
+        window.watchResult = new Promise((resolve) => {
+            window.watchID = navigator.geolocation.watchPosition(
+                (position) => resolve(position.coords.latitude),
+                (error) => resolve(-error.code)
+            );
+        });
+        window.oneShot = new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(() => resolve(0), (error) => resolve(error.code));
+        });
+        void 0;
+        """)
+        let sheet = try await waitForSheet(in: window)
+        window.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while manager.updateCount == 0, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(manager.updateCount == 1)
+
+        session.pausePlayback()
+        window.contentView = nil
+        #expect(manager.stopCount == 1)
+        window.contentView = webView
+        #expect(manager.updateCount == 2)
+        #expect(window.attachedSheet == nil)
+
+        let denial = try await webView.callAsyncJavaScript(
+            "return await window.oneShot", arguments: [:], in: nil, contentWorld: .page
+        )
+        #expect(denial as? Int == 2)
+        manager.deliverPosition()
+
+        let latitude = try await webView.callAsyncJavaScript(
+            "return await window.watchResult", arguments: [:], in: nil, contentWorld: .page
+        )
+        #expect(latitude as? Double == 12.5)
+        _ = try await webView.evaluateJavaScript("navigator.geolocation.clearWatch(window.watchID)")
+    }
+
+    private func showWebView(_ webView: WKWebView) -> NSWindow {
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 420, height: 240),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = webView
+        window.orderFront(nil)
+        return window
+    }
+
+    private final class TestLocationManager: CLLocationManager {
+        private let automaticallyDelivers: Bool
+        private(set) var updateCount = 0
+        private(set) var stopCount = 0
+
+        init(automaticallyDelivers: Bool = true) {
+            self.automaticallyDelivers = automaticallyDelivers
+            super.init()
+        }
+
+        override var authorizationStatus: CLAuthorizationStatus {
+            .authorizedAlways
+        }
+
+        override var location: CLLocation? {
+            nil
+        }
+
+        override func startUpdatingLocation() {
+            updateCount += 1
+            if automaticallyDelivers {
+                deliverPosition()
+            }
+        }
+
+        func deliverPosition() {
+            let position = CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: 12.5, longitude: 34.5),
+                altitude: 0,
+                horizontalAccuracy: 10,
+                verticalAccuracy: -1,
+                timestamp: .now
+            )
+            delegate?.locationManager?(self, didUpdateLocations: [position])
+        }
+
+        override func stopUpdatingLocation() {
+            stopCount += 1
+        }
+    }
+
+    private func waitForSheet(in window: NSWindow, replacing previous: NSWindow? = nil) async throws -> NSWindow {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline {
+            if let sheet = window.attachedSheet, sheet !== previous {
+                return sheet
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        throw GeolocationTestError.missingConsentSheet
+    }
+
+    private enum GeolocationTestError: Error {
+        case missingConsentSheet
+    }
+
     @Test func `reloads when the page is idle`() {
         let session = BrowserSession()
 
-        #expect(!session.page.isLoading)
+        #expect(!session.isLoading)
         session.reloadOrStop()
 
         guard case .reload = session.router.request?.action else {
             Issue.record("Expected an idle page to queue a reload")
             return
         }
+    }
+
+    private func waitForTitle(_ title: String, in session: BrowserSession) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while session.title != title, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        try #require(session.title == title)
     }
 }
 
