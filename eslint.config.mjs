@@ -44,9 +44,5 @@ export default [
 				}
 			]
 		}
-	},
-	{
-		files: ['Wianu/Features/Browser/Scripts/PageInteraction.js'],
-		languageOptions: { globals: { blocked: 'readonly' } }
 	}
 ];

@@ -1,11 +1,10 @@
 import SwiftUI
-import WebKit
 
 struct BrowserView: View {
     @Bindable var model: AppModel
     @State private var sessions: BrowserSessions
     @State private var isVideoInformationPresented = false
-    @State private var showsLoadingIndicator = false
+    @State private var displayedLoadingIndicatorID: LoadingIndicatorID?
 
     init(model: AppModel) {
         self.model = model
@@ -18,8 +17,8 @@ struct BrowserView: View {
                 BrowserNavigationActions(
                     back: session.backItem != nil ? session.goBack : nil,
                     forward: session.forwardItem != nil ? session.goForward : nil,
-                    reloadOrStop: session.page.url != nil || showsLoadingIndicator ? session.reloadOrStop : nil,
-                    isLoading: session.page.isLoading
+                    reloadOrStop: session.canReload || session.isLoading ? session.reloadOrStop : nil,
+                    isLoading: session.isLoading
                 )
             })
             .task(id: model.navigationRequest?.id) {
@@ -44,12 +43,7 @@ struct BrowserView: View {
             .onChange(of: model.siteStore.sites) { _, sites in
                 sessions.removeChangedSites(sites)
             }
-            .task(id: pageInteractionID) {
-                await session?.setPageInteractionBlocked(
-                    model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch)
-                )
-            }
-            .onChange(of: session?.page.url) { _, url in
+            .onChange(of: session?.url) { _, url in
                 session?.videoDiagnostics.clear()
                 model.activateSite(matching: url)
             }
@@ -70,8 +64,7 @@ struct BrowserView: View {
                 {
                     BrowserToolbar(
                         model: model,
-                        session: session,
-                        showsLoadingIndicator: showsLoadingIndicator
+                        session: session
                     )
                 }
             }
@@ -105,7 +98,13 @@ private extension BrowserView {
         } else if model.selection == .whatToWatch {
             WhatToWatchView(model: model)
         } else if model.navigationRequest != nil, let session {
-            BrowserPaneView(session: session, navigationShortcutsEnabled: !model.isCommandPalettePresented)
+            BrowserPaneView(
+                session: session,
+                allowsInteraction: !model.isCommandPalettePresented,
+                showsLoadingIndicator: showsLoadingIndicator,
+                siteName: model.navigationRequest?.site?.name ?? model.destinationURL?.host(),
+                siteURL: model.destinationURL
+            )
         } else {
             ContentUnavailableView(
                 "No Site Selected",
@@ -115,16 +114,12 @@ private extension BrowserView {
         }
     }
 
-    var pageInteractionID: PageInteractionID {
-        PageInteractionID(
-            sessionID: session.map(ObjectIdentifier.init),
-            isBlocked: model.isCommandPalettePresented || (model.selection == .home || model.selection == .whatToWatch),
-            url: session?.page.url
-        )
+    var loadingIndicatorID: LoadingIndicatorID {
+        LoadingIndicatorID(sessionID: session.map(ObjectIdentifier.init), isLoading: session?.isLoading)
     }
 
-    var loadingIndicatorID: LoadingIndicatorID {
-        LoadingIndicatorID(sessionID: session.map(ObjectIdentifier.init), isLoading: session?.page.isLoading)
+    var showsLoadingIndicator: Bool {
+        displayedLoadingIndicatorID == loadingIndicatorID && session?.isLoading == true
     }
 
     var blockedNavigationBinding: Binding<Bool> {
@@ -139,22 +134,14 @@ private extension BrowserView {
     }
 
     func updateLoadingIndicator(for session: BrowserSession?) async {
-        guard let session, session.page.isLoading else {
-            showsLoadingIndicator = false
-            return
-        }
+        displayedLoadingIndicatorID = nil
+        guard let session, session.isLoading else { return }
 
         try? await Task.sleep(for: .milliseconds(200))
-        guard !Task.isCancelled, session === sessions.active, session.page.isLoading else { return }
+        guard !Task.isCancelled, session === sessions.active, session.isLoading else { return }
 
-        showsLoadingIndicator = true
+        displayedLoadingIndicatorID = loadingIndicatorID
     }
-}
-
-private struct PageInteractionID: Hashable {
-    let sessionID: ObjectIdentifier?
-    let isBlocked: Bool
-    let url: URL?
 }
 
 private struct LoadingIndicatorID: Hashable {

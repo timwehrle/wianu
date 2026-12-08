@@ -64,21 +64,24 @@ final class BrowserNavigationRouter {
 
     enum Action {
         case load(URLRequest, establishesHistoryRoot: Bool)
-        case history(WebPage.BackForwardList.Item)
+        case history(WKBackForwardListItem)
         case reload
     }
 
-    private var navigationRequestHandler: (() -> Void)?
+    private var navigationRequestHandler: ((Request) -> Void)?
     private(set) var request: Request? {
-        didSet { navigationRequestHandler?() }
+        didSet {
+            if let request {
+                navigationRequestHandler?(request)
+            }
+        }
     }
 
     private(set) var blockedNavigationMessage: String?
     private var protectedDestinationRequestID: Request.ID?
-    private var activeLoadRequestID: Request.ID?
     private var upgradedNavigationURLs: Set<URL> = []
 
-    func setNavigationRequestHandler(_ handler: @escaping () -> Void) {
+    func setNavigationRequestHandler(_ handler: @escaping (Request) -> Void) {
         precondition(navigationRequestHandler == nil)
         navigationRequestHandler = handler
     }
@@ -142,9 +145,28 @@ final class BrowserNavigationRouter {
         return openInCurrentPage(secureRequest)
     }
 
-    func openHistoryItem(_ item: WebPage.BackForwardList.Item) {
+    func openHistoryItem(_ item: WKBackForwardListItem) {
         upgradedNavigationURLs.removeAll()
         request = Request(action: .history(item))
+    }
+
+    var hasRetryableLoad: Bool {
+        if case .load = request?.action {
+            return true
+        }
+
+        return false
+    }
+
+    func retryLastLoad() {
+        guard let request, case let .load(_, establishesHistoryRoot) = request.action else { return }
+
+        upgradedNavigationURLs.removeAll()
+        let retry = Request(action: request.action)
+        if establishesHistoryRoot {
+            protectedDestinationRequestID = retry.id
+        }
+        self.request = retry
     }
 
     func reload() {
@@ -152,41 +174,34 @@ final class BrowserNavigationRouter {
         request = Request(action: .reload)
     }
 
-    func loadDidBegin(_ requestID: Request.ID) {
-        BrowserNavigationLog.logger.notice("Programmatic load started")
-        activeLoadRequestID = requestID
-    }
-
-    func loadDidEnd(_ requestID: Request.ID) {
-        guard activeLoadRequestID == requestID else { return }
-
-        BrowserNavigationLog.logger.notice("Programmatic load ended")
-        activeLoadRequestID = nil
+    func finishLoad(_ requestID: Request.ID) {
         if request?.id == requestID {
             upgradedNavigationURLs.removeAll()
         }
-    }
-
-    var isPerformingLoad: Bool {
-        activeLoadRequestID != nil
-    }
-
-    func destinationDidEnd(_ requestID: Request.ID) {
-        guard protectedDestinationRequestID == requestID else { return }
-
-        protectedDestinationRequestID = nil
+        if protectedDestinationRequestID == requestID {
+            protectedDestinationRequestID = nil
+        }
     }
 }
 
-struct BrowserNavigationDecider: WebPage.NavigationDeciding {
+@MainActor
+final class BrowserNavigationDelegate: NSObject, WKNavigationDelegate {
     let router: BrowserNavigationRouter
+    weak var session: BrowserSession?
 
-    // Required to be async by WebPage.NavigationDeciding.
-    // swiftlint:disable:next async_without_await
-    func decidePolicy(
-        for action: WebPage.NavigationAction,
-        preferences: inout WebPage.NavigationPreferences
-    ) async -> WKNavigationActionPolicy {
+    init(router: BrowserNavigationRouter) {
+        self.router = router
+    }
+
+    func webView(
+        _: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
+    ) {
+        decisionHandler(policy(for: action))
+    }
+
+    private func policy(for action: WKNavigationAction) -> WKNavigationActionPolicy {
         guard let url = action.request.url else {
             BrowserNavigationLog.logger.error(
                 "Cancelled navigation without a URL"
@@ -197,7 +212,7 @@ struct BrowserNavigationDecider: WebPage.NavigationDeciding {
         // Streaming providers use non-HTTPS internal URLs in sandboxed
         // subframes for playback and authentication. They do not replace the
         // user-visible origin, so leave their handling to WebKit.
-        if let target = action.target, !target.isMainFrame {
+        if let target = action.targetFrame, !target.isMainFrame {
             return .allow
         }
 
@@ -211,38 +226,36 @@ struct BrowserNavigationDecider: WebPage.NavigationDeciding {
             _ = router.openInCurrentPage(action.request)
             return .cancel
         }
-        guard !router.isPerformingLoad else {
-            BrowserNavigationLog.logger.notice(
-                "Allowed navigation for active programmatic load"
-            )
-            return .allow
-        }
-        guard action.target == nil else {
-            return .allow
-        }
 
-        if router.openInCurrentPage(action.request) {
-            BrowserNavigationLog.logger.notice(
-                "Rerouted targetless navigation into current page"
-            )
+        if action.targetFrame == nil {
+            _ = router.openInCurrentPage(action.request)
             return .cancel
         }
 
-        BrowserNavigationLog.logger.notice(
-            "Allowed targetless navigation because rerouting was unavailable"
-        )
         return .allow
     }
 
-    // Required to be async by WebPage.NavigationDeciding.
-    // swiftlint:disable:next async_without_await
-    func decidePolicy(
-        for response: WebPage.NavigationResponse
-    ) async -> WKNavigationResponsePolicy {
-        BrowserNavigationLog.logger.notice("Received navigation response")
-        // NavigationResponse does not expose its target frame. The action
-        // policy above validates every user-visible navigation, while WebKit
-        // remains responsible for provider subresource responses.
-        return .allow
+    func webView(_: WKWebView, didFinish navigation: WKNavigation!) {
+        session?.navigationDidEnd(navigation)
+    }
+
+    func webView(_: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        session?.navigationDidEnd(navigation, error: error)
+    }
+
+    func webView(_: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        session?.navigationDidEnd(navigation, error: error)
+    }
+
+    func webView(_: WKWebView, didStartProvisionalNavigation _: WKNavigation!) {
+        session?.navigationDidStart()
+    }
+
+    func webView(_: WKWebView, didCommit navigation: WKNavigation!) {
+        session?.navigationDidCommit(navigation)
+    }
+
+    func webViewWebContentProcessDidTerminate(_: WKWebView) {
+        session?.webContentProcessDidTerminate()
     }
 }
