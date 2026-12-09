@@ -7,10 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AB2000010000000000000006 /* WhatToWatchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000009 /* WhatToWatchResultsView.swift */; };
-		AB2000010000000000000005 /* WhatToWatchFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000008 /* WhatToWatchFiltersView.swift */; };
-		AB2000010000000000000004 /* WatchMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000007 /* WatchMood.swift */; };
-		AB2000010000000000000001 /* WhatToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000002 /* WhatToWatchView.swift */; };
 		21392BB5A368A104286329C5 /* TMDBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4864F4CC291E958A50456E1F /* TMDBClient.swift */; };
 		2A8A8308E06AA024385EF725 /* TMDBResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2779DA82DAB320184F2669D1 /* TMDBResponses.swift */; };
 		3B696CC64A0307E645BFBE56 /* LetterboxdImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AB648782105E118BE086F8 /* LetterboxdImportView.swift */; };
@@ -33,14 +29,18 @@
 		9F7B9262E1006687B0D87591 /* MediaIdentificationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96A377CC9548C46D1AD9057 /* MediaIdentificationCoordinatorTests.swift */; };
 		A6D1B39D20134D9DA7123A50 /* MediaMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22FFC23CF024EE97DC8594E /* MediaMatcher.swift */; };
 		A9C036BB01A04FAE823CE001 /* TMDBSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C036BB01A04FAE823CE002 /* TMDBSearchModel.swift */; };
+		AB0000010000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000010000000000000002 /* HomeView.swift */; };
+		AB0000020000000000000001 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000002 /* WelcomeView.swift */; };
+		AB0000030000000000000001 /* AnalyticsDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */; };
 		AB1000010000000000000001 /* HomeShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000010000000000000002 /* HomeShelf.swift */; };
 		AB1000020000000000000001 /* HomeShelfNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000020000000000000002 /* HomeShelfNumber.swift */; };
 		AB1000030000000000000001 /* HomeFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000030000000000000002 /* HomeFeature.swift */; };
 		AB1000040000000000000001 /* HomePosterCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000040000000000000002 /* HomePosterCard.swift */; };
 		AB1000050000000000000001 /* HomeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000050000000000000002 /* HomeArtwork.swift */; };
-		AB0000010000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000010000000000000002 /* HomeView.swift */; };
-		AB0000020000000000000001 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000020000000000000002 /* WelcomeView.swift */; };
-		AB0000030000000000000001 /* AnalyticsDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */; };
+		AB2000010000000000000001 /* WhatToWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000002 /* WhatToWatchView.swift */; };
+		AB2000010000000000000004 /* WatchMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000007 /* WatchMood.swift */; };
+		AB2000010000000000000005 /* WhatToWatchFiltersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000008 /* WhatToWatchFiltersView.swift */; };
+		AB2000010000000000000006 /* WhatToWatchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000010000000000000009 /* WhatToWatchResultsView.swift */; };
 		AC45CD0901EDDBABED4E43F6 /* CSVParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9535F5F2FB2BD52EF81E8460 /* CSVParser.swift */; };
 		AC7800000000000000000001 /* ReleaseNotesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000001 /* ReleaseNotesModel.swift */; };
 		AC7800000000000000000002 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000002 /* WhatsNewView.swift */; };
@@ -98,7 +98,6 @@
 		D1F000023040000000000002 /* VideoInformationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F000043040000000000004 /* VideoInformationView.swift */; };
 		D1F000053040000000000005 /* VideoDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F000063040000000000006 /* VideoDiagnosticsTests.swift */; };
 		D1F100013070000000000001 /* BrowserSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100033070000000000003 /* BrowserSession.swift */; };
-		E3413F35D82046E6A59EE2F2 /* BrowserGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */; };
 		D1F100023070000000000002 /* BrowserToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100043070000000000004 /* BrowserToolbar.swift */; };
 		D1F100053070000000000005 /* BrowserPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1F100063070000000000006 /* BrowserPresentationTests.swift */; };
 		DD5C1851C85141DF833CF18E /* HBOMax.js in Resources */ = {isa = PBXBuildFile; fileRef = 31A5E1A307C5486686FE499F /* HBOMax.js */; };
@@ -112,8 +111,8 @@
 		E2AE00013040000000000001 /* ContinueWatchingDOMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AE00023040000000000002 /* ContinueWatchingDOMTests.swift */; };
 		E2B000013040000000000001 /* AppleContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B000023040000000000002 /* AppleContinueWatchingTests.swift */; };
 		E2B100013040000000000001 /* BundledJavaScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B100023040000000000002 /* BundledJavaScript.swift */; };
-		F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */ = {isa = PBXBuildFile; fileRef = C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */; };
 		E2B400013040000000000001 /* ContinueWatchingSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */; };
+		E3413F35D82046E6A59EE2F2 /* BrowserGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */; };
 		E397569E96586D7858595AD4 /* LetterboxdTestSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */; };
 		E3C000013040000000000001 /* SiteStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C000023040000000000002 /* SiteStoreTests.swift */; };
 		E6694C6DCC9B478991E6AEF8 /* Netflix.js in Resources */ = {isa = PBXBuildFile; fileRef = 9CEA64E175C84ACDA8BDF5B8 /* Netflix.js */; };
@@ -123,6 +122,7 @@
 		F1A000013040000000000001 /* PrimeContinueWatchingDOMTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A000023040000000000002 /* PrimeContinueWatchingDOMTests.swift */; };
 		F1A000013040000000000003 /* HBOMaxContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A000023040000000000003 /* HBOMaxContinueWatchingTests.swift */; };
 		F45210013070000000000001 /* BrowserSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45210023070000000000002 /* BrowserSessions.swift */; };
+		F45CDD17FB8B47418CF790DA /* BrowserGeolocation.js in Resources */ = {isa = PBXBuildFile; fileRef = C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */; };
 		F5927CBD90A6F2FAC3C7C7DA /* LetterboxdMatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A346E0C79A80327AC8AB99 /* LetterboxdMatcherTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -137,10 +137,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		AB2000010000000000000009 /* WhatToWatchResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchResultsView.swift; sourceTree = "<group>"; };
-		AB2000010000000000000008 /* WhatToWatchFiltersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchFiltersView.swift; sourceTree = "<group>"; };
-		AB2000010000000000000007 /* WatchMood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMood.swift; sourceTree = "<group>"; };
-		AB2000010000000000000002 /* WhatToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchView.swift; sourceTree = "<group>"; };
 		1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdTestSession.swift; sourceTree = "<group>"; };
 		2779DA82DAB320184F2669D1 /* TMDBResponses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TMDBResponses.swift; sourceTree = "<group>"; };
 		297D70DC28BF39EC09DA4C62 /* LetterboxdImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdImportTests.swift; sourceTree = "<group>"; };
@@ -165,14 +161,18 @@
 		A3AB648782105E118BE086F8 /* LetterboxdImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdImportView.swift; sourceTree = "<group>"; };
 		A9C036BB01A04FAE823CE002 /* TMDBSearchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TMDBSearchModel.swift; sourceTree = "<group>"; };
 		AAA1D1A3EE5FB7EC05C5C573 /* MediaIdentificationMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentificationMenu.swift; sourceTree = "<group>"; };
+		AB0000010000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AB0000020000000000000002 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDeliveryTests.swift; sourceTree = "<group>"; };
 		AB1000010000000000000002 /* HomeShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShelf.swift; sourceTree = "<group>"; };
 		AB1000020000000000000002 /* HomeShelfNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShelfNumber.swift; sourceTree = "<group>"; };
 		AB1000030000000000000002 /* HomeFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeFeature.swift; sourceTree = "<group>"; };
 		AB1000040000000000000002 /* HomePosterCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomePosterCard.swift; sourceTree = "<group>"; };
 		AB1000050000000000000002 /* HomeArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeArtwork.swift; sourceTree = "<group>"; };
-		AB0000010000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		AB0000020000000000000002 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
-		AB0000030000000000000002 /* AnalyticsDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDeliveryTests.swift; sourceTree = "<group>"; };
+		AB2000010000000000000002 /* WhatToWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchView.swift; sourceTree = "<group>"; };
+		AB2000010000000000000007 /* WatchMood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMood.swift; sourceTree = "<group>"; };
+		AB2000010000000000000008 /* WhatToWatchFiltersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchFiltersView.swift; sourceTree = "<group>"; };
+		AB2000010000000000000009 /* WhatToWatchResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatToWatchResultsView.swift; sourceTree = "<group>"; };
 		AC6560216855488BDE8FDC70 /* MediaIdentificationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentificationModel.swift; sourceTree = "<group>"; };
 		AC7700000000000000000001 /* ReleaseNotesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesModel.swift; sourceTree = "<group>"; };
 		AC7700000000000000000002 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
@@ -182,6 +182,7 @@
 		ACAA00023040000000000002 /* NetflixContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetflixContinueWatchingTests.swift; sourceTree = "<group>"; };
 		AEBC4A22E3A2D121C56B76B7 /* MediaIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentity.swift; sourceTree = "<group>"; };
 		AF9900000000000000000003 /* SupportPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportPromptTests.swift; sourceTree = "<group>"; };
+		C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = BrowserGeolocation.js; sourceTree = "<group>"; };
 		CB3602DB02F2AD0B93EB0FC1 /* MediaIdentificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentificationService.swift; sourceTree = "<group>"; };
 		CECDB547FD234F6BA927D8AC /* PrimeVideo.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = PrimeVideo.js; sourceTree = "<group>"; };
 		D10EF48D3015F2800070703E /* WianuLogo.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = WianuLogo.icon; sourceTree = "<group>"; };
@@ -246,7 +247,6 @@
 		D1F000043040000000000004 /* VideoInformationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoInformationView.swift; sourceTree = "<group>"; };
 		D1F000063040000000000006 /* VideoDiagnosticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDiagnosticsTests.swift; sourceTree = "<group>"; };
 		D1F100033070000000000003 /* BrowserSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserSession.swift; sourceTree = "<group>"; };
-		FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserGeolocation.swift; sourceTree = "<group>"; };
 		D1F100043070000000000004 /* BrowserToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserToolbar.swift; sourceTree = "<group>"; };
 		D1F100063070000000000006 /* BrowserPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPresentationTests.swift; sourceTree = "<group>"; };
 		D1FE0019301638DA00DA12EE /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
@@ -263,7 +263,6 @@
 		E2AE00023040000000000002 /* ContinueWatchingDOMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingDOMTests.swift; sourceTree = "<group>"; };
 		E2B000023040000000000002 /* AppleContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleContinueWatchingTests.swift; sourceTree = "<group>"; };
 		E2B100023040000000000002 /* BundledJavaScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledJavaScript.swift; sourceTree = "<group>"; };
-		C8FE1E4A4D664F9484730609 /* BrowserGeolocation.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = BrowserGeolocation.js; sourceTree = "<group>"; };
 		E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingSnapshotTests.swift; sourceTree = "<group>"; };
 		E3C000023040000000000002 /* SiteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteStoreTests.swift; sourceTree = "<group>"; };
 		F1A000023040000000000002 /* PrimeContinueWatchingDOMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimeContinueWatchingDOMTests.swift; sourceTree = "<group>"; };
@@ -278,6 +277,7 @@
 		FA6900010000000000000004 /* pnpm-workspace.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = "pnpm-workspace.yaml"; sourceTree = "<group>"; };
 		FA6900010000000000000005 /* pnpm-lock.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = "pnpm-lock.yaml"; sourceTree = "<group>"; };
 		FA6900010000000000000006 /* Makefile */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.make; path = Makefile; sourceTree = "<group>"; };
+		FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserGeolocation.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -319,6 +319,30 @@
 				468858E494334D5289734BA4 /* AppleTV.js */,
 			);
 			path = Scripts;
+			sourceTree = "<group>";
+		};
+		AB1000000000000000000001 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				AB0000010000000000000002 /* HomeView.swift */,
+				AB1000010000000000000002 /* HomeShelf.swift */,
+				AB1000020000000000000002 /* HomeShelfNumber.swift */,
+				AB1000030000000000000002 /* HomeFeature.swift */,
+				AB1000040000000000000002 /* HomePosterCard.swift */,
+				AB1000050000000000000002 /* HomeArtwork.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		AB2000010000000000000003 /* WhatToWatch */ = {
+			isa = PBXGroup;
+			children = (
+				AB2000010000000000000002 /* WhatToWatchView.swift */,
+				AB2000010000000000000009 /* WhatToWatchResultsView.swift */,
+				AB2000010000000000000008 /* WhatToWatchFiltersView.swift */,
+				AB2000010000000000000007 /* WatchMood.swift */,
+			);
+			path = WhatToWatch;
 			sourceTree = "<group>";
 		};
 		AC7900000000000000000001 /* WhatsNew */ = {
@@ -433,30 +457,6 @@
 				D1A100023060000000000002 /* AnalyticsClient.swift */,
 			);
 			path = Analytics;
-			sourceTree = "<group>";
-		};
-		AB2000010000000000000003 /* WhatToWatch */ = {
-			isa = PBXGroup;
-			children = (
-				AB2000010000000000000002 /* WhatToWatchView.swift */,
-				AB2000010000000000000009 /* WhatToWatchResultsView.swift */,
-				AB2000010000000000000008 /* WhatToWatchFiltersView.swift */,
-				AB2000010000000000000007 /* WatchMood.swift */,
-			);
-			path = WhatToWatch;
-			sourceTree = "<group>";
-		};
-		AB1000000000000000000001 /* Home */ = {
-			isa = PBXGroup;
-			children = (
-				AB0000010000000000000002 /* HomeView.swift */,
-				AB1000010000000000000002 /* HomeShelf.swift */,
-				AB1000020000000000000002 /* HomeShelfNumber.swift */,
-				AB1000030000000000000002 /* HomeFeature.swift */,
-				AB1000040000000000000002 /* HomePosterCard.swift */,
-				AB1000050000000000000002 /* HomeArtwork.swift */,
-			);
-			path = Home;
 			sourceTree = "<group>";
 		};
 		D1B972443015341900B64B10 /* App */ = {
@@ -1052,7 +1052,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 9C2C8XK2UW;
 				ENABLE_APP_SANDBOX = YES;
@@ -1078,7 +1078,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.3;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = timwehrle.Wianu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -1103,7 +1103,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = 9C2C8XK2UW;
 				ENABLE_APP_SANDBOX = YES;
@@ -1129,7 +1129,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.9.3;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = timwehrle.Wianu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;

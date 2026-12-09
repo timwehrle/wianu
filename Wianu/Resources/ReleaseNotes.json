@@ -1,5 +1,30 @@
 [
 	{
+		"version": "1.10.0",
+		"changes": [
+			{
+				"title": "Find something to watch",
+				"description": "Pick a mood and choose movies or TV shows to get suggestions from your streaming services. You can also set a time limit for movies.",
+				"symbol": "sparkles"
+			},
+			{
+				"title": "A redesigned Home",
+				"description": "Explore a featured pick, browse Wianu Weekly, and jump back into your Watchlist from Home.",
+				"symbol": "house"
+			},
+			{
+				"title": "Easier navigation and search",
+				"description": "Jump between sections with the Go menu and search with ⌘F.",
+				"symbol": "magnifyingglass"
+			},
+			{
+				"title": "Location for streaming sites",
+				"description": "Streaming sites can ask to use your location for features like local channels. You choose whether to share it.",
+				"symbol": "location"
+			}
+		]
+	},
+	{
 		"version": "1.9.3",
 		"changes": [
 			{
