@@ -68,6 +68,30 @@ struct TMDBClient: Sendable {
         return URL(string: "https://api.wianu.com/v1")!
     }
 
+    func letterboxdMovies(ids: [String]) async throws -> [String: Int] {
+        struct Lookup: Encodable {
+            let provider = "letterboxd"
+            let ids: [String]
+        }
+
+        struct Result: Decodable {
+            struct Match: Decodable {
+                let tmdbId: Int
+                let mediaType: TMDBMediaType
+            }
+
+            let matches: [String: Match]
+        }
+
+        let result: Result = try await request(
+            path: "identifiers/resolve",
+            body: JSONEncoder().encode(Lookup(ids: ids))
+        )
+        return result.matches.compactMapValues { match in
+            match.mediaType == .movie && match.tmdbId > 0 ? match.tmdbId : nil
+        }
+    }
+
     func weeklyMovies() async throws -> [TMDBMediaResult] {
         let archive: WeeklyArchiveResponse = try await request(path: "weekly")
         var movies: [TMDBMediaResult] = []
@@ -275,7 +299,8 @@ struct TMDBClient: Sendable {
 
     private func request<Response: Decodable>(
         path: String,
-        query: [URLQueryItem] = []
+        query: [URLQueryItem] = [],
+        body: Data? = nil
     ) async throws -> Response {
         var components = URLComponents(
             url: baseURL.appending(path: path),
@@ -287,6 +312,12 @@ struct TMDBClient: Sendable {
 
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.timeoutInterval = 10
+        }
         let (data, response) = try await session.data(for: request)
 
         guard let http = response as? HTTPURLResponse else {

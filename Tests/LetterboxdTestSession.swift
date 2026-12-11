@@ -5,10 +5,14 @@ actor LetterboxdTestSession: TMDBSession {
     private let requestEvents = AsyncStream<Int>.makeStream()
     private let pages: [Data]
     private let fallback: [Data]
+    private let lookup: Data?
+    private let movie: Data?
     private let statuses: [Int]
     private(set) var requests: [URLRequest] = []
 
-    init(pages: [Data], fallback: [Data] = [], statuses: [Int] = [200]) {
+    init(pages: [Data], fallback: [Data] = [], statuses: [Int] = [200], lookup: Data? = nil, movie: Data? = nil) {
+        self.lookup = lookup
+        self.movie = movie
         self.pages = pages
         self.fallback = fallback
         self.statuses = statuses
@@ -29,6 +33,13 @@ actor LetterboxdTestSession: TMDBSession {
                   headerFields: ["Retry-After": "1"]
               )
         else { throw URLError(.badURL) }
+
+        if url.path == "/v1/identifiers/resolve", let lookup {
+            return (lookup, response)
+        }
+        if url.path.hasPrefix("/v1/movie/"), let movie {
+            return (movie, response)
+        }
 
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let page = query.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1

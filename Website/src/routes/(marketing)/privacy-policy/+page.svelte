@@ -74,6 +74,13 @@
 			you request, under Article 6(1)(b) GDPR.
 		</p>
 		<p>
+			When you import a Letterboxd watchlist, the app sends batches of short
+			film identifiers to our API to look up TMDB matches. Our API checks these
+			identifiers against a shared mapping table. It does not save your import
+			to that table. The app requests movie details by TMDB ID or searches by
+			title and year when needed. The CSV stays on your Mac.
+		</p>
+		<p>
 			Further information: <a
 				href="https://www.hetzner.com/legal/privacy-policy/"
 				target="_blank"

@@ -99,6 +99,46 @@ struct LetterboxdImportTests {
         #expect(await session.requests.count == 1)
     }
 
+    @Test func `batch lookup preserves case and searches only missing movies`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try """
+        Name,Year,Letterboxd URI
+        Enemy,2013,https://boxd.it/5xtO?ref=private
+        Other,2010,https://boxd.it/5xto
+        """.write(to: url, atomically: true, encoding: .utf8)
+
+        let session = LetterboxdTestSession(
+            pages: [LetterboxdTestFixtures.emptyPage],
+            lookup: Data(#"{"matches":{"5xtO":{"tmdbId":181886,"mediaType":"movie"}},"unresolved":["5xto"]}"#.utf8),
+            movie: Data(#"{"id":181886,"title":"Enemy","overview":"Synopsis"}"#.utf8)
+        )
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        let requests = await session.requests
+        let first = try #require(requests.first)
+        #expect(first.httpMethod == "POST")
+        let body = try #require(first.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? NSDictionary)
+        #expect(json.isEqual(to: ["provider": "letterboxd", "ids": ["5xtO", "5xto"]]))
+        #expect(requests.prefix(2).compactMap { $0.url?.path } == ["/v1/identifiers/resolve", "/v1/movie/181886"])
+        #expect(requests.dropFirst(2).first?.url?.path == "/v1/search/movie")
+        #expect(model.entries.map(\.selectedID) == [181_886, nil])
+        #expect(model.entries.first?.resolvedItem.tmdbMetadata?.overview == "Synopsis")
+    }
+
+    @Test func `lookup outage falls back to movie search`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [503, 200])
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        #expect(model.entries.first?.selectedID == 181_886)
+        #expect(await session.requests.last?.url?.path == "/v1/search/movie")
+    }
+
     private func temporaryCSV() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".csv")
         try "Name,Year,Letterboxd URI\nEnemy,2013,https://boxd.it/5xtO\n".write(
