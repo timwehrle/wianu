@@ -32,6 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Show runner Xcode version
         run: |
@@ -54,10 +55,12 @@ jobs:
           VERSION="${TAG#v}"
           ZIP_NAME="${APP_NAME}-${VERSION}.zip"
 
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
-          echo "dmg_name=${APP_NAME}-${VERSION}.dmg" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "zip_name=$ZIP_NAME"
+            echo "dmg_name=${APP_NAME}-${VERSION}.dmg"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Validate appcast deployment paths
         shell: bash
@@ -98,9 +101,11 @@ jobs:
 
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
-          EXISTING_KEYCHAINS=$(security list-keychains -d user | sed 's/[" ]//g')
-
-          security list-keychains -d user -s "$KEYCHAIN_PATH" $EXISTING_KEYCHAINS
+          keychains=("$KEYCHAIN_PATH")
+          while IFS= read -r keychain; do
+            keychains+=("$keychain")
+          done < <(security list-keychains -d user | sed 's/^[[:space:]]*"//; s/"$//')
+          security list-keychains -d user -s "${keychains[@]}"
 
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 

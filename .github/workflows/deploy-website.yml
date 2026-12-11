@@ -23,67 +23,13 @@ jobs:
       packages: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: Website
-        shell: bash
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: "24"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          cache: true
-
-      - name: Install dependencies
-        run: pnpm --filter website... install --frozen-lockfile
-
-      - name: Check website
-        run: |
-          pnpm check
-          pnpm lint
-
-      - name: Build release images
-        run: |
-          docker build -f Dockerfile --target website -t "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA" ..
-          docker build -f Dockerfile --target migrate -t "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA" ..
-
-      - name: Test release against disposable PostgreSQL
-        env:
-          RELEASE: ${{ github.sha }}
-          COMPOSE_PROJECT_NAME: wianu-ci
-          WEB_USER: "1000:1000"
-          POSTGRES_PASSWORD: admin_test
-          MIGRATION_PASSWORD: migrate_test
-          LOOKUP_PASSWORD: lookup_test
-          TEST_DATABASE_URL: postgres://postgres:admin_test@127.0.0.1:5432/postgres
-        run: |
-          echo 'services: {db: {ports: ["127.0.0.1:5432:5432"]}}' > "$RUNNER_TEMP/ports.yaml"
-          export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/ports.yaml"
-          trap 'docker compose --profile tools down -v' EXIT
-          docker compose up -d --wait db
-          pnpm test
-          docker compose run --rm -T migrate
-          docker compose run --rm -T migrate
-          db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }
-          expected=$(node -p "require('./migrations/meta/_journal.json').entries.length")
-          test "$(db -Atc 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "$expected"
-          test "$(db -Atc "SELECT has_table_privilege('wianu_lookup','media_identifiers','INSERT')")" = f
-          db -c "INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
-          docker compose up -d --wait website
-          curl -fsS http://127.0.0.1:3001/v1/identifiers/resolve -H 'Content-Type: application/json' \
-            -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: api.wianu.com' \
-            -H 'X-Forwarded-For: 192.0.2.1' -d '{"provider":"letterboxd","ids":["Ab","Known"]}' |
-            jq -e '.matches.Known.tmdbId == 550'
-          test "$(db -Atc "SELECT requests FROM unresolved_identifiers WHERE external_id='Ab'")" = 1
+      - uses: ./.github/actions/check-website
 
       - name: Publish images
         env:
@@ -114,7 +60,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.WEBSITE_DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -131,9 +77,12 @@ jobs:
             -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15)
 
           # Pin both images without copying server-side secrets into the release file.
+          # Match the literal Compose placeholder and pass validated local values to SSH.
+          # shellcheck disable=SC2016,SC2029
           sed 's/${RELEASE:?Set RELEASE}/'"$GITHUB_SHA"'/g' compose.yaml |
             ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && cat > compose.next.yaml"
           # Use the read-only job token only for the pull.
+          # shellcheck disable=SC2029
           ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && bash -ec '
             DOCKER_CONFIG=\$(mktemp -d)
             export DOCKER_CONFIG
@@ -141,6 +90,7 @@ jobs:
             docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
             docker compose -f compose.next.yaml --profile tools pull
           '" <<< "$GH_TOKEN"
+          # shellcheck disable=SC2029
           ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && bash -se" <<'DEPLOY'
           test -f .env
           test -d data
