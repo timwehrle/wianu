@@ -1,0 +1,42 @@
+name: Website tests
+
+on:
+  pull_request:
+    paths:
+      - "Website/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/website-tests.yml"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: wianu_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - run: pnpm --filter website... install --frozen-lockfile
+      - run: pnpm --filter website test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:wianu_test@127.0.0.1:5432/postgres

@@ -47,6 +47,9 @@ struct LetterboxdImportReviewView: View {
 
                     Picker("TMDB film", selection: $entry.selectedID) {
                         Text("Keep without TMDB match").tag(Int?.none)
+                        if let movieID = entry.idWithoutMetadata {
+                            Text("TMDB \(String(movieID))").tag(Optional(movieID))
+                        }
                         ForEach(entry.candidates) { candidate in
                             Text("\(candidate.title) (\(candidate.year ?? "unknown year")) · TMDB \(candidate.id)")
                                 .tag(Optional(candidate.id))

@@ -1,5 +1,14 @@
 import Foundation
 
+struct IdentifierLookupResponse: Decodable {
+    struct Match: Decodable {
+        let tmdbId: Int
+        let mediaType: TMDBMediaType
+    }
+
+    let matches: [String: Match]
+}
+
 struct TMDBMovieSearchResponse: Decodable {
     let page: Int
     let totalPages: Int

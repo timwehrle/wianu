@@ -42,8 +42,5 @@ export async function resolveIdentifiers(
 			{ tmdbId: row.tmdb_id, mediaType: row.media_type }
 		])
 	);
-	return {
-		matches,
-		unresolved: ids.filter((id) => !Object.hasOwn(matches, id))
-	};
+	return { matches };
 }

@@ -74,22 +74,17 @@ struct TMDBClient: Sendable {
             let ids: [String]
         }
 
-        struct Result: Decodable {
-            struct Match: Decodable {
-                let tmdbId: Int
-                let mediaType: TMDBMediaType
-            }
-
-            let matches: [String: Match]
-        }
-
-        let result: Result = try await request(
+        let result: IdentifierLookupResponse = try await request(
             path: "identifiers/resolve",
             body: JSONEncoder().encode(Lookup(ids: ids))
         )
         return result.matches.compactMapValues { match in
             match.mediaType == .movie && match.tmdbId > 0 ? match.tmdbId : nil
         }
+    }
+
+    func movieForImport(id: Int) async throws -> TMDBMediaResult {
+        try await pacedRequest { try await media(id: id, type: .movie) }
     }
 
     func weeklyMovies() async throws -> [TMDBMediaResult] {
@@ -108,6 +103,8 @@ struct TMDBClient: Sendable {
         switch type {
         case .movie:
             let movie: WeeklyMovieResponse = try await request(path: "movie/\(id)", query: query)
+            guard movie.id == id else { throw TMDBError.invalidResponse }
+
             return movie.media
         case .tv:
             let show: TMDBTVDetailResponse = try await request(path: "tv/\(id)", query: query)
@@ -123,7 +120,7 @@ struct TMDBClient: Sendable {
             URLQueryItem(name: "language", value: language)
         ]
         let response: TMDBSearchResponse = if paced {
-            try await searchRequest(path: "search/multi", query: parameters)
+            try await pacedRequest { try await request(path: "search/multi", query: parameters) }
         } else {
             try await request(path: "search/multi", query: parameters)
         }
@@ -146,7 +143,9 @@ struct TMDBClient: Sendable {
             parameters.append(URLQueryItem(name: "year", value: String(year)))
         }
 
-        let response: TMDBMovieSearchResponse = try await searchRequest(path: "search/movie", query: parameters)
+        let response: TMDBMovieSearchResponse = try await pacedRequest {
+            try await request(path: "search/movie", query: parameters)
+        }
         return TMDBSearchPage(
             page: response.page,
             totalPages: response.totalPages,
@@ -154,11 +153,11 @@ struct TMDBClient: Sendable {
         )
     }
 
-    private func searchRequest<Response: Decodable>(path: String, query: [URLQueryItem]) async throws -> Response {
+    private func pacedRequest<Response>(_ operation: () async throws -> Response) async throws -> Response {
         for attempt in 0 ... 2 {
             try await Task.sleep(for: .milliseconds(300))
             do {
-                return try await request(path: path, query: query)
+                return try await operation()
             } catch let error as TMDBError {
                 guard attempt < 2 else { throw error }
 

@@ -12,15 +12,20 @@ struct ImportReviewEntry: Identifiable {
     var error: String?
     var reviewReason: String?
 
+    var idWithoutMetadata: Int? {
+        candidates.isEmpty ? classification.matchedID : nil
+    }
+
     var resolvedItem: WatchlistItem {
+        guard let selectedID else { return item }
+
+        let media = candidates.first { $0.id == selectedID }
+        guard media != nil || selectedID == idWithoutMetadata else { return item }
+
         var result = item
-
-        if let media = candidates.first(where: { $0.id == selectedID }) {
-            result.tmdbMediaType = media.mediaType
-            result.tmdbID = media.id
-            result.tmdbMetadata = media
-        }
-
+        result.tmdbID = selectedID
+        result.tmdbMediaType = media?.mediaType ?? .movie
+        result.tmdbMetadata = media
         return result
     }
 }

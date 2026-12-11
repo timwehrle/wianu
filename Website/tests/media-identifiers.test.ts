@@ -54,8 +54,7 @@ test(
 					matches: {
 						Ab: { tmdbId: 1, mediaType: 'movie' },
 						Cd: { tmdbId: 1, mediaType: 'tv' }
-					},
-					unresolved: ['ab', 'constructor']
+					}
 				}
 			);
 		} finally {

@@ -1,6 +1,6 @@
 import { ApiError, apiHandler } from '#lib/server/api.js';
 import { log } from '#lib/server/log.js';
-import { database } from '#lib/server/db.js';
+import { database, databaseErrorFields } from '#lib/server/db.js';
 import {
 	parseLookup,
 	resolveIdentifiers
@@ -42,9 +42,10 @@ export const POST: RequestHandler = ({ request, locals }) =>
 			return Response.json(result, {
 				headers: { 'cache-control': 'no-store' }
 			});
-		} catch {
+		} catch (error) {
 			log('error', 'identifier_lookup_failed', {
-				request_id: locals.requestId
+				request_id: locals.requestId,
+				...databaseErrorFields(error)
 			});
 			throw new ApiError(
 				503,

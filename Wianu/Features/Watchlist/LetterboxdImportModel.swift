@@ -40,8 +40,15 @@ final class LetterboxdImportModel {
             skippedCount = result.skippedRowCount + result.items.count - pending.count
             totalCount = pending.count
 
-            for start in stride(from: 0, to: pending.count, by: 500) {
-                try await matchBatch(pending[start...].prefix(500), client: client)
+            let codes = pending.map(\.letterboxdID)
+            let movieIDs = try await LetterboxdMatcher.lookup(codes.compactMap(\.self), client: client)
+            for (item, code) in zip(pending, codes) {
+                try Task.checkCancellation()
+                currentTitle = item.title
+                let movieID = code.flatMap { movieIDs[$0] }
+                let entry = try await LetterboxdMatcher.match(item, movieID: movieID, client: client)
+                entries.append(entry)
+                completedCount += 1
             }
 
             try Task.checkCancellation()
@@ -53,81 +60,9 @@ final class LetterboxdImportModel {
         } catch {
             entries = []
 
-            if !Task.isCancelled, !isCancellation(error) {
+            if !LetterboxdMatcher.isCancellation(error) {
                 message = error.localizedDescription
             }
         }
-    }
-
-    private func shortID(_ item: WatchlistItem) -> String? {
-        guard let url = item.url, url.host()?.lowercased() == "boxd.it",
-              url.pathComponents.count == 2,
-              let code = url.pathComponents.last,
-              code.wholeMatch(of: /[a-zA-Z0-9]{1,128}/) != nil
-        else { return nil }
-
-        return code
-    }
-
-    private func matchBatch(_ items: ArraySlice<WatchlistItem>, client: TMDBClient) async throws {
-        try Task.checkCancellation()
-        let ids = items.compactMap { shortID($0) }
-        var movies: [String: Int] = [:]
-        if !ids.isEmpty {
-            do {
-                movies = try await client.letterboxdMovies(ids: ids)
-            } catch {
-                if isCancellation(error) { throw CancellationError() }
-                // Older servers and unavailable databases still support title search.
-            }
-        }
-
-        for item in items {
-            try Task.checkCancellation()
-            currentTitle = item.title
-            let movieID = shortID(item).flatMap { movies[$0] }
-            try await entries.append(match(item, movieID: movieID, client: client))
-            completedCount += 1
-        }
-    }
-
-    private func match(_ item: WatchlistItem, movieID: Int?, client: TMDBClient) async throws -> ImportReviewEntry {
-        if let movieID {
-            do {
-                // Pace detail requests like the existing import searches.
-                try await Task.sleep(for: .milliseconds(300))
-                let movie = try await client.media(id: movieID, type: .movie)
-                if movie.id == movieID {
-                    return ImportReviewEntry(
-                        item: item, candidates: [movie], classification: .exact(movieID), selectedID: movieID
-                    )
-                }
-            } catch {
-                if isCancellation(error) { throw CancellationError() }
-                // A stale mapping can still be resolved by title and year.
-            }
-        }
-
-        try Task.checkCancellation()
-        do {
-            return try await LetterboxdMatcher.search(item, client: client)
-        } catch {
-            try Task.checkCancellation()
-
-            if isCancellation(error) {
-                throw CancellationError()
-            }
-
-            return ImportReviewEntry(
-                item: item,
-                candidates: [],
-                classification: .ambiguous,
-                error: error.localizedDescription
-            )
-        }
-    }
-
-    private func isCancellation(_ error: Error) -> Bool {
-        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 }
