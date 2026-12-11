@@ -43,7 +43,8 @@
 		"@fontsource/ibm-plex-mono": "^5.3.0",
 		"@lucide/svelte": "^1.47.0",
 		"embla-carousel": "^8.6.0",
-		"embla-carousel-svelte": "^8.6.0"
+		"embla-carousel-svelte": "^8.6.0",
+		"postgres": "^4.3.0"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
