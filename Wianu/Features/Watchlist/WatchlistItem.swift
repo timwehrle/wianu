@@ -41,6 +41,16 @@ nonisolated struct WatchlistItem: Identifiable, Codable, Hashable, Sendable {
         self.source = source
     }
 
+    var letterboxdID: String? {
+        guard let url, url.host()?.lowercased() == "boxd.it",
+              url.pathComponents.count == 2,
+              let code = url.pathComponents.last,
+              code.wholeMatch(of: /[a-zA-Z0-9]{1,128}/) != nil
+        else { return nil }
+
+        return code
+    }
+
     func updating(title: String, year: Int?, url: URL?) -> Self {
         var item = self
         item.title = title

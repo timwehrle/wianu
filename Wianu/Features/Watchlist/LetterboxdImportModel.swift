@@ -40,11 +40,14 @@ final class LetterboxdImportModel {
             skippedCount = result.skippedRowCount + result.items.count - pending.count
             totalCount = pending.count
 
-            for item in pending {
+            let codes = pending.map(\.letterboxdID)
+            let movieIDs = try await LetterboxdMatcher.lookup(codes.compactMap(\.self), client: client)
+            for (item, code) in zip(pending, codes) {
                 try Task.checkCancellation()
                 currentTitle = item.title
-
-                try await entries.append(match(item, client: client))
+                let movieID = code.flatMap { movieIDs[$0] }
+                let entry = try await LetterboxdMatcher.match(item, movieID: movieID, client: client)
+                entries.append(entry)
                 completedCount += 1
             }
 
@@ -57,32 +60,9 @@ final class LetterboxdImportModel {
         } catch {
             entries = []
 
-            if !Task.isCancelled, !isCancellation(error) {
+            if !LetterboxdMatcher.isCancellation(error) {
                 message = error.localizedDescription
             }
         }
-    }
-
-    private func match(_ item: WatchlistItem, client: TMDBClient) async throws -> ImportReviewEntry {
-        do {
-            return try await LetterboxdMatcher.search(item, client: client)
-        } catch {
-            try Task.checkCancellation()
-
-            if isCancellation(error) {
-                throw CancellationError()
-            }
-
-            return ImportReviewEntry(
-                item: item,
-                candidates: [],
-                classification: .ambiguous,
-                error: error.localizedDescription
-            )
-        }
-    }
-
-    private func isCancellation(_ error: Error) -> Bool {
-        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 }

@@ -1,0 +1,12 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!Website/package.json
+!Website/tsconfig.json
+!Website/vite.config.ts
+!Website/src/**
+!Website/static/**
+!Website/migrations/*.sql
+!Website/migrations/meta/*.json
+!Website/drizzle.config.ts

@@ -99,6 +99,156 @@ struct LetterboxdImportTests {
         #expect(await session.requests.count == 1)
     }
 
+    @Test func `batch lookup preserves case and searches only missing movies`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try """
+        Name,Year,Letterboxd URI
+        Enemy,2013,https://boxd.it/5xtO?ref=private
+        Other,2010,https://boxd.it/5xto
+        """.write(to: url, atomically: true, encoding: .utf8)
+
+        let session = LetterboxdTestSession(
+            pages: [LetterboxdTestFixtures.emptyPage],
+            lookup: Data(#"{"matches":{"5xtO":{"tmdbId":181886,"mediaType":"movie"}}}"#.utf8),
+            movie: Data(#"{"id":181886,"title":"Enemy","overview":"Synopsis"}"#.utf8)
+        )
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        let requests = await session.requests
+        let first = try #require(requests.first)
+        #expect(first.httpMethod == "POST")
+        let body = try #require(first.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? NSDictionary)
+        #expect(json.isEqual(to: ["provider": "letterboxd", "ids": ["5xtO", "5xto"]]))
+        #expect(requests.prefix(2).compactMap { $0.url?.path } == ["/v1/identifiers/resolve", "/v1/movie/181886"])
+        #expect(requests.dropFirst(2).first?.url?.path == "/v1/search/movie")
+        #expect(model.entries.map(\.selectedID) == [181_886, nil])
+        #expect(model.entries.first?.resolvedItem.tmdbMetadata?.overview == "Synopsis")
+    }
+
+    @Test func `lookup outage falls back to movie search`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [503, 200])
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        #expect(model.entries.first?.selectedID == 181_886)
+        #expect(await session.requests.last?.url?.path == "/v1/search/movie")
+    }
+
+    private let lookup = Data(#"{"matches":{"5xtO":{"tmdbId":123,"mediaType":"movie"}}}"#.utf8)
+
+    @Test func `temporary detail failures retry without replacing the mapped movie`() async throws {
+        let session = LetterboxdTestSession(
+            pages: [LetterboxdTestFixtures.enemy], statuses: [429, 503, 200],
+            movie: Data(#"{"id":123,"title":"Enemy","overview":"Synopsis"}"#.utf8)
+        )
+        let entry = try await LetterboxdMatcher.match(
+            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+        )
+
+        #expect(entry.resolvedItem.tmdbMetadata?.id == 123)
+        #expect(await session.requests.compactMap { $0.url?.path } == Array(repeating: "/v1/movie/123", count: 3))
+    }
+
+    @Test(arguments: [429, 503, 200])
+    func `unavailable or malformed details keep a removable ID`(status: Int) async throws {
+        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [status])
+        var entry = try await LetterboxdMatcher.match(
+            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+        )
+
+        #expect(entry.resolvedItem.tmdbID == 123)
+        #expect(entry.resolvedItem.tmdbMediaType == .movie)
+        #expect(entry.resolvedItem.tmdbMetadata == nil)
+        #expect(entry.reviewReason != nil)
+        #expect(await session.requests.allSatisfy { $0.url?.path == "/v1/movie/123" })
+        entry.selectedID = nil
+        #expect(entry.resolvedItem.tmdbID == nil)
+        #expect(entry.idWithoutMetadata == 123)
+    }
+
+    @Test func `deleted movie falls back to title search`() async throws {
+        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [404, 200])
+        let entry = try await LetterboxdMatcher.match(
+            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+        )
+
+        #expect(entry.selectedID == 181_886)
+        #expect(await session.requests.last?.url?.path == "/v1/search/movie")
+    }
+
+    @Test func `lookup batches 501 movie codes`() async throws {
+        let session = LetterboxdTestSession(pages: [], lookup: lookup)
+        let codes = (0 ..< 500).map { "movie\($0)" } + ["5xtO"]
+        let matches = try await LetterboxdMatcher.lookup(codes, client: TMDBClient(session: session))
+        let requests = await session.requests
+        let batches = try requests.map { request in
+            let body = try #require(request.httpBody)
+            let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            return try #require(json["ids"] as? [String])
+        }
+
+        #expect(batches.map(\.count) == [500, 1])
+        #expect(batches.flatMap { $0 } == codes)
+        #expect(matches == ["5xtO": 123])
+    }
+
+    @Test func `full URLs skip lookup and preserve import order alongside short codes`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try """
+        Name,Year,Letterboxd URI
+        Other,2010,https://letterboxd.com/film/other/
+        Enemy,2013,https://boxd.it/5xtO
+        """.write(to: url, atomically: true, encoding: .utf8)
+
+        let session = LetterboxdTestSession(
+            pages: [LetterboxdTestFixtures.emptyPage], lookup: lookup,
+            movie: Data(#"{"id":123,"title":"Enemy","overview":"Synopsis"}"#.utf8)
+        )
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        let requests = await session.requests
+        let body = try #require(requests.first?.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["ids"] as? [String] == ["5xtO"])
+        #expect(model.entries.map(\.selectedID) == [nil, 123])
+    }
+
+    @Test(arguments: ["invalid", #"{"matches":{"5xtO":{"tmdbId":123,"mediaType":"tv"}}}"#])
+    func `invalid or TV lookups fall back to movie search`(response: String) async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], lookup: Data(response.utf8))
+        let model = LetterboxdImportModel()
+        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+
+        #expect(model.entries.first?.selectedID == 181_886)
+        #expect(await session.requests.last?.url?.path == "/v1/search/movie")
+    }
+
+    @Test func `cancelling during detail retries stops the import`() async throws {
+        let url = try temporaryCSV()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let session = LetterboxdTestSession(pages: [], statuses: [200, 503], lookup: lookup, movie: Data())
+        let model = LetterboxdImportModel()
+        let events = await session.requestStream()
+        let task = Task { await model.load(from: url, existingItems: [], client: TMDBClient(session: session)) }
+        defer { task.cancel() }
+        let started = try await waitForTestEvent(in: events, timeout: .seconds(5)) { $0 == 2 }
+        try #require(started)
+        task.cancel()
+        await task.value
+
+        #expect(await session.requests.count == 2)
+        #expect(model.entries.isEmpty && model.message == nil)
+    }
+
     private func temporaryCSV() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".csv")
         try "Name,Year,Letterboxd URI\nEnemy,2013,https://boxd.it/5xtO\n".write(

@@ -13,7 +13,7 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-8 text-sm text-secondary">Last updated: 26 November 2026</p>
+	<p class="mb-8 text-sm text-secondary">Last updated: 11 December 2026</p>
 	<section>
 		<h2>Scope and controller</h2>
 		<p>
@@ -72,6 +72,17 @@
 			to 30 minutes; expired cache entries are no longer served and are removed
 			when accessed or evicted. This processing provides the discovery feature
 			you request, under Article 6(1)(b) GDPR.
+		</p>
+		<p>
+			When you import a Letterboxd watchlist, the app sends batches of short
+			film identifiers to our API to look up TMDB matches. Our API checks these
+			identifiers against a shared mapping table. For film IDs without a match,
+			we store the provider, film ID, request count and last request time to
+			prioritize missing matches. We keep up to 10,000 entries and remove
+			entries inactive for over 90 days when we record new misses. These records
+			contain no user or device identifiers. The app requests movie details by
+			TMDB ID or searches by title and year when needed. The CSV stays on your
+			Mac.
 		</p>
 		<p>
 			Further information: <a

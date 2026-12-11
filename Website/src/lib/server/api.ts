@@ -1,5 +1,3 @@
-import { json } from '@sveltejs/kit';
-
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -26,7 +24,7 @@ export function errorResponse(error: unknown): Response {
 		headers.set('retry-after', String(apiError.retryAfter));
 	}
 
-	return json(
+	return Response.json(
 		{ error: { code: apiError.code, message: apiError.message } },
 		{ status: apiError.status, headers }
 	);

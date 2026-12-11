@@ -1,0 +1,64 @@
+name: Check website
+description: Check the website and test both release images against disposable PostgreSQL
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: "24"
+
+    - name: Set up pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      with:
+        cache: true
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: Website
+      run: pnpm --filter website... install --frozen-lockfile
+
+    - name: Check website
+      shell: bash
+      working-directory: Website
+      run: |
+        pnpm check
+        pnpm lint
+
+    - name: Build release images
+      shell: bash
+      working-directory: Website
+      run: |
+        docker build -f Dockerfile --target website -t "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA" ..
+        docker build -f Dockerfile --target migrate -t "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA" ..
+
+    - name: Test release against disposable PostgreSQL
+      env:
+        RELEASE: ${{ github.sha }}
+        COMPOSE_PROJECT_NAME: wianu-ci
+        WEB_USER: "1000:1000"
+        POSTGRES_PASSWORD: admin_test
+        MIGRATION_PASSWORD: migrate_test
+        LOOKUP_PASSWORD: lookup_test
+        TEST_DATABASE_URL: postgres://postgres:admin_test@127.0.0.1:5432/postgres
+      shell: bash
+      working-directory: Website
+      run: |
+        echo 'services: {db: {ports: ["127.0.0.1:5432:5432"]}}' > "$RUNNER_TEMP/ports.yaml"
+        export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/ports.yaml"
+        trap 'docker compose --profile tools down -v' EXIT
+        docker compose up -d --wait db
+        pnpm test
+        docker compose run --rm -T migrate
+        docker compose run --rm -T migrate
+        db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }
+        expected=$(node -p "require('./migrations/meta/_journal.json').entries.length")
+        test "$(db -Atc 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "$expected"
+        test "$(db -Atc "SELECT has_table_privilege('wianu_lookup','media_identifiers','INSERT')")" = f
+        db -c "INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
+        docker compose up -d --wait website
+        curl -fsS http://127.0.0.1:3001/v1/identifiers/resolve -H 'Content-Type: application/json' \
+          -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: api.wianu.com' \
+          -H 'X-Forwarded-For: 192.0.2.1' -d '{"provider":"letterboxd","ids":["Ab","Known"]}' |
+          jq -e '.matches.Known.tmdbId == 550'
+        test "$(db -Atc "SELECT requests FROM unresolved_identifiers WHERE external_id='Ab'")" = 1
