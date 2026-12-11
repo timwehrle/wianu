@@ -9,7 +9,7 @@ struct IdentifierLookupResponse: Decodable {
     let matches: [String: Match]
 }
 
-struct TMDBMovieSearchResponse: Decodable {
+nonisolated struct TMDBMovieSearchResponse: Decodable {
     let page: Int
     let totalPages: Int
     let results: [TMDBMovieSearchItem]
@@ -20,7 +20,7 @@ struct TMDBMovieSearchResponse: Decodable {
     }
 }
 
-struct TMDBMovieSearchItem: Decodable {
+nonisolated struct TMDBMovieSearchItem: Decodable {
     let media: TMDBMediaResult
 
     init(from decoder: Decoder) throws {
@@ -28,7 +28,7 @@ struct TMDBMovieSearchItem: Decodable {
     }
 }
 
-struct TMDBSearchResponse: Decodable {
+nonisolated struct TMDBSearchResponse: Decodable {
     let page: Int
     let totalPages: Int
     let results: [TMDBSearchItem]
@@ -39,7 +39,7 @@ struct TMDBSearchResponse: Decodable {
     }
 }
 
-struct TMDBSearchItem: Decodable {
+nonisolated struct TMDBSearchItem: Decodable {
     let media: TMDBMediaResult?
 
     init(from decoder: Decoder) throws {
