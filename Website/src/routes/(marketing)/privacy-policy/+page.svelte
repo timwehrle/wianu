@@ -77,10 +77,12 @@
 			When you import a Letterboxd watchlist, the app sends batches of short
 			film identifiers to our API to look up TMDB matches. Our API checks these
 			identifiers against a shared mapping table. For film IDs without a match,
-			we store the provider, film ID and a shared request count to prioritize
-			missing matches. These counts contain no user or device identifiers. The
-			app requests movie details by TMDB ID or searches by title and year when
-			needed. The CSV stays on your Mac.
+			we store the provider, film ID, request count and last request time to
+			prioritize missing matches. We keep up to 10,000 entries and remove
+			entries inactive for over 90 days when we record new misses. These records
+			contain no user or device identifiers. The app requests movie details by
+			TMDB ID or searches by title and year when needed. The CSV stays on your
+			Mac.
 		</p>
 		<p>
 			Further information: <a

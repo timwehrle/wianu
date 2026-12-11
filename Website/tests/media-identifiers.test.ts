@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import postgres from 'postgres';
 import {
@@ -37,12 +38,13 @@ test(
 			return;
 		}
 		const sql = postgres(url, { max: 1 });
+		const schema = sql('identifier_test_' + randomUUID());
 		try {
-			await sql`BEGIN`;
-			await sql`CREATE SCHEMA identifier_test`;
-			await sql`SET LOCAL search_path TO identifier_test`;
+			await sql`CREATE SCHEMA ${schema}`;
+			await sql`SET search_path TO ${schema}`;
 			const db = drizzle(sql);
 			await sql.file('migrations/0000_identifiers.sql');
+			await sql.file('migrations/0001_bound_identifier_misses.sql');
 			await sql`INSERT INTO media_identifiers (provider,external_id,tmdb_id,media_type,source)
 			VALUES ('letterboxd','Ab',1,'movie','test'), ('imdb','Ab',2,'movie','test'),
 			('letterboxd','Cd',1,'tv','test'), ('letterboxd','extra',3,'movie','test')`;
@@ -77,8 +79,25 @@ test(
 				Array.from(await sql`SELECT external_id FROM unresolved_identifiers`),
 				[{ external_id: 'constructor' }]
 			);
+			await sql`UPDATE identifier_misses SET last_seen = now() - interval '91 days'`;
+			await recordMisses(db, 'letterboxd', ['ab']);
+			assert.deepEqual(
+				Array.from(
+					await sql`SELECT external_id, requests::int FROM identifier_misses`
+				),
+				[{ external_id: 'ab', requests: 1 }]
+			);
+
+			await sql`INSERT INTO identifier_misses (provider,external_id,last_seen)
+				SELECT 'letterboxd','film' || n, now() - interval '1 day' FROM generate_series(1,9999) n`;
+			await recordMisses(db, 'letterboxd', ['film1', 'new']);
+			const [counts] = await sql`SELECT count(*)::int AS total,
+				count(*) FILTER (WHERE external_id = 'new')::int AS added,
+				count(*) FILTER (WHERE external_id = 'film1' AND requests = 2)::int AS refreshed
+				FROM identifier_misses`;
+			assert.deepEqual(counts, { total: 10000, added: 1, refreshed: 1 });
 		} finally {
-			await sql`ROLLBACK`;
+			await sql`DROP SCHEMA IF EXISTS ${schema} CASCADE`;
 			await sql.end();
 		}
 	}

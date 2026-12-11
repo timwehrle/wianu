@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { identifierMisses, mediaIdentifiers } from './schema.ts';
 
@@ -56,12 +56,42 @@ export async function recordMisses(
 		return;
 	}
 
-	// Use a consistent lock order when concurrent imports overlap.
-	await db
-		.insert(identifierMisses)
-		.values(ids.toSorted().map((externalId) => ({ provider, externalId })))
-		.onConflictDoUpdate({
-			target: [identifierMisses.provider, identifierMisses.externalId],
-			set: { requests: sql`${identifierMisses.requests} + 1` }
-		});
+	await db.transaction(async (tx) => {
+		// Serialize miss batches so concurrent imports cannot exceed the shared cap.
+		await tx.execute(
+			sql`LOCK TABLE ${identifierMisses} IN SHARE ROW EXCLUSIVE MODE`
+		);
+		await tx
+			.delete(identifierMisses)
+			.where(lt(identifierMisses.lastSeen, sql`now() - interval '90 days'`));
+
+		await tx
+			.insert(identifierMisses)
+			.values(ids.map((externalId) => ({ provider, externalId })))
+			.onConflictDoUpdate({
+				target: [identifierMisses.provider, identifierMisses.externalId],
+				set: {
+					requests: sql`${identifierMisses.requests} + 1`,
+					lastSeen: sql`now()`
+				}
+			});
+
+		const overflow = tx
+			.select({ externalId: identifierMisses.externalId })
+			.from(identifierMisses)
+			.where(eq(identifierMisses.provider, provider))
+			.orderBy(
+				sql`${desc(identifierMisses.lastSeen)} nulls last`,
+				identifierMisses.externalId
+			)
+			.offset(10_000);
+		await tx
+			.delete(identifierMisses)
+			.where(
+				and(
+					eq(identifierMisses.provider, provider),
+					inArray(identifierMisses.externalId, overflow)
+				)
+			);
+	});
 }

@@ -60,10 +60,17 @@ export const identifierMisses = pgTable(
 	{
 		provider: text('provider').notNull(),
 		externalId: externalId('external_id').notNull(),
+		lastSeen: timestamp('last_seen', { withTimezone: true })
+			.defaultNow()
+			.notNull(),
 		requests: bigint('requests', { mode: 'number' }).default(1).notNull()
 	},
 	(table) => [
 		primaryKey({ columns: [table.provider, table.externalId] }),
+		index('identifier_misses_recent_idx').on(
+			table.lastSeen.desc(),
+			table.externalId
+		),
 		check(
 			'identifier_misses_provider_check',
 			sql`${table.provider} = 'letterboxd'`
@@ -77,7 +84,13 @@ export const identifierMisses = pgTable(
 );
 
 export const unresolvedIdentifiers = pgView('unresolved_identifiers').as((qb) =>
-	qb.select().from(identifierMisses).where(sql`NOT EXISTS (
+	qb
+		.select({
+			provider: identifierMisses.provider,
+			externalId: identifierMisses.externalId,
+			requests: identifierMisses.requests
+		})
+		.from(identifierMisses).where(sql`NOT EXISTS (
 		SELECT FROM ${mediaIdentifiers}
 		WHERE ${mediaIdentifiers.provider} = ${identifierMisses.provider}
 		  AND ${mediaIdentifiers.externalId} = ${identifierMisses.externalId}
