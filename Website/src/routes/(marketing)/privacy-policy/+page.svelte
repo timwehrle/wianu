@@ -13,7 +13,7 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-8 text-sm text-secondary">Last updated: 26 November 2026</p>
+	<p class="mb-8 text-sm text-secondary">Last updated: 11 December 2026</p>
 	<section>
 		<h2>Scope and controller</h2>
 		<p>
@@ -76,9 +76,11 @@
 		<p>
 			When you import a Letterboxd watchlist, the app sends batches of short
 			film identifiers to our API to look up TMDB matches. Our API checks these
-			identifiers against a shared mapping table. It does not save your import
-			to that table. The app requests movie details by TMDB ID or searches by
-			title and year when needed. The CSV stays on your Mac.
+			identifiers against a shared mapping table. For film IDs without a match,
+			we store the provider, film ID and a shared request count to prioritize
+			missing matches. These counts contain no user or device identifiers. The
+			app requests movie details by TMDB ID or searches by title and year when
+			needed. The CSV stays on your Mac.
 		</p>
 		<p>
 			Further information: <a

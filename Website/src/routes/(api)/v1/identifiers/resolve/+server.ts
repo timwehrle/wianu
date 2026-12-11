@@ -3,6 +3,7 @@ import { log } from '#lib/server/log.js';
 import { database, databaseErrorFields } from '#lib/server/db.js';
 import {
 	parseLookup,
+	recordMisses,
 	resolveIdentifiers
 } from '#lib/server/media-identifiers.js';
 import type { RequestHandler } from './$types';
@@ -38,6 +39,18 @@ export const POST: RequestHandler = ({ request, locals }) =>
 				lookup.provider,
 				lookup.ids
 			);
+
+			const missing = lookup.ids.filter(
+				(id) => !Object.hasOwn(result.matches, id)
+			);
+			try {
+				await recordMisses(database(), lookup.provider, missing);
+			} catch (error) {
+				log('error', 'identifier_misses_failed', {
+					request_id: locals.requestId,
+					...databaseErrorFields(error)
+				});
+			}
 
 			return Response.json(result, {
 				headers: { 'cache-control': 'no-store' }

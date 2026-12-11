@@ -1,10 +1,6 @@
-import type { Sql } from 'postgres';
-
-interface Mapping {
-	external_id: string;
-	tmdb_id: number;
-	media_type: 'movie' | 'tv';
-}
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { identifierMisses, mediaIdentifiers } from './schema.ts';
 
 export function parseLookup(input: unknown) {
 	if (!input || typeof input !== 'object') {
@@ -27,20 +23,45 @@ export function parseLookup(input: unknown) {
 }
 
 export async function resolveIdentifiers(
-	sql: Sql,
+	db: PostgresJsDatabase,
 	provider: string,
 	ids: string[]
 ) {
-	const rows = await sql<Mapping[]>`
-		SELECT external_id, tmdb_id, media_type
-		FROM media_identifiers
-		WHERE provider = ${provider} AND external_id IN ${sql(ids)}
-	`;
-	const matches = Object.fromEntries(
-		rows.map((row) => [
-			row.external_id,
-			{ tmdbId: row.tmdb_id, mediaType: row.media_type }
-		])
-	);
-	return { matches };
+	const rows = await db
+		.select({
+			externalId: mediaIdentifiers.externalId,
+			tmdbId: mediaIdentifiers.tmdbId,
+			mediaType: mediaIdentifiers.mediaType
+		})
+		.from(mediaIdentifiers)
+		.where(
+			and(
+				eq(mediaIdentifiers.provider, provider),
+				inArray(mediaIdentifiers.externalId, ids)
+			)
+		);
+	return {
+		matches: Object.fromEntries(
+			rows.map(({ externalId, ...match }) => [externalId, match])
+		)
+	};
+}
+
+export async function recordMisses(
+	db: PostgresJsDatabase,
+	provider: string,
+	ids: string[]
+) {
+	if (!ids.length) {
+		return;
+	}
+
+	// Use a consistent lock order when concurrent imports overlap.
+	await db
+		.insert(identifierMisses)
+		.values(ids.toSorted().map((externalId) => ({ provider, externalId })))
+		.onConflictDoUpdate({
+			target: [identifierMisses.provider, identifierMisses.externalId],
+			set: { requests: sql`${identifierMisses.requests} + 1` }
+		});
 }

@@ -1,0 +1,93 @@
+name: wianu
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wianu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?Set MIGRATION_PASSWORD}
+      LOOKUP_PASSWORD: ${LOOKUP_PASSWORD:?Set LOOKUP_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    configs:
+      - source: roles
+        target: /docker-entrypoint-initdb.d/roles.sql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          'postgres',
+          '-d',
+          'wianu'
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  website:
+    image: ghcr.io/timwehrle/wianu-website:${RELEASE:?Set RELEASE}
+    user: '${WEB_USER:?Set WEB_USER}'
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3001:3001'
+    environment:
+      HOST: 0.0.0.0
+      PORT: '3001'
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      ADDRESS_HEADER: x-forwarded-for
+      XFF_DEPTH: '1'
+      DATABASE_URL: postgres://wianu_lookup:${LOOKUP_PASSWORD}@db:5432/wianu
+      TMDB_TOKEN: ${TMDB_TOKEN:-}
+      WEEKLY_ADMIN_PASSWORD_HASH: ${WEEKLY_ADMIN_PASSWORD_HASH:-}
+      WEEKLY_SESSION_SECRET: ${WEEKLY_SESSION_SECRET:-}
+      WEEKLY_DATA_FILE: /data/weekly.json
+    volumes:
+      - ./data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1))"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
+  migrate:
+    profiles: [tools]
+    image: ghcr.io/timwehrle/wianu-migrate:${RELEASE:?Set RELEASE}
+    user: node
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MIGRATION_DATABASE_URL: postgres://wianu_migrate:${MIGRATION_PASSWORD}@db:5432/wianu
+
+volumes:
+  postgres:
+
+configs:
+  roles:
+    content: |
+      \getenv migrate_password MIGRATION_PASSWORD
+      \getenv lookup_password LOOKUP_PASSWORD
+      CREATE ROLE wianu_migrate LOGIN PASSWORD :'migrate_password';
+      CREATE ROLE wianu_lookup LOGIN PASSWORD :'lookup_password';
+      GRANT CREATE ON DATABASE wianu TO wianu_migrate;
+      GRANT USAGE, CREATE ON SCHEMA public TO wianu_migrate;

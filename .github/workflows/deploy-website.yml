@@ -2,6 +2,11 @@ name: Deploy Website
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Activate on production after publishing images
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,10 +16,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production
     defaults:
       run:
         working-directory: Website
@@ -22,14 +30,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           cache: true
 
@@ -41,51 +51,121 @@ jobs:
           pnpm check
           pnpm lint
 
-      - name: Build production website
-        run: pnpm build
-
-      - name: Package release
+      - name: Build release images
         run: |
-          pnpm --filter website --prod --ignore-scripts deploy "$RUNNER_TEMP/website-release"
-          tar -czf "$RUNNER_TEMP/website.tar.gz" -C "$RUNNER_TEMP/website-release" build package.json pnpm-lock.yaml pnpm-workspace.yaml
+          docker build -f Dockerfile --target website -t "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA" ..
+          docker build -f Dockerfile --target migrate -t "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA" ..
 
-      - name: Deploy and restart production
+      - name: Test release against disposable PostgreSQL
         env:
+          RELEASE: ${{ github.sha }}
+          COMPOSE_PROJECT_NAME: wianu-ci
+          WEB_USER: "1000:1000"
+          POSTGRES_PASSWORD: admin_test
+          MIGRATION_PASSWORD: migrate_test
+          LOOKUP_PASSWORD: lookup_test
+          TEST_DATABASE_URL: postgres://postgres:admin_test@127.0.0.1:5432/postgres
+        run: |
+          echo 'services: {db: {ports: ["127.0.0.1:5432:5432"]}}' > "$RUNNER_TEMP/ports.yaml"
+          export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/ports.yaml"
+          trap 'docker compose --profile tools down -v' EXIT
+          docker compose up -d --wait db
+          pnpm test
+          docker compose run --rm -T migrate
+          docker compose run --rm -T migrate
+          db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }
+          expected=$(node -p "require('./migrations/meta/_journal.json').entries.length")
+          test "$(db -Atc 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "$expected"
+          test "$(db -Atc "SELECT has_table_privilege('wianu_lookup','media_identifiers','INSERT')")" = f
+          db -c "INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
+          docker compose up -d --wait website
+          curl -fsS http://127.0.0.1:3001/v1/identifiers/resolve -H 'Content-Type: application/json' \
+            -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: api.wianu.com' \
+            -H 'X-Forwarded-For: 192.0.2.1' -d '{"provider":"letterboxd","ids":["Ab","Known"]}' |
+            jq -e '.matches.Known.tmdbId == 550'
+          test "$(db -Atc "SELECT requests FROM unresolved_identifiers WHERE external_id='Ab'")" = 1
+
+      - name: Publish images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA"
+          docker push "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA"
+
+  deploy:
+    needs: publish
+    if: inputs.deploy && github.ref == 'refs/heads/main'
+    environment: website-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: Website/compose.yaml
+          sparse-checkout-cone-mode: false
+
+      - name: Activate production release
+        working-directory: Website
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
           SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           WEBSITE_DEPLOY_PATH: ${{ secrets.WEBSITE_DEPLOY_PATH }}
-          WEBSITE_SERVICE: ${{ secrets.WEBSITE_SERVICE }}
-          WEBSITE_HEALTH_URL: ${{ secrets.WEBSITE_HEALTH_URL }}
         run: |
-          set +x
-          set -Eeuo pipefail
-          trap 'printf "::error::Deployment failed (code %s).\n" "$?"' ERR
-          for name in DEPLOY_HOST DEPLOY_USER SSH_PRIVATE_KEY DEPLOY_HOST_KEY WEBSITE_DEPLOY_PATH WEBSITE_SERVICE WEBSITE_HEALTH_URL; do
-            if [[ -z "${!name}" ]]; then
-              echo '::error::Deployment configuration is incomplete.'
-              exit 1
-            fi
-          done
-          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
-          [[ "$DEPLOY_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
-          [[ "$WEBSITE_DEPLOY_PATH" =~ ^/[a-zA-Z0-9_/-]+$ && "$WEBSITE_DEPLOY_PATH" != / ]]
-          [[ "$WEBSITE_SERVICE" =~ ^[a-zA-Z0-9_-]+\.service$ ]]
-          [[ "$WEBSITE_HEALTH_URL" =~ ^http://127\.0\.0\.1:[0-9]+/[a-zA-Z0-9/_-]+$ ]]
-          test -f "$GITHUB_WORKSPACE/Website/deploy/activate-release.sh"
+          umask 077
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/website-key"
           printf '%s\n' "$DEPLOY_HOST_KEY" > "$RUNNER_TEMP/website-known-hosts"
-          chmod 600 "$RUNNER_TEMP/website-key" "$RUNNER_TEMP/website-known-hosts"
-          ssh_options=(-i "$RUNNER_TEMP/website-key" -o "UserKnownHostsFile=$RUNNER_TEMP/website-known-hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 -o LogLevel=ERROR)
-          release_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$WEBSITE_DEPLOY_PATH" =~ ^/([a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-zA-Z0-9_-]+$ && "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          [[ "$GITHUB_ACTOR" =~ ^[a-zA-Z0-9_-]+$ ]]
           target="$DEPLOY_USER@$DEPLOY_HOST"
-          printf -v prepare_command 'mkdir -p %q' "$WEBSITE_DEPLOY_PATH/incoming"
-          ssh "${ssh_options[@]}" "$target" "$prepare_command" > /dev/null 2>&1
-          scp "${ssh_options[@]}" "$RUNNER_TEMP/website.tar.gz" "$target:$WEBSITE_DEPLOY_PATH/incoming/$release_id.tar.gz" > /dev/null 2>&1
-          printf -v activate_command 'bash -s -- %q %q %q %q' "$release_id" "$WEBSITE_DEPLOY_PATH" "$WEBSITE_SERVICE" "$WEBSITE_HEALTH_URL"
-          ssh "${ssh_options[@]}" "$target" "$activate_command" < "$GITHUB_WORKSPACE/Website/deploy/activate-release.sh" > /dev/null 2>&1
-          echo 'Deployment completed.'
+          options=(-i "$RUNNER_TEMP/website-key" -o UserKnownHostsFile="$RUNNER_TEMP/website-known-hosts"
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15)
+
+          # Pin both images without copying server-side secrets into the release file.
+          sed 's/${RELEASE:?Set RELEASE}/'"$GITHUB_SHA"'/g' compose.yaml |
+            ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && cat > compose.next.yaml"
+          # Use the read-only job token only for the pull.
+          ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && bash -ec '
+            DOCKER_CONFIG=\$(mktemp -d)
+            export DOCKER_CONFIG
+            trap \"rm -rf -- \$DOCKER_CONFIG\" EXIT
+            docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
+            docker compose -f compose.next.yaml --profile tools pull
+          '" <<< "$GH_TOKEN"
+          ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && bash -se" <<'DEPLOY'
+          test -f .env
+          test -d data
+          docker compose -f compose.next.yaml up -d --wait db
+          docker compose -f compose.next.yaml run --rm -T migrate </dev/null
+          docker compose -f compose.next.yaml run --rm --no-deps -T website node --input-type=module -e '
+            import { access, constants } from "node:fs/promises";
+            import postgres from "postgres";
+            await access("/data", constants.W_OK);
+            await access("/data/weekly.json", constants.R_OK);
+            const sql = postgres(process.env.DATABASE_URL, { connect_timeout: 5 });
+            await sql`SELECT 1 FROM media_identifiers, identifier_misses LIMIT 0`;
+            await sql.end();
+          ' </dev/null
+          if docker compose -f compose.next.yaml up -d --wait --wait-timeout 45 website; then
+            mv compose.next.yaml compose.yaml
+          else
+            if test -f compose.yaml; then
+              docker compose up -d --wait --wait-timeout 45 website
+            else
+              docker compose -f compose.next.yaml rm -sf website
+            fi
+            exit 1
+          fi
+          DEPLOY
 
       - name: Clean SSH credentials
         if: always()

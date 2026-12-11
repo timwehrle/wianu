@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { drizzle } from 'drizzle-orm/postgres-js';
 import { test } from 'node:test';
 import postgres from 'postgres';
 import {
+	recordMisses,
 	parseLookup,
 	resolveIdentifiers
 } from '../src/lib/server/media-identifiers.ts';
@@ -39,12 +41,13 @@ test(
 			await sql`BEGIN`;
 			await sql`CREATE SCHEMA identifier_test`;
 			await sql`SET LOCAL search_path TO identifier_test`;
-			await sql.file('migrations/001_media_identifiers.sql');
+			const db = drizzle(sql);
+			await sql.file('migrations/0000_identifiers.sql');
 			await sql`INSERT INTO media_identifiers (provider,external_id,tmdb_id,media_type,source)
 			VALUES ('letterboxd','Ab',1,'movie','test'), ('imdb','Ab',2,'movie','test'),
 			('letterboxd','Cd',1,'tv','test'), ('letterboxd','extra',3,'movie','test')`;
 			assert.deepEqual(
-				await resolveIdentifiers(sql, 'letterboxd', [
+				await resolveIdentifiers(db, 'letterboxd', [
 					'ab',
 					'Ab',
 					'Cd',
@@ -56,6 +59,23 @@ test(
 						Cd: { tmdbId: 1, mediaType: 'tv' }
 					}
 				}
+			);
+			await recordMisses(db, 'letterboxd', ['ab', 'constructor']);
+			await recordMisses(db, 'letterboxd', ['ab']);
+			assert.deepEqual(
+				Array.from(
+					await sql`SELECT external_id, requests::int FROM unresolved_identifiers ORDER BY external_id`
+				),
+				[
+					{ external_id: 'ab', requests: 2 },
+					{ external_id: 'constructor', requests: 1 }
+				]
+			);
+			await sql`INSERT INTO media_identifiers (provider,external_id,tmdb_id,media_type,source)
+				VALUES ('letterboxd','ab',4,'movie','test')`;
+			assert.deepEqual(
+				Array.from(await sql`SELECT external_id FROM unresolved_identifiers`),
+				[{ external_id: 'constructor' }]
 			);
 		} finally {
 			await sql`ROLLBACK`;
