@@ -6,7 +6,7 @@ import WebKit
 @testable import Wianu
 
 @MainActor
-@Suite("Browser presentation")
+@Suite("Browser presentation", .serialized)
 struct BrowserPresentationTests {
     @Test func `normalizes page titles`() {
         #expect(BrowserPageMetadata.normalizedTitle("  Movie  ") == "Movie")
@@ -119,7 +119,7 @@ struct BrowserPresentationTests {
 }
 
 @MainActor
-@Suite("Browser geolocation")
+@Suite("Browser geolocation", .serialized)
 struct BrowserGeolocationTests {
     @Test func `geolocation watches can cancel consent and site denial reaches the page`() async throws {
         let consent = TestConsent()

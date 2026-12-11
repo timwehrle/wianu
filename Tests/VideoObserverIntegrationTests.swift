@@ -3,7 +3,8 @@ import Testing
 import WebKit
 @testable import Wianu
 
-/// Groups WebKit tests, with each nested suite limiting its own concurrency.
+/// Keep simultaneous WebKit process launches from starving main-actor tests on CI.
+@Suite(.serialized)
 struct WebKitIntegrationTests {}
 
 extension WebKitIntegrationTests {
