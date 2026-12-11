@@ -1,0 +1,55 @@
+import { ApiError, apiHandler } from '#lib/server/api.js';
+import { log } from '#lib/server/log.js';
+import { database } from '#lib/server/db.js';
+import {
+	parseLookup,
+	resolveIdentifiers
+} from '#lib/server/media-identifiers.js';
+import type { RequestHandler } from './$types';
+
+export const POST: RequestHandler = ({ request, locals }) =>
+	apiHandler(async () => {
+		if (
+			request.headers
+				.get('content-type')
+				?.split(';')[0]
+				.trim()
+				.toLowerCase() !== 'application/json'
+		) {
+			throw new ApiError(
+				415,
+				'invalid_content_type',
+				'Expected application/json.'
+			);
+		}
+
+		const lookup = parseLookup(await request.json().catch(() => null));
+		if (!lookup) {
+			throw new ApiError(
+				400,
+				'invalid_request',
+				'Provide provider "letterboxd" and 1 to 500 alphanumeric short IDs.'
+			);
+		}
+
+		try {
+			const result = await resolveIdentifiers(
+				database(),
+				lookup.provider,
+				lookup.ids
+			);
+
+			return Response.json(result, {
+				headers: { 'cache-control': 'no-store' }
+			});
+		} catch {
+			log('error', 'identifier_lookup_failed', {
+				request_id: locals.requestId
+			});
+			throw new ApiError(
+				503,
+				'database_unavailable',
+				'Identifier lookup is unavailable.'
+			);
+		}
+	});
