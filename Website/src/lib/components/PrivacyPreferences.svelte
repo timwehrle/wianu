@@ -39,6 +39,7 @@
 
 	function revealFocusedElement(target: HTMLElement) {
 		if (
+			!noticeVisible ||
 			!preferences ||
 			document.activeElement !== target ||
 			target === document.body ||
@@ -175,15 +176,15 @@
 	}
 
 	async function closeSettings() {
-		const restoreFocus = preferences?.contains(document.activeElement);
-		const returnTarget = settingsTrigger?.isConnected
+		// The first-visit notice opens automatically and has no focus target to restore.
+		const returnTarget = preferences?.contains(document.activeElement)
 			? settingsTrigger
-			: document.getElementById('privacy-settings-trigger');
+			: null;
 		settingsOpen = false;
 		settingsTrigger = null;
 		await tick();
-		if (restoreFocus) {
-			returnTarget?.focus();
+		if (returnTarget?.isConnected) {
+			returnTarget.focus();
 		}
 	}
 
