@@ -189,7 +189,7 @@ jobs:
       - name: Build for testing
         id: build
         run: |
-          xcodebuild \
+          bash .github/scripts/xcode-log.sh Build xcodebuild \
             build-for-testing \
             -project "$PROJECT_PATH" \
             -scheme "$SCHEME" \
@@ -210,13 +210,13 @@ jobs:
 
       - name: Run unit tests
         run: |
-          make unit \
+          bash .github/scripts/xcode-log.sh Unit make unit \
             TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/Unit.xcresult"
 
       - name: Run WebKit integration tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          make webkit \
+          bash .github/scripts/xcode-log.sh WebKit make webkit \
             TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/WebKit.xcresult"
 
       - name: Summarize test results
@@ -241,5 +241,8 @@ jobs:
           path: |
             ${{ runner.temp }}/Unit.xcresult
             ${{ runner.temp }}/WebKit.xcresult
+            ${{ runner.temp }}/Build.log
+            ${{ runner.temp }}/Unit.log
+            ${{ runner.temp }}/WebKit.log
           if-no-files-found: ignore
           retention-days: 7
