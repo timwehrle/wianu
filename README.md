@@ -60,7 +60,7 @@ make build
 Install the development tools:
 
 ```bash
-brew install swiftformat swiftlint
+brew install swiftlint
 pnpm install --frozen-lockfile
 ```
 
