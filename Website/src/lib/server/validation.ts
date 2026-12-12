@@ -39,14 +39,16 @@ export function language(value: string | null): string | undefined {
 	if (value === null || value === '') {
 		return undefined;
 	}
-	if (value.length > 35 || !/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(value)) {
+	// Older macOS clients include the ICU region override in the language tag.
+	const tag = value.replace(/@rg=[a-z]{2}zzzz$/i, '');
+	if (tag.length > 35 || !/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(tag)) {
 		throw new ApiError(
 			400,
 			'invalid_language',
 			'Language must be a valid language tag.'
 		);
 	}
-	return value;
+	return tag;
 }
 
 export function region(value: string | null): string | undefined {
