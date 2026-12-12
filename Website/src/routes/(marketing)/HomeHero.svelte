@@ -78,7 +78,7 @@
 	class="page-container scroll-mt-8 py-24 sm:py-36"
 	aria-labelledby="features-title"
 >
-	<div class="grid gap-8 border-t border-ink pt-5 lg:grid-cols-12 lg:gap-6">
+	<div class="grid border-t border-ink py-8 lg:grid-cols-12 lg:gap-6 lg:py-10">
 		<h2
 			id="features-title"
 			class="max-w-4xl text-[clamp(2.8rem,6vw,6rem)] leading-[1.02] lg:col-span-9 lg:col-start-4"
@@ -86,7 +86,7 @@
 			Everything you want to watch, in its place.
 		</h2>
 	</div>
-	<div class="mt-12 grid gap-16 md:grid-cols-2 md:gap-8 lg:mt-16">
+	<div class="grid gap-16 md:grid-cols-2 md:gap-8">
 		<FeatureCard
 			label="Your services and continue watching"
 			title="Pick up where you left off."
