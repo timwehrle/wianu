@@ -28,7 +28,7 @@ struct MediaIdentificationTests {
             IdentificationFixtures.media(type: .movie), show
         ])])
         let query = MediaIdentificationQuery(title: "Severance", year: 2022, mediaType: .tv)
-        let result = try await MediaIdentificationService(client: TMDBClient(session: session)).search(query)
+        let result = try await MediaIdentificationService(client: session.client).search(query)
         #expect(result.match?.identity == show.identity)
         #expect(result.candidates.count == 1)
         let url = try #require(await session.requests.first?.url)
@@ -39,7 +39,7 @@ struct MediaIdentificationTests {
         let show = IdentificationFixtures.media(type: .tv)
         let session = try LetterboxdTestSession(pages: [IdentificationFixtures.page([show])])
         let query = MediaIdentificationQuery(title: "Severance", year: nil, mediaType: nil)
-        let result = try await MediaIdentificationService(client: TMDBClient(session: session)).search(query)
+        let result = try await MediaIdentificationService(client: session.client).search(query)
         #expect(result.match?.identity == show.identity)
     }
 
@@ -47,7 +47,7 @@ struct MediaIdentificationTests {
         let candidates = [IdentificationFixtures.media(type: .movie), IdentificationFixtures.media(type: .tv)]
         let query = MediaIdentificationQuery(title: "Severance", year: 2022, mediaType: nil)
         let session = try LetterboxdTestSession(pages: [IdentificationFixtures.page(candidates)])
-        let result = try await MediaIdentificationService(client: TMDBClient(session: session)).search(query)
+        let result = try await MediaIdentificationService(client: session.client).search(query)
         #expect(result.match == nil && result.reviewReason != nil)
         #expect(MediaMatcher.match(query, candidates: [candidates[0]], complete: false) == nil)
     }

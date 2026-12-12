@@ -2,6 +2,23 @@ import Foundation
 import Testing
 @testable import Wianu
 
+@MainActor
+private final class RetryClock {
+    var now = Date(timeIntervalSince1970: 1_800_000_000)
+    var requests: [Date] = []
+    var onSleep: ((TimeInterval) async throws -> Void)?
+
+    func sleep(_ seconds: TimeInterval) async throws {
+        try Task.checkCancellation()
+        try await onSleep?(seconds)
+        now.addTimeInterval(seconds)
+    }
+
+    func recordRequest() {
+        requests.append(now)
+    }
+}
+
 actor AnalyticsFixtureSession: AnalyticsSession {
     private let requestEvents = AsyncStream<Int>.makeStream()
     private let completionEvents = AsyncStream<Int>.makeStream()
@@ -9,13 +26,14 @@ actor AnalyticsFixtureSession: AnalyticsSession {
     private(set) var completedRequests = 0
     private(set) var maximumConcurrentRequests = 0
     private var activeRequests = 0
+    private let onRequest: @MainActor @Sendable () -> Void
     private let statuses: [Int]
-    private let delay: Duration
+    private let firstResponse: AsyncStream<Void>?
     private let responseData: Data
     private let responseHeaders: [String: String]
 
     init(
-        statuses: [Int] = [], delay: Duration = .zero,
+        statuses: [Int] = [], firstResponse: AsyncStream<Void>? = nil,
         responseData: Data = Data(
             """
             {
@@ -26,12 +44,14 @@ actor AnalyticsFixtureSession: AnalyticsSession {
             """
             .utf8
         ),
-        responseHeaders: [String: String] = [:]
+        responseHeaders: [String: String] = [:],
+        onRequest: @escaping @MainActor @Sendable () -> Void = {}
     ) {
+        self.onRequest = onRequest
         self.responseHeaders = responseHeaders
         self.responseData = responseData
         self.statuses = statuses
-        self.delay = delay
+        self.firstResponse = firstResponse
     }
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
@@ -47,7 +67,12 @@ actor AnalyticsFixtureSession: AnalyticsSession {
             completionEvents.continuation.yield(completedRequests)
         }
 
-        try await Task.sleep(for: delay)
+        await onRequest()
+        if index == 0, let firstResponse {
+            var iterator = firstResponse.makeAsyncIterator()
+            _ = await iterator.next()
+            try Task.checkCancellation()
+        }
 
         let response = HTTPURLResponse(
             url: request.url!,
@@ -95,7 +120,7 @@ func waitForTestEvent<T: Sendable>(
 struct AnalyticsDeliveryTests {
     @Test func `events finish in order without concurrent requests`() async throws {
         let defaults = try freshDefaults()
-        let session = AnalyticsFixtureSession(delay: .milliseconds(30))
+        let session = AnalyticsFixtureSession()
         let client = makeClient(session: session, defaults: defaults)
 
         client.track(.onboardingStarted, properties: ["source": "getting-started"])
@@ -121,7 +146,7 @@ struct AnalyticsDeliveryTests {
         client.track(.onboardingStarted, properties: properties)
         client.track(.onboardingServicesOpened, properties: properties)
 
-        try await waitForCompletion(3, in: session)
+        await client.waitForDelivery()
 
         #expect(try await eventNames(in: session) == [
             "onboarding-started", "onboarding-started", "onboarding-services-opened"
@@ -158,39 +183,42 @@ struct AnalyticsDeliveryTests {
         let client = makeClient(session: failedSession, defaults: defaults)
 
         client.track(.onboardingStarted, properties: ["source": "first-launch"])
-        try await waitForCompletion(3, in: failedSession)
+        await client.waitForDelivery()
+        #expect(await failedSession.capturedRequests().count == 3)
 
         #expect(!defaults.bool(forKey: AnalyticsPreference.onboardingStartDeliveredKey))
         #expect(defaults.bool(forKey: AnalyticsPreference.onboardingStartPendingKey))
 
         let recoveredSession = AnalyticsFixtureSession()
         let recoveredClient = makeClient(session: recoveredSession, defaults: defaults)
-        try await waitForCompletion(1, in: recoveredSession)
+        await recoveredClient.waitForDelivery()
 
         #expect(try await eventNames(in: recoveredSession) == ["onboarding-started"])
         #expect(defaults.bool(forKey: AnalyticsPreference.onboardingStartDeliveredKey))
         #expect(!defaults.bool(forKey: AnalyticsPreference.onboardingStartPendingKey))
-        _ = recoveredClient
     }
 
     @Test func `opting out discards queued events and pending onboarding recovery`() async throws {
         let defaults = try freshDefaults()
-        let session = AnalyticsFixtureSession(delay: .milliseconds(60))
+        let response = AsyncStream<Void>.makeStream()
+        defer { response.continuation.finish() }
+        let session = AnalyticsFixtureSession(firstResponse: response.stream)
         let client = makeClient(session: session, defaults: defaults)
 
         client.track(.appLaunched)
         try await waitForRequest(in: session)
         client.track(.onboardingStarted, properties: ["source": "first-launch"])
         defaults.set(false, forKey: AnalyticsPreference.enabledKey)
+        response.continuation.finish()
 
-        try await waitForCompletion(1, in: session)
-        try await Task.sleep(for: .milliseconds(20))
+        await client.waitForDelivery()
 
         #expect(try await eventNames(in: session) == ["app-launched"])
         #expect(!defaults.bool(forKey: AnalyticsPreference.onboardingStartPendingKey))
 
         let reopenedSession = AnalyticsFixtureSession()
         let reopenedClient = makeClient(session: reopenedSession, defaults: defaults)
+        await reopenedClient.waitForDelivery()
         #expect(await reopenedSession.capturedRequests().isEmpty)
         #expect(!reopenedClient.isEnabled)
     }
@@ -225,7 +253,9 @@ struct AnalyticsDeliveryTests {
 
     @Test func `opt out cancels in flight delivery and queued events cannot return after reenable`() async throws {
         let defaults = try freshDefaults()
-        let session = AnalyticsFixtureSession(delay: .seconds(1))
+        let response = AsyncStream<Void>.makeStream()
+        defer { response.continuation.finish() }
+        let session = AnalyticsFixtureSession(firstResponse: response.stream)
         let client = makeClient(session: session, defaults: defaults)
         client.track(.appLaunched)
         try await waitForRequest(in: session)
@@ -253,7 +283,7 @@ struct AnalyticsDeliveryTests {
         let session = AnalyticsFixtureSession(responseData: Data(body.utf8))
         let client = makeClient(session: session, defaults: defaults)
         client.track(.onboardingStarted, properties: ["source": "first-launch"])
-        try await waitForCompletion(1, in: session)
+        await client.waitForDelivery()
 
         #expect(!defaults.bool(forKey: AnalyticsPreference.onboardingStartDeliveredKey))
         #expect(defaults.bool(forKey: AnalyticsPreference.onboardingStartPendingKey))
@@ -267,7 +297,7 @@ struct AnalyticsDeliveryTests {
         for _ in 0 ..< 150 {
             client.track(.siteOpened)
         }
-        try await waitForCompletion(100, in: session)
+        await client.waitForDelivery()
 
         #expect(await session.capturedRequests().count == 100)
         #expect(await session.maximumConcurrentRequests == 1)
@@ -275,41 +305,50 @@ struct AnalyticsDeliveryTests {
 
     @Test(arguments: [false, true])
     func `rate limited delivery respects Retry After`(useDateHeader: Bool) async throws {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        let value = useDateHeader ? formatter.string(from: .now.addingTimeInterval(2)) : "1"
-        let earliestRetry = useDateHeader
-            ? try #require(formatter.date(from: value)) : Date.now.addingTimeInterval(1)
-        let session = AnalyticsFixtureSession(statuses: [429, 200], responseHeaders: ["Retry-After": value])
-        let client = try makeClient(session: session, defaults: freshDefaults())
+        let clock = RetryClock()
+        let start = clock.now
+        // Both forms specify the same deadline, two seconds after the first request.
+        let value = useDateHeader ? "Fri, 15 Jan 2027 08:00:02 GMT" : "2"
+        let session = AnalyticsFixtureSession(
+            statuses: [429, 200], responseHeaders: ["Retry-After": value], onRequest: { clock.recordRequest() }
+        )
+        let client = try makeClient(session: session, defaults: freshDefaults(), clock: clock)
         client.track(.siteOpened)
         try await waitForCompletion(2, in: session)
 
-        #expect(Date.now >= earliestRetry)
+        #expect(clock.requests == [start, start.addingTimeInterval(2)])
         #expect(try await eventNames(in: session) == ["site-opened", "site-opened"])
     }
 
     @Test func `server backoff also applies to the next queued event after retry exhaustion`() async throws {
+        let clock = RetryClock()
         let session = AnalyticsFixtureSession(
-            statuses: [429, 429, 429, 200], responseHeaders: ["Retry-After": "1"]
+            statuses: [429, 429, 429, 200], responseHeaders: ["Retry-After": "1"], onRequest: { clock.recordRequest() }
         )
-        let client = try makeClient(session: session, defaults: freshDefaults())
-        let started = ContinuousClock.now
+        let client = try makeClient(session: session, defaults: freshDefaults(), clock: clock)
+        let started = clock.now
         client.track(.siteOpened)
         client.track(.appLaunched)
         try await waitForCompletion(4, in: session)
 
-        #expect(ContinuousClock.now - started >= .seconds(3))
+        #expect(clock.requests.map { $0.timeIntervalSince(started) } == [0, 1, 2, 3])
         #expect(try await eventNames(in: session) == ["site-opened", "site-opened", "site-opened", "app-launched"])
     }
 
     @Test func `opting out cancels server requested backoff`() async throws {
         let session = AnalyticsFixtureSession(statuses: [429], responseHeaders: ["Retry-After": "3600"])
-        let client = try makeClient(session: session, defaults: freshDefaults())
+        let clock = RetryClock()
+        let backoff = AsyncStream<Void>.makeStream()
+        clock.onSleep = { seconds in
+            if seconds > 1 {
+                backoff.continuation.yield(())
+                try await Task.sleep(for: .seconds(60))
+            }
+        }
+        let client = try makeClient(session: session, defaults: freshDefaults(), clock: clock)
         client.track(.siteOpened)
-        try await waitForCompletion(1, in: session)
+        let started = try await waitForTestEvent(in: backoff.stream, timeout: .seconds(5)) { _ in true }
+        try #require(started, "Expected to enter server backoff")
 
         client.setEnabled(false)
         client.setEnabled(true)
@@ -357,14 +396,19 @@ struct AnalyticsDeliveryTests {
     }
 
     @MainActor
-    private func makeClient(session: AnalyticsFixtureSession, defaults: UserDefaults) -> AnalyticsClient {
-        AnalyticsClient(
+    private func makeClient(
+        session: AnalyticsFixtureSession, defaults: UserDefaults, clock: RetryClock? = nil
+    ) -> AnalyticsClient {
+        let clock = clock ?? RetryClock()
+        return AnalyticsClient(
             session: session,
             endpoint: URL(string: "https://analytics.example/api/send"),
             websiteID: "website-id",
             userDefaults: defaults,
             appVersion: "1",
-            build: "1"
+            build: "1",
+            now: { clock.now },
+            sleep: { try await clock.sleep($0) }
         )
     }
 

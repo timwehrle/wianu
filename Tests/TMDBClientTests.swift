@@ -79,18 +79,11 @@ struct LinkedMediaTests {
         model.queryChanged()
         model.openMedia(id: 238, type: .movie)
 
-        let mediaDeadline = ContinuousClock.now + .seconds(30)
-        while model.selectedMedia == nil {
-            try #require(ContinuousClock.now < mediaDeadline, "Linked media did not load")
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await model.waitForCurrentSearch()
+        #expect(model.selectedMedia?.id == 238)
 
         model.clearSelection()
-        let searchDeadline = ContinuousClock.now + .seconds(30)
-        while model.isSearching {
-            try #require(ContinuousClock.now < searchDeadline, "Search did not finish")
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await model.waitForCurrentSearch()
         #expect(model.results.map(\.title) == ["Dune"])
     }
 }
@@ -190,13 +183,8 @@ struct TMDBClientTests {
         model.query = "Dune"
         model.queryChanged()
 
-        let deadline = ContinuousClock.now + .seconds(5)
-
-        while model.isSearching {
-            try #require(ContinuousClock.now < deadline, "Cancelled search did not finish")
-
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        #expect(model.isSearching)
+        await model.waitForCurrentSearch()
 
         #expect(model.errorMessage == nil)
         #expect(!model.isSearching)

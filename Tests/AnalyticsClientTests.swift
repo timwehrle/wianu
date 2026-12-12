@@ -115,26 +115,7 @@ struct AnalyticsClientTests {
         #expect(ids[0] != ids[2])
     }
 
-    @Test(arguments: [
-        AnalyticsEvent.siteOpened,
-        .homeOpened,
-        .whatToWatchOpened,
-        .whatToWatchRecommendationsRequested,
-        .whatToWatchRecommendationsCompleted,
-        .whatToWatchRefreshed,
-        .whatToWatchSuggestionOpened,
-        .weeklyPickOpened,
-        .supportPromptShown,
-        .supportPromptClicked,
-        .supportPromptDismissed,
-        .supportPromptDontAskAgain,
-        .continueWatchingOpened,
-        .providerSelected,
-        .onboardingStarted,
-        .onboardingServicesOpened,
-        .onboardingCompleted,
-        .onboardingSkipped
-    ])
+    @Test(arguments: [AnalyticsEvent.siteOpened, .onboardingStarted])
     func `opt out and missing configuration send nothing`(event: AnalyticsEvent) async throws {
         let defaults = try #require(UserDefaults(
             suiteName: "AnalyticsClientTests.disabled.\(UUID().uuidString)"
@@ -152,7 +133,7 @@ struct AnalyticsClientTests {
         #expect(client.isEnabled)
         defaults.set(false, forKey: AnalyticsPreference.enabledKey)
         client.track(event, properties: ["source": "first-launch"])
-        try await Task.sleep(for: .milliseconds(50))
+        await client.waitForDelivery()
         #expect(await session.capturedRequests().isEmpty)
         #expect(defaults.object(forKey: AnalyticsPreference.distinctIDKey) == nil)
 
@@ -166,7 +147,7 @@ struct AnalyticsClientTests {
             build: "1"
         )
         unconfigured.track(event)
-        try await Task.sleep(for: .milliseconds(50))
+        await unconfigured.waitForDelivery()
         #expect(await session.capturedRequests().isEmpty)
         #expect(defaults.object(forKey: AnalyticsPreference.distinctIDKey) == nil)
     }

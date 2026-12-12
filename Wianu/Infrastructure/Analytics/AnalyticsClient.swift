@@ -153,6 +153,8 @@ final class AnalyticsClient: AnalyticsTracking {
     private var pending: [(request: URLRequest, event: AnalyticsEvent?, isFirstLaunchOnboarding: Bool)] = []
     private var currentPage: AnalyticsPage?
     private var cache: String?
+    private let now: () -> Date
+    private let sleep: @MainActor (TimeInterval) async throws -> Void
     private var retryNotBefore: Date?
     private var generation = 0
     private let macOSVersion = ProcessInfo.processInfo.operatingSystemVersionString
@@ -212,8 +214,12 @@ final class AnalyticsClient: AnalyticsTracking {
         websiteID: String,
         userDefaults: UserDefaults,
         appVersion: String,
-        build: String
+        build: String,
+        now: @escaping () -> Date = { .now },
+        sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) {
+        self.now = now
+        self.sleep = sleep
         self.session = session
         self.endpoint = endpoint
         self.websiteID = websiteID
@@ -278,6 +284,10 @@ final class AnalyticsClient: AnalyticsTracking {
         cache = nil
         retryNotBefore = nil
         userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
+    }
+
+    func waitForDelivery() async {
+        await deliveryTask?.value
     }
 
     private func enqueue(_ request: URLRequest, event: AnalyticsEvent?, isFirstLaunchOnboarding: Bool) {
@@ -387,8 +397,8 @@ final class AnalyticsClient: AnalyticsTracking {
             guard isEnabled, !Task.isCancelled else { return false }
 
             do {
-                if let retryNotBefore, retryNotBefore > .now {
-                    try await Task.sleep(for: .seconds(retryNotBefore.timeIntervalSinceNow))
+                if let remaining = retryNotBefore?.timeIntervalSince(now()), remaining > 0 {
+                    try await sleep(remaining)
                 }
 
                 try Task.checkCancellation()
@@ -414,7 +424,7 @@ final class AnalyticsClient: AnalyticsTracking {
                     return false
                 }
 
-                retryNotBefore = Self.retryDate(for: http)
+                retryNotBefore = retryDate(for: http)
             } catch is CancellationError {
                 return false
             } catch {
@@ -425,7 +435,7 @@ final class AnalyticsClient: AnalyticsTracking {
 
             if attempt < 2 {
                 do {
-                    try await Task.sleep(for: .milliseconds(250 * (attempt + 1)))
+                    try await sleep(0.25 * Double(attempt + 1))
                 } catch {
                     return false
                 }
@@ -435,11 +445,11 @@ final class AnalyticsClient: AnalyticsTracking {
         return false
     }
 
-    private static func retryDate(for response: HTTPURLResponse) -> Date? {
+    private func retryDate(for response: HTTPURLResponse) -> Date? {
         guard let value = response.value(forHTTPHeaderField: "Retry-After") else { return nil }
 
         if let seconds = Int(value), seconds >= 0 {
-            return Date.now.addingTimeInterval(TimeInterval(seconds))
+            return now().addingTimeInterval(TimeInterval(seconds))
         }
 
         let formatter = DateFormatter()

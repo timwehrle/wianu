@@ -38,13 +38,16 @@ struct TMDBClient: Sendable {
     private let session: any TMDBSession
     private let baseURL: URL
     private let language: String
+    private let sleep: @Sendable (Duration) async throws -> Void
 
     init(
         session: any TMDBSession = URLSession.shared,
         baseURL: URL = TMDBClient.defaultBaseURL(),
-        language: String = Locale.current.identifier
+        language: String = Locale.current.identifier,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.session = session
+        self.sleep = sleep
         self.baseURL = baseURL
         // macOS can append ICU preferences such as @rg=dezzzz to the locale.
         self.language = language.prefix { $0 != "@" }.replacingOccurrences(of: "_", with: "-")
@@ -156,7 +159,7 @@ struct TMDBClient: Sendable {
 
     private func pacedRequest<Response>(_ operation: () async throws -> Response) async throws -> Response {
         for attempt in 0 ... 2 {
-            try await Task.sleep(for: .milliseconds(300))
+            try await sleep(.milliseconds(300))
             do {
                 return try await operation()
             } catch let error as TMDBError {
@@ -173,7 +176,7 @@ struct TMDBClient: Sendable {
 
                 default: throw error
                 }
-                try await Task.sleep(for: .seconds(delay))
+                try await sleep(.seconds(delay))
             }
         }
         throw TMDBError.invalidResponse
