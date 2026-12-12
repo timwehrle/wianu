@@ -33,7 +33,7 @@
 		error = '';
 		try {
 			const response = await fetch(
-				resolve('/(marketing)/admin/images/[id]', { id: String(id) })
+				resolve('/admin/weekly/images/[id]', { id: String(id) })
 			);
 			if (!response.ok) {
 				throw new Error('Could not load images. Please try again.');

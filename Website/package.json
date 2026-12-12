@@ -8,6 +8,9 @@
 	],
 	"scripts": {
 		"dev": "vite dev",
+		"db:up": "docker compose -f compose.dev.yaml up -d --wait",
+		"db:down": "docker compose -f compose.dev.yaml down",
+		"db:migrate": "drizzle-kit migrate",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",

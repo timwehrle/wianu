@@ -39,7 +39,7 @@ runs:
         WEB_USER: "1000:1000"
         POSTGRES_PASSWORD: admin_test
         MIGRATION_PASSWORD: migrate_test
-        LOOKUP_PASSWORD: lookup_test
+        APP_PASSWORD: app_test
         TEST_DATABASE_URL: postgres://postgres:admin_test@127.0.0.1:5432/postgres
       shell: bash
       working-directory: Website
@@ -54,8 +54,8 @@ runs:
         db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }
         expected=$(node -p "require('./migrations/meta/_journal.json').entries.length")
         test "$(db -Atc 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "$expected"
-        test "$(db -Atc "SELECT has_table_privilege('wianu_lookup','media_identifiers','INSERT')")" = f
-        db -c "INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
+        test "$(db -Atc "SELECT has_table_privilege('wianu_app','media_identifiers','DELETE')")" = f
+        db -c "SET ROLE wianu_app; INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
         docker compose up -d --wait website
         curl -fsS http://127.0.0.1:3001/v1/identifiers/resolve -H 'Content-Type: application/json' \
           -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: api.wianu.com' \

@@ -1,0 +1,238 @@
+{
+  "id": "1660aa09-5c51-46bf-b0df-f8db8fb3e842",
+  "prevId": "6043f29b-9be0-4e26-961f-b5c4b53591ad",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.identifier_misses": {
+      "name": "identifier_misses",
+      "schema": "",
+      "columns": {
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text COLLATE \"C\"",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen": {
+          "name": "last_seen",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "requests": {
+          "name": "requests",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "identifier_misses_recent_idx": {
+          "name": "identifier_misses_recent_idx",
+          "columns": [
+            {
+              "expression": "last_seen",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "external_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "identifier_misses_provider_external_id_pk": {
+          "name": "identifier_misses_provider_external_id_pk",
+          "columns": [
+            "provider",
+            "external_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "identifier_misses_provider_check": {
+          "name": "identifier_misses_provider_check",
+          "value": "\"identifier_misses\".\"provider\" = 'letterboxd'"
+        },
+        "identifier_misses_external_id_check": {
+          "name": "identifier_misses_external_id_check",
+          "value": "\"identifier_misses\".\"external_id\" ~ '^[A-Za-z0-9]{1,128}$'"
+        },
+        "identifier_misses_requests_check": {
+          "name": "identifier_misses_requests_check",
+          "value": "\"identifier_misses\".\"requests\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.media_identifiers": {
+      "name": "media_identifiers",
+      "schema": "",
+      "columns": {
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text COLLATE \"C\"",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tmdb_id": {
+          "name": "tmdb_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_type": {
+          "name": "media_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "media_identifiers_tmdb_idx": {
+          "name": "media_identifiers_tmdb_idx",
+          "columns": [
+            {
+              "expression": "media_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tmdb_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "media_identifiers_pkey": {
+          "name": "media_identifiers_pkey",
+          "columns": [
+            "provider",
+            "external_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "media_identifiers_provider_check": {
+          "name": "media_identifiers_provider_check",
+          "value": "\"media_identifiers\".\"provider\" ~ '^[a-z][a-z0-9_]{0,31}$'"
+        },
+        "media_identifiers_external_id_check": {
+          "name": "media_identifiers_external_id_check",
+          "value": "length(\"media_identifiers\".\"external_id\") BETWEEN 1 AND 128"
+        },
+        "media_identifiers_tmdb_id_check": {
+          "name": "media_identifiers_tmdb_id_check",
+          "value": "\"media_identifiers\".\"tmdb_id\" > 0"
+        },
+        "media_identifiers_media_type_check": {
+          "name": "media_identifiers_media_type_check",
+          "value": "\"media_identifiers\".\"media_type\" IN ('movie', 'tv')"
+        },
+        "media_identifiers_source_check": {
+          "name": "media_identifiers_source_check",
+          "value": "btrim(\"media_identifiers\".\"source\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {
+    "public.unresolved_identifiers": {
+      "name": "unresolved_identifiers",
+      "schema": "public",
+      "columns": {
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text COLLATE \"C\"",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requests": {
+          "name": "requests",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "definition": "select \"provider\", \"external_id\", \"requests\" from \"identifier_misses\" where NOT EXISTS (\n\t\tSELECT FROM \"media_identifiers\"\n\t\tWHERE \"media_identifiers\".\"provider\" = \"identifier_misses\".\"provider\"\n\t\t  AND \"media_identifiers\".\"external_id\" = \"identifier_misses\".\"external_id\"\n\t)",
+      "materialized": false,
+      "isExisting": false
+    }
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
