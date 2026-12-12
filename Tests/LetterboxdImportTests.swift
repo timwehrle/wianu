@@ -56,7 +56,7 @@ struct LetterboxdImportTests {
         await model.load(
             from: url,
             existingItems: [LetterboxdTestFixtures.item()],
-            client: TMDBClient(session: session)
+            client: session.client
         )
 
         #expect(model.skippedCount == 1)
@@ -71,7 +71,7 @@ struct LetterboxdImportTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [400])
         let model = LetterboxdImportModel()
-        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+        await model.load(from: url, existingItems: [], client: session.client)
         let result = try #require(model.entries.first)
 
         #expect(result.item.title == "Enemy" && result.item.year == 2013)
@@ -83,9 +83,11 @@ struct LetterboxdImportTests {
         let url = try temporaryCSV()
 
         defer { try? FileManager.default.removeItem(at: url) }
-        let session = LetterboxdTestSession(pages: [], waitForCancellation: true)
+        let response = AsyncStream<Void>.makeStream()
+        defer { response.continuation.finish() }
+        let session = LetterboxdTestSession(pages: [], lookup: lookup, firstResponse: response.stream)
         let model = LetterboxdImportModel()
-        let task = Task { await model.load(from: url, existingItems: [], client: TMDBClient(session: session)) }
+        let task = Task { await model.load(from: url, existingItems: [], client: session.client) }
         defer { task.cancel() }
 
         let requests = await session.requestStream()
@@ -114,7 +116,7 @@ struct LetterboxdImportTests {
             movie: Data(#"{"id":181886,"title":"Enemy","overview":"Synopsis"}"#.utf8)
         )
         let model = LetterboxdImportModel()
-        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+        await model.load(from: url, existingItems: [], client: session.client)
 
         let requests = await session.requests
         let first = try #require(requests.first)
@@ -133,7 +135,7 @@ struct LetterboxdImportTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [503, 200])
         let model = LetterboxdImportModel()
-        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+        await model.load(from: url, existingItems: [], client: session.client)
 
         #expect(model.entries.first?.selectedID == 181_886)
         #expect(await session.requests.last?.url?.path == "/v1/search/movie")
@@ -147,7 +149,7 @@ struct LetterboxdImportTests {
             movie: Data(#"{"id":123,"title":"Enemy","overview":"Synopsis"}"#.utf8)
         )
         let entry = try await LetterboxdMatcher.match(
-            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+            LetterboxdTestFixtures.item(), movieID: 123, client: session.client
         )
 
         #expect(entry.resolvedItem.tmdbMetadata?.id == 123)
@@ -158,7 +160,7 @@ struct LetterboxdImportTests {
     func `unavailable or malformed details keep a removable ID`(status: Int) async throws {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [status])
         var entry = try await LetterboxdMatcher.match(
-            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+            LetterboxdTestFixtures.item(), movieID: 123, client: session.client
         )
 
         #expect(entry.resolvedItem.tmdbID == 123)
@@ -174,7 +176,7 @@ struct LetterboxdImportTests {
     @Test func `deleted movie falls back to title search`() async throws {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [404, 200])
         let entry = try await LetterboxdMatcher.match(
-            LetterboxdTestFixtures.item(), movieID: 123, client: TMDBClient(session: session)
+            LetterboxdTestFixtures.item(), movieID: 123, client: session.client
         )
 
         #expect(entry.selectedID == 181_886)
@@ -184,7 +186,7 @@ struct LetterboxdImportTests {
     @Test func `lookup batches 501 movie codes`() async throws {
         let session = LetterboxdTestSession(pages: [], lookup: lookup)
         let codes = (0 ..< 500).map { "movie\($0)" } + ["5xtO"]
-        let matches = try await LetterboxdMatcher.lookup(codes, client: TMDBClient(session: session))
+        let matches = try await LetterboxdMatcher.lookup(codes, client: session.client)
         let requests = await session.requests
         let batches = try requests.map { request in
             let body = try #require(request.httpBody)
@@ -211,7 +213,7 @@ struct LetterboxdImportTests {
             movie: Data(#"{"id":123,"title":"Enemy","overview":"Synopsis"}"#.utf8)
         )
         let model = LetterboxdImportModel()
-        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+        await model.load(from: url, existingItems: [], client: session.client)
 
         let requests = await session.requests
         let body = try #require(requests.first?.httpBody)
@@ -226,7 +228,7 @@ struct LetterboxdImportTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], lookup: Data(response.utf8))
         let model = LetterboxdImportModel()
-        await model.load(from: url, existingItems: [], client: TMDBClient(session: session))
+        await model.load(from: url, existingItems: [], client: session.client)
 
         #expect(model.entries.first?.selectedID == 181_886)
         #expect(await session.requests.last?.url?.path == "/v1/search/movie")
@@ -237,11 +239,13 @@ struct LetterboxdImportTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let session = LetterboxdTestSession(pages: [], statuses: [200, 503], lookup: lookup, movie: Data())
         let model = LetterboxdImportModel()
-        let events = await session.requestStream()
-        let task = Task { await model.load(from: url, existingItems: [], client: TMDBClient(session: session)) }
+        let retries = AsyncStream<Duration>.makeStream()
+        let client = session.clientPausingAtRetry(retries.continuation)
+        let task = Task { await model.load(from: url, existingItems: [], client: client) }
         defer { task.cancel() }
-        let started = try await waitForTestEvent(in: events, timeout: .seconds(5)) { $0 == 2 }
-        try #require(started)
+
+        let started = try await waitForTestEvent(in: retries.stream, timeout: .seconds(5)) { $0 == .seconds(1) }
+        try #require(started, "Expected to enter retry backoff")
         task.cancel()
         await task.value
 

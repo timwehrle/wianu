@@ -11,7 +11,7 @@ struct LetterboxdSearchTests {
         )
         let result = try await LetterboxdMatcher.search(
             LetterboxdTestFixtures.item(),
-            client: TMDBClient(session: session)
+            client: session.client
         )
 
         #expect(result.selectedID == 181_886)
@@ -39,7 +39,7 @@ struct LetterboxdSearchTests {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.emptyPage], fallback: [partial])
         let result = try await LetterboxdMatcher.search(
             LetterboxdTestFixtures.item(),
-            client: TMDBClient(session: session)
+            client: session.client
         )
 
         #expect(result.selectedID == nil)
@@ -53,7 +53,7 @@ struct LetterboxdSearchTests {
         )
         let result = try await LetterboxdMatcher.search(
             LetterboxdTestFixtures.item(),
-            client: TMDBClient(session: session)
+            client: session.client
         )
 
         #expect(result.selectedID == nil)
@@ -63,7 +63,7 @@ struct LetterboxdSearchTests {
 
     @Test func `rate limits and server errors recover with bounded retries`() async throws {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [429, 503, 200])
-        let result = try await TMDBClient(session: session).searchMovies(query: "Enemy", year: 2013)
+        let result = try await session.client.searchMovies(query: "Enemy", year: 2013)
 
         #expect(result.results.first?.id == 181_886)
         #expect(await session.requests.count == 3)
@@ -73,7 +73,7 @@ struct LetterboxdSearchTests {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [400])
 
         await #expect(throws: TMDBError.server(statusCode: 400, message: nil)) {
-            _ = try await TMDBClient(session: session).searchMovies(query: "Enemy", year: 2013)
+            _ = try await session.client.searchMovies(query: "Enemy", year: 2013)
         }
 
         #expect(await session.requests.count == 1)
@@ -81,13 +81,13 @@ struct LetterboxdSearchTests {
 
     @Test func `cancellation stops rate limit backoff`() async throws {
         let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [429])
-        let task = Task { try await TMDBClient(session: session).searchMovies(query: "Enemy", year: 2013) }
+        let retries = AsyncStream<Duration>.makeStream()
+        let client = session.clientPausingAtRetry(retries.continuation)
+        let task = Task { try await client.searchMovies(query: "Enemy", year: 2013) }
         defer { task.cancel() }
 
-        let requests = await session.requestStream()
-        let started = try await waitForTestEvent(in: requests, timeout: .seconds(5)) { $0 >= 1 }
-        try #require(started, "The first request did not start")
-
+        let started = try await waitForTestEvent(in: retries.stream, timeout: .seconds(5)) { $0 == .seconds(1) }
+        try #require(started, "Expected to enter retry backoff")
         task.cancel()
 
         await #expect(throws: CancellationError.self) { _ = try await task.value }

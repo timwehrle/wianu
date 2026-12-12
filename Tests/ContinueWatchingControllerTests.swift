@@ -79,17 +79,9 @@ struct ContinueWatchingControllerTests {
     }
 
     @Test
-    func `Refresh times out without a sidebar view`() async throws {
+    func `Refresh times out without a sidebar view`() async {
         let controller = ContinueWatchingController(adapter: .netflix, refreshTimeout: .zero)
-        controller.beginRefresh()
-
-        for _ in 0 ..< 100 {
-            if controller.refreshID == nil {
-                break
-            }
-
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await controller.beginRefresh().value
 
         #expect(controller.refreshID == nil)
         #expect(controller.responseError)

@@ -137,11 +137,15 @@ jobs:
           xcode-select --print-path
           xcodebuild -version
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
+      - name: Install Swift tools
+        run: |
+          brew update
+          brew install swiftformat swiftlint
+          swiftformat --version
+          swiftlint version
 
       - name: Verify formatting
-        run: make swift-format-check
+        run: swiftformat . --lint --reporter github-actions-log
 
       - name: Run SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging
@@ -152,6 +156,8 @@ jobs:
     name: macOS tests
     runs-on: xcode-27
     timeout-minutes: 20
+    env:
+      TEST_ACTION: test-without-building
 
     steps:
       - name: Check out repository
@@ -180,16 +186,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-compilation-v1-
 
-      - name: Run tests
+      - name: Build for testing
+        id: build
         run: |
-          xcodebuild \
-            test \
+          bash .github/scripts/xcode-log.sh Build xcodebuild \
+            build-for-testing \
             -project "$PROJECT_PATH" \
             -scheme "$SCHEME" \
             -configuration Debug \
             -destination "platform=macOS" \
             -derivedDataPath DerivedData \
-            -resultBundlePath "$RUNNER_TEMP/WianuTests.xcresult" \
             -clonedSourcePackagesDirPath .build/SourcePackages \
             -onlyUsePackageVersionsFromResolvedFile \
             -showBuildTimingSummary \
@@ -202,11 +208,41 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM=""
 
+      - name: Run unit tests
+        run: |
+          bash .github/scripts/xcode-log.sh Unit make unit \
+            TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/Unit.xcresult"
+
+      - name: Run WebKit integration tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          bash .github/scripts/xcode-log.sh WebKit make webkit \
+            TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/WebKit.xcresult"
+
+      - name: Summarize test results
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          for group in Unit WebKit; do
+            bundle="$RUNNER_TEMP/$group.xcresult"
+            test -d "$bundle"
+            xcrun xcresulttool get test-results summary --path "$bundle" |
+              jq -er --arg group "$group" '
+                if .totalTestCount == 0 then error("No tests ran for " + $group) else
+                "### \($group) — \(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped",
+                (.testFailures[] | "- \(.testName) — \(.failureText)")
+                end' >> "$GITHUB_STEP_SUMMARY"
+          done
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
-          path: ${{ runner.temp }}/WianuTests.xcresult
+          path: |
+            ${{ runner.temp }}/Unit.xcresult
+            ${{ runner.temp }}/WebKit.xcresult
+            ${{ runner.temp }}/Build.log
+            ${{ runner.temp }}/Unit.log
+            ${{ runner.temp }}/WebKit.log
           if-no-files-found: ignore
           retention-days: 7

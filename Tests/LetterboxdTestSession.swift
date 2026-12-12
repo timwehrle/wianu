@@ -7,7 +7,7 @@ actor LetterboxdTestSession: TMDBSession {
     private let fallback: [Data]
     private let lookup: Data?
     private let movie: Data?
-    private let waitForCancellation: Bool
+    private let firstResponse: AsyncStream<Void>?
     private let statuses: [Int]
     private(set) var requests: [URLRequest] = []
 
@@ -17,9 +17,9 @@ actor LetterboxdTestSession: TMDBSession {
         statuses: [Int] = [200],
         lookup: Data? = nil,
         movie: Data? = nil,
-        waitForCancellation: Bool = false
+        firstResponse: AsyncStream<Void>? = nil
     ) {
-        self.waitForCancellation = waitForCancellation
+        self.firstResponse = firstResponse
         self.lookup = lookup
         self.movie = movie
         self.pages = pages
@@ -27,16 +27,29 @@ actor LetterboxdTestSession: TMDBSession {
         self.statuses = statuses
     }
 
+    @MainActor var client: TMDBClient {
+        TMDBClient(session: self) { _ in try Task.checkCancellation() }
+    }
+
+    @MainActor func clientPausingAtRetry(_ retries: AsyncStream<Duration>.Continuation) -> TMDBClient {
+        TMDBClient(session: self) { delay in
+            try Task.checkCancellation()
+            guard delay >= .seconds(1) else { return }
+
+            retries.yield(delay)
+            try await Task.sleep(for: .seconds(60))
+        }
+    }
+
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         let status = statuses[min(requests.count, statuses.count - 1)]
         requests.append(request)
         requestEvents.continuation.yield(requests.count)
 
-        if waitForCancellation, requests.count == 1 {
-            while !Task.isCancelled {
-                try await Task.sleep(for: .seconds(60))
-            }
-            throw CancellationError()
+        // Simulate a transport that can still deliver a response after cancellation.
+        if requests.count == 1, let firstResponse {
+            var iterator = firstResponse.makeAsyncIterator()
+            _ = await iterator.next()
         }
 
         guard let url = request.url,

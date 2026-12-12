@@ -11,12 +11,9 @@ JS_SCRIPTS = Wianu/Features/Browser/Scripts Wianu/Features/ContinueWatching/Scri
 JS_CONFIG = prettier.config.mjs eslint.config.mjs package.json pnpm-workspace.yaml
 PRETTIER = node_modules/.bin/prettier --config prettier.config.mjs
 ESLINT = node_modules/.bin/eslint
-SWIFTFORMAT_VERSION := 0.64.8
-SWIFTFORMAT_SHA256 := 0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b
-SWIFTFORMAT := DerivedData/tools/swiftformat-$(SWIFTFORMAT_VERSION)/swiftformat
 
 .DEFAULT_GOAL := help
-.PHONY: help build test format lint check clean js-check swift-format-check
+.PHONY: help build test unit webkit format lint check clean js-check
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target>\n\nTargets:\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,28 +21,29 @@ help: ## Show available commands
 build: ## Build the app without code signing
 	$(XCODEBUILD) build
 
-test: ## Run the test suite
-	$(XCODEBUILD) test
+TEST_ACTION ?= test
+WEBKIT_SUITE = WianuTests/WebKitIntegrationTests
 
-$(SWIFTFORMAT):
-	mkdir -p "$(@D)"
-	curl -fsSL --retry 3 "https://github.com/nicklockwood/SwiftFormat/releases/download/$(SWIFTFORMAT_VERSION)/swiftformat.zip" -o "$@.zip"
-	echo "$(SWIFTFORMAT_SHA256)  $@.zip" | shasum -a 256 -c -
-	unzip -oq "$@.zip" swiftformat -d "$(@D)"
+test: unit ## Run all tests
+	$(XCODEBUILD) test-without-building -only-testing:$(WEBKIT_SUITE)
 
-format: $(SWIFTFORMAT) ## Format Swift and JavaScript
+unit: ## Run unit tests
+	$(XCODEBUILD) $(TEST_ACTION) $(TEST_OPTIONS) -skip-testing:$(WEBKIT_SUITE)
+
+webkit: ## Run WebKit tests
+	$(XCODEBUILD) $(TEST_ACTION) $(TEST_OPTIONS) -only-testing:$(WEBKIT_SUITE)
+
+format: ## Format Swift and JavaScript
 	$(ESLINT) --fix $(JS_SCRIPTS)
 	$(PRETTIER) --write $(JS_SCRIPTS) $(JS_CONFIG)
-	$(SWIFTFORMAT) .
+	swiftformat .
 
 js-check:
 	$(PRETTIER) --check $(JS_SCRIPTS) $(JS_CONFIG)
 	$(ESLINT) --max-warnings 0 $(JS_SCRIPTS)
 
-swift-format-check: $(SWIFTFORMAT)
-	$(SWIFTFORMAT) . --lint $(if $(GITHUB_ACTIONS),--reporter github-actions-log)
-
-lint: js-check swift-format-check ## Check formatting and lint Swift and JavaScript
+lint: js-check ## Check formatting and lint Swift and JavaScript
+	swiftformat . --lint
 	swiftlint lint --strict
 
 check: lint test ## Run all checks

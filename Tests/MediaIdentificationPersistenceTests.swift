@@ -41,7 +41,7 @@ struct IdentificationStores {
     func coordinator(session: LetterboxdTestSession) -> MediaIdentificationCoordinator {
         MediaIdentificationCoordinator(
             watchlist: watchlist,
-            client: TMDBClient(session: session)
+            client: session.client
         )
     }
 }

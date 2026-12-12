@@ -101,6 +101,14 @@ final class TMDBSearchModel {
         }
     }
 
+    func waitForCurrentSearch() async {
+        if let mediaTask {
+            await mediaTask.value
+        } else {
+            await searchTask?.value
+        }
+    }
+
     func retry() {
         if let mediaLink {
             openMedia(id: mediaLink.id, type: mediaLink.mediaType)

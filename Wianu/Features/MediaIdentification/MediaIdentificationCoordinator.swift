@@ -46,9 +46,10 @@ final class MediaIdentificationCoordinator {
         !isIdentified(target) && (results[target] != nil || errors[target] != nil)
     }
 
-    func identifyInBackground(_ target: MediaIdentificationTarget) {
+    @discardableResult
+    func identifyInBackground(_ target: MediaIdentificationTarget) -> Task<Void, Never>? {
         cancel(target)
-        guard !isIdentified(target), let query = query(for: target), !query.title.isEmpty else { return }
+        guard !isIdentified(target), let query = query(for: target), !query.title.isEmpty else { return nil }
 
         let token = UUID()
         let task = Task {
@@ -75,6 +76,7 @@ final class MediaIdentificationCoordinator {
             }
         }
         tasks[target] = PendingTask(id: token, task: task)
+        return task
     }
 
     func associate(_ media: TMDBMediaResult?, with target: MediaIdentificationTarget) {

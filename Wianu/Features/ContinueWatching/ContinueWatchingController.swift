@@ -102,20 +102,23 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
         ))
     }
 
-    func beginRefresh() {
+    @discardableResult
+    func beginRefresh() -> Task<Void, Never> {
         refreshTask?.cancel()
         responseError = false
         let id = UUID()
         refreshID = id
         let timeout = refreshTimeout
 
-        refreshTask = Task { [weak self] in
+        let task = Task { [weak self] in
             do {
                 try await Task.sleep(for: timeout)
             } catch { return }
 
             self?.finishRefreshIfWaiting(id)
         }
+        refreshTask = task
+        return task
     }
 
     func finishRefreshIfWaiting(_ id: UUID) {

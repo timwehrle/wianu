@@ -218,6 +218,19 @@ extension WebKitIntegrationTests {
     }
 }
 
+/// WebKit publishes state from another process. Report a missed transition at the caller.
+@MainActor
+func waitForWebKit(
+    sourceLocation: SourceLocation = #_sourceLocation,
+    _ condition: () async throws -> Bool
+) async throws {
+    let deadline = ContinuousClock.now + .seconds(20)
+    while try await !condition() {
+        try #require(ContinuousClock.now < deadline, "WebKit condition timed out", sourceLocation: sourceLocation)
+        try await Task.sleep(for: .milliseconds(20))
+    }
+}
+
 @MainActor
 final class VideoObserverFixture {
     let diagnostics = VideoDiagnosticsController()
@@ -268,24 +281,14 @@ final class VideoObserverFixture {
         try await waitUntil { self.diagnostics.pageURL == url }
     }
 
-    func waitUntil(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(20)
-
-        while !condition() {
-            guard ContinuousClock.now < deadline else { throw FixtureError.timedOut }
-
-            try await Task.sleep(for: .milliseconds(10))
-        }
+    func waitUntil(sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool) async throws {
+        try await waitForWebKit(sourceLocation: sourceLocation, condition)
     }
 
     func stop() {
         webView.stopLoading()
         webView.configuration.userContentController.removeAllScriptMessageHandlers()
         webView.configuration.userContentController.removeAllUserScripts()
-    }
-
-    private enum FixtureError: Error {
-        case timedOut
     }
 }
 
