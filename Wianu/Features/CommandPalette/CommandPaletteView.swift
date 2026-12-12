@@ -329,10 +329,12 @@ private extension CommandPaletteView {
                 Text(item.title)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
-                Text([item.mediaType == .movie ? "Movie" : "TV Show", item.year]
-                    .compactMap(\.self).joined(separator: ", "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    [item.mediaType == .movie ? "Movie" : "TV Show", item.year]
+                        .compactMap(\.self).joined(separator: ", ")
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")

@@ -36,10 +36,12 @@ struct LetterboxdImportView: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Import Letterboxd Watchlist").font(.headline)
-                Text(model.totalCount == 0
-                    ? "Reading watchlist…"
-                    : "Matching \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount) films")
-                    .foregroundStyle(.secondary)
+                Text(
+                    model.totalCount == 0
+                        ? "Reading watchlist…"
+                        : "Matching \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount) films"
+                )
+                .foregroundStyle(.secondary)
             }
 
             VStack(alignment: .leading, spacing: 8) {
