@@ -26,8 +26,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      macos: ${{ steps.paths.outputs.macos == 'true' || steps.paths.outputs.shared == 'true' || steps.paths.outputs.workflows == 'true' }}
-      website: ${{ steps.paths.outputs.website == 'true' || steps.paths.outputs.shared == 'true' || steps.paths.outputs.workflows == 'true' }}
+      macos: ${{ steps.paths.outputs.macos == 'true' || steps.paths.outputs.shared == 'true' }}
+      website: ${{ steps.paths.outputs.website == 'true' || steps.paths.outputs.shared == 'true' }}
       workflows: ${{ steps.paths.outputs.workflows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -45,13 +45,18 @@ jobs:
             macos:
               - '**'
               - '!Website/**'
-              - '!.github/**'
+              - '!.github/actions/check-website/**'
+              - '!.github/workflows/deploy-website.yml'
+              - '!.github/actionlint.yaml'
               - '!**/*.md'
               - '!LICENSE'
             website:
               - 'Website/**'
+              - '.github/actions/check-website/**'
+              - '.github/workflows/deploy-website.yml'
               - '!**/*.md'
             shared:
+              - '.github/workflows/ci.yml'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
