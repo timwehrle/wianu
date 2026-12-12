@@ -7,10 +7,19 @@ actor LetterboxdTestSession: TMDBSession {
     private let fallback: [Data]
     private let lookup: Data?
     private let movie: Data?
+    private let waitForCancellation: Bool
     private let statuses: [Int]
     private(set) var requests: [URLRequest] = []
 
-    init(pages: [Data], fallback: [Data] = [], statuses: [Int] = [200], lookup: Data? = nil, movie: Data? = nil) {
+    init(
+        pages: [Data],
+        fallback: [Data] = [],
+        statuses: [Int] = [200],
+        lookup: Data? = nil,
+        movie: Data? = nil,
+        waitForCancellation: Bool = false
+    ) {
+        self.waitForCancellation = waitForCancellation
         self.lookup = lookup
         self.movie = movie
         self.pages = pages
@@ -18,12 +27,17 @@ actor LetterboxdTestSession: TMDBSession {
         self.statuses = statuses
     }
 
-    // Required to be async by TMDBSession.
-    // swiftlint:disable:next async_without_await
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         let status = statuses[min(requests.count, statuses.count - 1)]
         requests.append(request)
         requestEvents.continuation.yield(requests.count)
+
+        if waitForCancellation, requests.count == 1 {
+            while !Task.isCancelled {
+                try await Task.sleep(for: .seconds(60))
+            }
+            throw CancellationError()
+        }
 
         guard let url = request.url,
               let response = HTTPURLResponse(
