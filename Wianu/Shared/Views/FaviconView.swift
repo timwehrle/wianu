@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FaviconView: View {
     let url: URL?
+    var size: CGFloat = 16
 
     @State private var image: NSImage?
 
@@ -34,7 +35,7 @@ struct FaviconView: View {
                 placeholder
             }
         }
-        .frame(width: 16, height: 16)
+        .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: 4))
         .task(id: faviconURL) {
             await loadFavicon()
@@ -44,7 +45,7 @@ struct FaviconView: View {
     private var placeholder: some View {
         Image(systemName: "globe")
             .foregroundStyle(.secondary)
-            .frame(width: 16, height: 16)
+            .frame(width: size, height: size)
     }
 
     private func loadFavicon() async {

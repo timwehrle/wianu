@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct CommandPaletteView: View {
@@ -6,8 +5,13 @@ struct CommandPaletteView: View {
     let onAction: (CommandPaletteAction) -> Void
     let onDismiss: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var searchFieldIsFocused: Bool
 
+    @State private var detailPosition = ScrollPosition(y: 0)
+    @State private var detailOffset: CGFloat = 0
+
+    @State private var resultsHeight: CGFloat?
     @State private var selectedResult: ResultID?
     @State private var scrollTarget: ResultID?
 
@@ -46,7 +50,12 @@ struct CommandPaletteView: View {
             searchBar
             Divider()
             if let selected = search.selectedMedia {
-                TMDBAvailabilityView(model: model, media: selected) {
+                TMDBAvailabilityView(
+                    model: model,
+                    media: selected,
+                    position: $detailPosition,
+                    offset: $detailOffset
+                ) {
                     search.clearSelection()
                     searchFieldIsFocused = true
                 }
@@ -54,9 +63,8 @@ struct CommandPaletteView: View {
                 resultsView
             }
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 8)
+        .clipShape(.rect(cornerRadius: 26))
+        .glassEffect(.regular, in: .rect(cornerRadius: 26))
         .onAppear {
             searchFieldIsFocused = true
             selectedResult = visibleResultIDs.first
@@ -70,16 +78,18 @@ struct CommandPaletteView: View {
                 return
             }
         }
-        .onKeyPress(.downArrow) {
-            guard search.selectedMedia == nil else { return .ignored }
-
-            moveSelection(by: 1)
-            return .handled
+        .onChange(of: search.selectedMedia?.id) {
+            searchFieldIsFocused = true
+            detailPosition = ScrollPosition(y: 0)
+            detailOffset = 0
         }
-        .onKeyPress(.upArrow) {
-            guard search.selectedMedia == nil else { return .ignored }
-
-            moveSelection(by: -1)
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            let step = press.key == .downArrow ? 1 : -1
+            if search.selectedMedia == nil {
+                moveSelection(by: step)
+            } else {
+                detailPosition.scrollTo(y: max(0, detailOffset + CGFloat(step) * 56))
+            }
             return .handled
         }
         .onKeyPress(.return) {
@@ -102,7 +112,7 @@ struct CommandPaletteView: View {
     private var searchBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.title2)
+                .font(.title)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             TextField(
@@ -110,7 +120,7 @@ struct CommandPaletteView: View {
                 text: Bindable(search).query
             )
             .textFieldStyle(.plain)
-            .font(.title2)
+            .font(.title)
             .focused($searchFieldIsFocused)
             .onChange(of: search.query) { search.queryChanged() }
             if !search.query.isEmpty {
@@ -125,8 +135,8 @@ struct CommandPaletteView: View {
                 .help("Clear Search")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
     }
 
     private var resultsView: some View {
@@ -146,6 +156,18 @@ struct CommandPaletteView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollPosition(id: $scrollTarget, anchor: .center)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentSize.height.rounded(.up)
+        } action: { _, height in
+            guard height > 0 else { return }
+
+            let animation: Animation? = reduceMotion || resultsHeight == nil ? nil : .smooth(duration: 0.2)
+            withAnimation(animation) {
+                resultsHeight = height
+            }
+        }
+        .frame(maxHeight: resultsHeight)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     @ViewBuilder
@@ -218,10 +240,18 @@ struct CommandPaletteView: View {
     private func commandRow(_ command: CommandPaletteCommand) -> some View {
         resultButton(id: .command(command.action), action: { onAction(command.action) }, content: {
             HStack(spacing: 12) {
-                Image(systemName: command.systemImage)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
+                Group {
+                    switch command.icon {
+                    case let .favicon(url):
+                        FaviconView(url: url, size: 20)
+                    case let .symbol(name):
+                        Image(systemName: name)
+                            .symbolRenderingMode(.hierarchical)
+                    }
+                }
+                .font(.title2)
+                .frame(width: 30, height: 30)
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(command.title)
                         .font(.body.weight(.medium))
@@ -234,6 +264,15 @@ struct CommandPaletteView: View {
                     }
                 }
                 Spacer()
+                if selectedResult == .command(command.action) {
+                    Image(systemName: "return")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(.quaternary, in: .rect(cornerRadius: 5))
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -300,8 +339,8 @@ private extension CommandPaletteView {
                 .foregroundStyle(.primary)
                 .contentShape(Rectangle())
                 .background(
-                    isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : .clear,
-                    in: RoundedRectangle(cornerRadius: 8)
+                    isSelected ? Color.primary.opacity(0.09) : .clear,
+                    in: .rect(cornerRadius: 12)
                 )
         }
         .buttonStyle(.plain)

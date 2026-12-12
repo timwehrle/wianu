@@ -6,6 +6,7 @@ struct ContentView: View {
     let supportPrompt: SupportPromptModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var watchlistRevealRequest: UUID?
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var showingAddSite = false
@@ -45,6 +46,39 @@ struct ContentView: View {
         )
     }
 
+    private var paletteOverlay: some View {
+        ZStack {
+            if model.isCommandPalettePresented {
+                Color.black.opacity(0.05)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .transition(.opacity)
+                    .onTapGesture {
+                        model.dismissCommandPalette()
+                    }
+
+                CommandPaletteView(
+                    model: model,
+                    onAction: perform,
+                    onDismiss: model.dismissCommandPalette
+                )
+                .frame(maxWidth: 640, maxHeight: 500, alignment: .top)
+                .padding(32)
+                .transition(paletteTransition)
+                .zIndex(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(
+            model.isCommandPalettePresented ? .smooth(duration: 0.16) : .easeOut(duration: 0.11),
+            value: model.isCommandPalettePresented
+        )
+    }
+
+    private var paletteTransition: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.97, anchor: .top).combined(with: .opacity)
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
@@ -53,27 +87,9 @@ struct ContentView: View {
                 watchlistRevealRequest: watchlistRevealRequest
             )
         } detail: {
-            ZStack {
-                BrowserView(model: model)
-                    .accessibilityHidden(model.isCommandPalettePresented)
-
-                if model.isCommandPalettePresented {
-                    Color.black.opacity(0.08)
-                        .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            model.dismissCommandPalette()
-                        }
-
-                    CommandPaletteView(
-                        model: model,
-                        onAction: perform,
-                        onDismiss: model.dismissCommandPalette
-                    )
-                    .frame(maxWidth: 640, maxHeight: 500)
-                    .padding(32)
-                }
-            }
+            BrowserView(model: model)
+                .accessibilityHidden(model.isCommandPalettePresented)
+                .overlay { paletteOverlay }
         }
         .focusedSceneValue(\.showWatchlist) {
             columnVisibility = .all

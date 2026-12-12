@@ -11,8 +11,13 @@ struct CommandPaletteCommand: Identifiable, Hashable, Sendable {
     let action: CommandPaletteAction
     let title: String
     let subtitle: String?
-    let systemImage: String
+    let icon: Icon
     let keywords: [String]
+
+    enum Icon: Hashable, Sendable {
+        case symbol(String)
+        case favicon(URL?)
+    }
 
     var id: CommandPaletteAction {
         action
@@ -64,14 +69,14 @@ enum CommandCatalog {
             action: .addSite,
             title: "Add Site",
             subtitle: "Add a streaming website",
-            systemImage: "plus.rectangle.on.rectangle",
+            icon: .symbol("plus.circle.fill"),
             keywords: ["new", "streaming", "website"]
         ),
         CommandPaletteCommand(
             action: .openSettings,
             title: "Settings",
             subtitle: "Open Wianu settings",
-            systemImage: "gearshape",
+            icon: .symbol("gearshape.fill"),
             keywords: ["preferences", "tmdb", "configuration"]
         )
     ]
@@ -83,7 +88,7 @@ enum CommandCatalog {
             action: .openSite(site.id),
             title: "Open \(site.name)",
             subtitle: site.url?.host(),
-            systemImage: "play.tv",
+            icon: .favicon(site.url),
             keywords: [site.name, "site", "stream", "open"]
         )
     }
@@ -96,7 +101,7 @@ enum CommandCatalog {
             action: .continueWatching(service.id, item.id),
             title: "Continue \(item.title)",
             subtitle: service.name,
-            systemImage: "play.rectangle",
+            icon: .symbol("play.circle.fill"),
             keywords: [item.title, "continue", "watch", "resume"]
         )
     }

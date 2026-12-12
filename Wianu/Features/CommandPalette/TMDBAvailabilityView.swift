@@ -3,6 +3,8 @@ import SwiftUI
 struct TMDBAvailabilityView: View {
     @Bindable var model: AppModel
     let media: TMDBMediaResult
+    @Binding var position: ScrollPosition
+    @Binding var offset: CGFloat
     let onBack: () -> Void
 
     @State private var showingWatchlistSaveError = false
@@ -161,6 +163,12 @@ struct TMDBAvailabilityView: View {
             .frame(maxWidth: 760, alignment: .leading)
             .padding(24)
             .frame(maxWidth: .infinity)
+        }
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, value in
+            offset = value
         }
     }
 
