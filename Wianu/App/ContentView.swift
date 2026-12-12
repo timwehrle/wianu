@@ -62,7 +62,7 @@ struct ContentView: View {
                     onAction: perform,
                     onDismiss: model.dismissCommandPalette
                 )
-                .frame(maxWidth: 640, maxHeight: 500, alignment: .top)
+                .frame(maxWidth: 640, maxHeight: CommandPaletteView.maximumHeight, alignment: .top)
                 .padding(32)
                 .transition(paletteTransition)
                 .zIndex(1)

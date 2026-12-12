@@ -1,6 +1,9 @@
+import AppKit
 import SwiftUI
 
 struct CommandPaletteView: View {
+    static let maximumHeight: CGFloat = 500
+
     @Bindable var model: AppModel
     let onAction: (CommandPaletteAction) -> Void
     let onDismiss: () -> Void
@@ -14,7 +17,7 @@ struct CommandPaletteView: View {
     @State private var scopes: [ProviderScope] = []
     @State private var resultsHeight: CGFloat?
     @State private var selectedResult: ResultID?
-    @State private var scrollTarget: ResultID?
+    @State private var pointerAtKeyPress: CGPoint?
 
     private enum ResultID: Hashable {
         case command(CommandPaletteAction)
@@ -53,21 +56,32 @@ struct CommandPaletteView: View {
             : []
         let ids = visibleResultIDs(commands: commands, suggestions: suggestions)
 
-        VStack(spacing: 0) {
-            searchBar
-            Divider()
-            if let selected = search.selectedMedia {
-                TMDBAvailabilityView(
-                    model: model,
-                    media: selected,
-                    position: $detailPosition,
-                    offset: $detailOffset
-                ) {
-                    search.clearSelection()
-                    searchFieldIsFocused = true
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                searchBar
+                Divider()
+                if let selected = search.selectedMedia {
+                    TMDBAvailabilityView(
+                        model: model,
+                        media: selected,
+                        position: $detailPosition,
+                        offset: $detailOffset
+                    ) {
+                        search.clearSelection()
+                        searchFieldIsFocused = true
+                    }
+                } else {
+                    resultsView(commands: commands, suggestions: suggestions, prefix: prefix)
                 }
-            } else {
-                resultsView(commands: commands, suggestions: suggestions, prefix: prefix)
+            }
+            .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                let step = press.key == .downArrow ? 1 : -1
+                if search.selectedMedia == nil {
+                    moveSelection(by: step, in: ids, proxy: proxy)
+                } else {
+                    detailPosition.scrollTo(y: max(0, detailOffset + CGFloat(step) * 56))
+                }
+                return .handled
             }
         }
         .clipShape(.rect(cornerRadius: 26))
@@ -96,15 +110,6 @@ struct CommandPaletteView: View {
             searchFieldIsFocused = true
             detailPosition = ScrollPosition(y: 0)
             detailOffset = 0
-        }
-        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-            let step = press.key == .downArrow ? 1 : -1
-            if search.selectedMedia == nil {
-                moveSelection(by: step, in: ids)
-            } else {
-                detailPosition.scrollTo(y: max(0, detailOffset + CGFloat(step) * 56))
-            }
-            return .handled
         }
         .onKeyPress(.return) {
             guard search.selectedMedia == nil, selectedResult != nil else { return .ignored }
@@ -149,13 +154,12 @@ struct CommandPaletteView: View {
                 }
                 searchResultsSection(hasCommands: !commands.isEmpty)
             }
-            .scrollTargetLayout()
             .padding(8)
             .frame(maxWidth: .infinity)
         }
-        .scrollPosition(id: $scrollTarget, anchor: .center)
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentSize.height.rounded(.up)
+            // Lazy stacks refine their height estimate as rows scroll into view.
+            min(geometry.contentSize.height.rounded(.up), Self.maximumHeight)
         } action: { _, height in
             guard height > 0 else { return }
 
@@ -301,7 +305,7 @@ private extension CommandPaletteView {
         .frame(maxWidth: .infinity, minHeight: 180)
     }
 
-    private func moveSelection(by offset: Int, in ids: [ResultID]) {
+    private func moveSelection(by offset: Int, in ids: [ResultID], proxy: ScrollViewProxy) {
         guard !ids.isEmpty else {
             selectedResult = nil
             return
@@ -313,9 +317,9 @@ private extension CommandPaletteView {
             ids[0]
         }
 
+        pointerAtKeyPress = NSEvent.mouseLocation
         selectedResult = nextResult
-        // Rows can enter under a stationary pointer while scrolling. Only keyboard navigation requests a scroll.
-        scrollTarget = nextResult
+        proxy.scrollTo(nextResult)
     }
 
     private func activateSelection() {
@@ -359,10 +363,12 @@ private extension CommandPaletteView {
         }
         .buttonStyle(.plain)
         .id(id)
-        .onHover { hovering in
-            if hovering {
-                selectedResult = id
-            }
+        .onContinuousHover { phase in
+            // Scrolling can move a different row under a stationary pointer.
+            guard case .active = phase, pointerAtKeyPress != NSEvent.mouseLocation else { return }
+
+            if pointerAtKeyPress != nil { pointerAtKeyPress = nil }
+            if selectedResult != id { selectedResult = id }
         }
     }
 
