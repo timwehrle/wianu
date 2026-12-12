@@ -1,3 +1,10 @@
+import {
+	isDisneyPlusId,
+	isAppleTVId,
+	isNetflixId,
+	isPrimeVideoId,
+	isHBOMaxId
+} from './provider-ids.ts';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { identifierMisses, mediaIdentifiers } from './schema.ts';
@@ -6,17 +13,31 @@ export function isLetterboxdId(id: unknown): id is string {
 	return typeof id === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(id);
 }
 
+// Only providers registered here are exposed through either public endpoint.
+const providers = new Map<string, (id: unknown) => boolean>([
+	['letterboxd', isLetterboxdId],
+	['disneyplus', isDisneyPlusId],
+	['appletv', isAppleTVId],
+	['netflix', isNetflixId],
+	['primevideo', isPrimeVideoId],
+	['hbomax', isHBOMaxId]
+]);
+
 export function parseLookup(input: unknown) {
 	if (!input || typeof input !== 'object') {
 		return;
 	}
 	const { provider, ids } = input as Record<string, unknown>;
+	if (typeof provider !== 'string') {
+		return;
+	}
+	const validId = providers.get(provider);
 	if (
-		provider !== 'letterboxd' ||
+		!validId ||
 		!Array.isArray(ids) ||
 		ids.length < 1 ||
 		ids.length > 500 ||
-		!ids.every(isLetterboxdId)
+		!ids.every(validId)
 	) {
 		return;
 	}
@@ -49,12 +70,38 @@ export async function resolveIdentifiers(
 	};
 }
 
+export async function identifiersForMedia(
+	db: PostgresJsDatabase,
+	mediaType: 'movie' | 'tv',
+	tmdbId: number
+) {
+	const { provider, externalId } = mediaIdentifiers;
+	const rows = await db
+		.select({ provider, externalId })
+		.from(mediaIdentifiers)
+		.where(
+			and(
+				eq(mediaIdentifiers.mediaType, mediaType),
+				eq(mediaIdentifiers.tmdbId, tmdbId),
+				inArray(provider, [...providers.keys()])
+			)
+		)
+		.orderBy(provider, externalId);
+
+	const result: Record<string, string[]> = {};
+	for (const row of rows) {
+		(result[row.provider] ??= []).push(row.externalId);
+	}
+	return result;
+}
+
 export async function recordMisses(
 	db: PostgresJsDatabase,
 	provider: string,
 	ids: string[]
 ) {
-	if (!ids.length) {
+	// The review queue accepts Letterboxd short codes only.
+	if (provider !== 'letterboxd' || !ids.length) {
 		return;
 	}
 
