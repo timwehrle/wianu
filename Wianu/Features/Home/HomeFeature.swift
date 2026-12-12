@@ -13,7 +13,9 @@ struct HomeFeature: View {
 
     var body: some View {
         Color.black
-            .frame(height: 560)
+            .containerRelativeFrame(.vertical) { height, _ in
+                min(720, max(560, height * 0.66))
+            }
             .overlay {
                 HomeArtwork(
                     url: artworkURL,
@@ -49,28 +51,37 @@ struct HomeFeature: View {
                 .frame(height: 260)
                 .environment(\.colorScheme, colorScheme)
             }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(media.title)
-                        .font(.system(size: 38, weight: .bold))
-                        .lineLimit(2)
-                        .shadow(color: .black.opacity(0.7), radius: 4)
-                    Text([media.year, media.mediaType == .movie ? "Movie" : "TV Show"]
-                        .compactMap(\.self).joined(separator: " · "))
-                        .foregroundStyle(.secondary)
-                    if !media.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(media.overview)
-                            .font(.subheadline)
+            .overlay {
+                GeometryReader { geometry in
+                    let scale = min(1.5, max(1, min(geometry.size.width / 1200, geometry.size.height / 480)))
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(media.title)
+                            .font(.system(size: 38 * scale, weight: .bold))
                             .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .shadow(color: .black.opacity(0.7), radius: 4)
+                        Text(
+                            [media.year, media.mediaType == .movie ? "Movie" : "TV Show"]
+                                .compactMap(\.self).joined(separator: " · ")
+                        )
+                        .font(.system(size: 13 * scale))
+                        .foregroundStyle(.secondary)
+                        if !media.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(media.overview)
+                                .font(.system(size: 11 * scale))
+                                .lineLimit(2)
+                        }
+                        HomeFeatureAvailability(model: model, media: media)
+                        Button("Where to Watch", systemImage: "play.fill", action: action)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
                     }
-                    HomeFeatureAvailability(model: model, media: media)
-                    Button("Where to Watch", systemImage: "play.fill", action: action)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                    .frame(maxWidth: 420 * scale, alignment: .leading)
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 160)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
-                .frame(maxWidth: 420, alignment: .leading)
-                .padding(.horizontal, 32)
-                .padding(.bottom, 160)
             }
             .overlay(alignment: .topTrailing) {
                 if count > 1 {
@@ -146,7 +157,7 @@ private struct HomeFeatureAvailability: View {
                                 }
                             }
                         }
-                        .scrollIndicators(.hidden)
+                        .scrollIndicators(.never, axes: .horizontal)
                         Text("Availability by JustWatch")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
