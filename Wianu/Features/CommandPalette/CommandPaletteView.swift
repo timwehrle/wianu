@@ -11,41 +11,48 @@ struct CommandPaletteView: View {
     @State private var detailPosition = ScrollPosition(y: 0)
     @State private var detailOffset: CGFloat = 0
 
+    @State private var scopes: [ProviderScope] = []
     @State private var resultsHeight: CGFloat?
     @State private var selectedResult: ResultID?
     @State private var scrollTarget: ResultID?
 
     private enum ResultID: Hashable {
         case command(CommandPaletteAction)
-        case media(TMDBMediaResult.ID)
+        case scope(ProviderScope.ID)
+        case media(TMDBMediaResult.MediaKey)
+        case more
     }
 
     private var search: TMDBSearchModel {
         model.tmdbSearch
     }
 
-    private var commands: [CommandPaletteCommand] {
-        CommandCatalog.commands(
+    private func matchingCommands() -> [CommandPaletteCommand] {
+        guard search.scope == nil else { return [] }
+
+        return CommandCatalog.commands(
             matching: search.query,
             sites: model.siteStore.sites,
             continueWatchingQueues: model.sidebarContinueWatchingQueues
         )
     }
 
-    private var visibleResultIDs: [ResultID] {
-        commands.map { .command($0.action) }
-            + (canSelectMediaResults
-                ? search.results.map { .media($0.id) }
-                : [])
-    }
-
-    private var canSelectMediaResults: Bool {
-        !trimmedQuery.isEmpty
-            && !search.isSearching
-            && search.errorMessage == nil
+    private func visibleResultIDs(commands: [CommandPaletteCommand], suggestions: [ProviderScope]) -> [ResultID] {
+        var ids = commands.map { ResultID.command($0.action) }
+        ids += suggestions.map { .scope($0.id) }
+        ids += search.results.map { .media($0.mediaKey) }
+        if search.showsMoreButton { ids.append(.more) }
+        return ids
     }
 
     var body: some View {
+        let commands = matchingCommands()
+        let prefix = ProviderScope.normalize(search.query)
+        let suggestions = search.scope == nil && !prefix.isEmpty
+            ? scopes.filter { scope in scope.aliases.contains { $0.hasPrefix(prefix) } }
+            : []
+        let ids = visibleResultIDs(commands: commands, suggestions: suggestions)
+
         VStack(spacing: 0) {
             searchBar
             Divider()
@@ -60,25 +67,32 @@ struct CommandPaletteView: View {
                     searchFieldIsFocused = true
                 }
             } else {
-                resultsView
+                resultsView(commands: commands, suggestions: suggestions, prefix: prefix)
             }
         }
         .clipShape(.rect(cornerRadius: 26))
         .glassEffect(.regular, in: .rect(cornerRadius: 26))
         .onAppear {
             searchFieldIsFocused = true
-            selectedResult = visibleResultIDs.first
+            selectedResult = ids.first
+        }
+        .onChange(of: model.siteStore.sites, initial: true) { _, sites in
+            scopes = ProviderScope.options(for: sites)
+            guard let scope = search.scope else { return }
+
+            let replacement = scopes.first { $0.id == scope.id }
+            if replacement != scope { apply(replacement) }
         }
         .onChange(of: search.focusRequest) {
             searchFieldIsFocused = true
         }
-        .onChange(of: visibleResultIDs) { _, ids in
+        .onChange(of: ids) { _, ids in
             guard let selectedResult, ids.contains(selectedResult) else {
                 selectedResult = ids.first
                 return
             }
         }
-        .onChange(of: search.selectedMedia?.id) {
+        .onChange(of: search.selectedMedia?.mediaKey) {
             searchFieldIsFocused = true
             detailPosition = ScrollPosition(y: 0)
             detailOffset = 0
@@ -86,7 +100,7 @@ struct CommandPaletteView: View {
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             let step = press.key == .downArrow ? 1 : -1
             if search.selectedMedia == nil {
-                moveSelection(by: step)
+                moveSelection(by: step, in: ids)
             } else {
                 detailPosition.scrollTo(y: max(0, detailOffset + CGFloat(step) * 56))
             }
@@ -98,10 +112,19 @@ struct CommandPaletteView: View {
             activateSelection()
             return .handled
         }
+        .onKeyPress(keys: [.space, .delete, KeyEquivalent("\u{7F}")]) { press in
+            guard searchFieldIsFocused, search.query.isEmpty, search.scope != nil else { return .ignored }
+
+            // A space immediately after a recognized prefix separates it from the title.
+            if press.key != .space { apply(nil) }
+            return .handled
+        }
         .onKeyPress(.escape) {
             if search.selectedMedia != nil {
                 search.clearSelection()
                 searchFieldIsFocused = true
+            } else if search.scope != nil {
+                apply(nil)
             } else {
                 onDismiss()
             }
@@ -109,47 +132,22 @@ struct CommandPaletteView: View {
         }
     }
 
-    private var searchBar: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.title)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField(
-                "Search Wianu",
-                text: Bindable(search).query
-            )
-            .textFieldStyle(.plain)
-            .font(.title)
-            .focused($searchFieldIsFocused)
-            .onChange(of: search.query) { search.queryChanged() }
-            if !search.query.isEmpty {
-                Button {
-                    search.query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("Clear Search")
-                .help("Clear Search")
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-    }
-
-    private var resultsView: some View {
+    private func resultsView(
+        commands: [CommandPaletteCommand], suggestions: [ProviderScope], prefix: String
+    ) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if !commands.isEmpty {
+                if !commands.isEmpty || !suggestions.isEmpty {
                     sectionHeader("Actions")
 
                     ForEach(commands) { command in
                         commandRow(command)
                     }
                 }
-                searchResultsSection
+                ForEach(suggestions) { scope in
+                    scopeRow(scope, prefix: prefix)
+                }
+                searchResultsSection(hasCommands: !commands.isEmpty)
             }
             .scrollTargetLayout()
             .padding(8)
@@ -171,11 +169,11 @@ struct CommandPaletteView: View {
     }
 
     @ViewBuilder
-    private var searchResultsSection: some View {
-        if !trimmedQuery.isEmpty || search.mediaLink != nil {
-            sectionHeader("Movies & TV")
+    private func searchResultsSection(hasCommands: Bool) -> some View {
+        if search.scope != nil || !search.trimmedQuery.isEmpty || search.mediaLink != nil {
+            sectionHeader(search.scope == nil ? "Movies & TV" : "Movies & TV · \(search.selectedRegion) · JustWatch")
             mediaResults
-        } else if commands.isEmpty {
+        } else if !hasCommands {
             compactMessage(
                 "No actions available",
                 systemImage: "command",
@@ -189,46 +187,57 @@ struct CommandPaletteView: View {
         if search.isSearching {
             HStack {
                 Spacer()
-                ProgressView("Searching TMDB…").padding(24)
+                ProgressView(search.scope == nil ? "Searching TMDB…" : "Checking availability…").padding(24)
                 Spacer()
             }
-        } else if let error = search.errorMessage {
+        } else if !search.results.isEmpty || search.showsMoreButton || search.isLoadingMore {
+            mediaResultRows
+        } else if let error = search.searchError {
             TMDBErrorView(search: search, error: error)
                 .frame(minHeight: 180)
-        } else if search.results.isEmpty {
-            compactMessage(
-                "No TMDB results",
-                systemImage: "magnifyingglass",
-                description: "Try another title or check the spelling."
-            )
         } else {
-            mediaResultRows
+            compactMessage(
+                search.scope.map { "No matches on \($0.name)" } ?? "No TMDB results",
+                systemImage: "magnifyingglass",
+                description: search.scope == nil
+                    ? "Try another title or check the spelling."
+                    : "Try another title or remove the filter to search all services."
+            )
         }
     }
 
     @ViewBuilder
     private var mediaResultRows: some View {
-        ForEach(search.results) { item in
-            resultButton(id: .media(item.id), action: { search.select(item) }, content: {
+        ForEach(search.results, id: \.mediaKey) { item in
+            resultButton(id: .media(item.mediaKey), action: { search.select(item) }, content: {
                 paletteMediaRow(
                     item: item,
                     posterURL: search.imageConfiguration?.posterURL(path: item.posterPath)
                 )
             })
             .onAppear {
-                search.loadMoreIfNeeded(after: item)
+                if item.mediaKey == search.results.last?.mediaKey, !search.showsMoreButton {
+                    search.loadMore()
+                }
             }
         }
         if search.isLoadingMore {
             ProgressView().padding()
+        } else if search.showsMoreButton {
+            if let error = search.searchError {
+                Text(error).foregroundStyle(.secondary).padding(.horizontal)
+            }
+            resultButton(id: .more, action: search.loadMore) {
+                Label(search.searchError == nil ? "Check more titles" : "Retry", systemImage: "arrow.down.circle")
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+            }
         }
     }
+}
 
-    private var trimmedQuery: String {
-        search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
+private extension CommandPaletteView {
+    func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -292,8 +301,7 @@ struct CommandPaletteView: View {
         .frame(maxWidth: .infinity, minHeight: 180)
     }
 
-    private func moveSelection(by offset: Int) {
-        let ids = visibleResultIDs
+    private func moveSelection(by offset: Int, in ids: [ResultID]) {
         guard !ids.isEmpty else {
             selectedResult = nil
             return
@@ -314,8 +322,14 @@ struct CommandPaletteView: View {
         switch selectedResult {
         case let .command(action):
             onAction(action)
+        case let .scope(id):
+            if let scope = scopes.first(where: { $0.id == id }) {
+                apply(scope, query: "")
+            }
+        case .more:
+            search.loadMore()
         case let .media(id):
-            guard let media = search.results.first(where: { $0.id == id })
+            guard let media = search.results.first(where: { $0.mediaKey == id })
             else {
                 return
             }
@@ -376,6 +390,13 @@ private extension CommandPaletteView {
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
+            if let names = search.providerNames[item.mediaKey] {
+                Text(names)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: 150, alignment: .trailing)
+            }
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.tertiary)
@@ -383,5 +404,117 @@ private extension CommandPaletteView {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+    }
+}
+
+private extension CommandPaletteView {
+    func apply(_ scope: ProviderScope?, query: String? = nil) {
+        search.update(query: query ?? search.query, scope: scope)
+        searchFieldIsFocused = true
+    }
+
+    func editQuery(_ text: String) {
+        if let scope = search.scope {
+            search.update(query: String(text.drop(while: \.isWhitespace)), scope: scope)
+        } else if let parsed = ProviderScope.parse(text, options: scopes) {
+            apply(parsed.scope, query: parsed.title)
+        } else {
+            search.update(query: text, scope: nil)
+        }
+    }
+
+    var searchBar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.title)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            if let scope = search.scope {
+                scopeChip(scope)
+            }
+            TextField("Search Wianu", text: Binding(get: { search.query }, set: editQuery))
+                .textFieldStyle(.plain)
+                .font(.title)
+                .focused($searchFieldIsFocused)
+            if !search.query.isEmpty {
+                Button {
+                    apply(search.scope, query: "")
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Clear Search")
+                .help("Clear Search")
+            }
+            if !scopes.isEmpty { scopeMenu }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+
+    var scopeMenu: some View {
+        Menu {
+            Picker("Search in", selection: Binding(
+                get: { search.scope?.id },
+                set: { id in apply(scopes.first { $0.id == id }) }
+            )) {
+                Text("All titles").tag(ProviderScope.ID?.none)
+                ForEach(scopes) { scope in
+                    Text(scope.name).tag(Optional(scope.id))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label("Filter by service", systemImage: "line.3.horizontal.decrease.circle")
+                .labelStyle(.iconOnly)
+                .font(.title2)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Filter by service")
+    }
+
+    @ViewBuilder
+    func scopeIcon(_ scope: ProviderScope) -> some View {
+        if scope.id == .mine {
+            Image(systemName: "play.tv")
+        } else {
+            FaviconView(url: scope.url)
+        }
+    }
+
+    func scopeChip(_ scope: ProviderScope) -> some View {
+        Button {
+            apply(nil)
+        } label: {
+            HStack(spacing: 6) {
+                scopeIcon(scope)
+                Text(scope.name).lineLimit(1)
+                Image(systemName: "xmark").font(.caption.bold())
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.quaternary, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove \(scope.name) filter")
+        .help("Search all titles")
+    }
+
+    func scopeRow(_ scope: ProviderScope, prefix: String) -> some View {
+        resultButton(id: .scope(scope.id), action: { apply(scope, query: "") }, content: {
+            HStack(spacing: 12) {
+                scopeIcon(scope).frame(width: 30, height: 30)
+                Text("Search \(scope.name)…").font(.body.weight(.medium))
+                Spacer()
+                if let alias = scope.aliases.first(where: { $0.hasPrefix(prefix) }) {
+                    Text("\(alias):").foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+        })
     }
 }

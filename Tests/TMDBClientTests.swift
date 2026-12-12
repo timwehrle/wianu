@@ -75,8 +75,7 @@ struct LinkedMediaTests {
     @Test func `returning from linked media restores search results`() async throws {
         let defaults = try #require(UserDefaults(suiteName: "TMDBClientTests.link.\(UUID().uuidString)"))
         let model = TMDBSearchModel(client: TMDBClient(session: LinkedMediaSession()), userDefaults: defaults)
-        model.query = "Dune"
-        model.queryChanged()
+        model.update(query: "Dune")
         model.openMedia(id: 238, type: .movie)
 
         await model.waitForCurrentSearch()
@@ -180,13 +179,12 @@ struct TMDBClientTests {
             userDefaults: defaults
         )
 
-        model.query = "Dune"
-        model.queryChanged()
+        model.update(query: "Dune")
 
         #expect(model.isSearching)
         await model.waitForCurrentSearch()
 
-        #expect(model.errorMessage == nil)
+        #expect(model.searchError == nil)
         #expect(!model.isSearching)
     }
 
@@ -199,14 +197,12 @@ struct TMDBClientTests {
             userDefaults: defaults
         )
 
-        model.query = "Dune"
-        model.queryChanged()
+        model.update(query: "Dune")
         #expect(model.isSearching)
         #expect(model.results.isEmpty)
-        #expect(model.errorMessage == nil)
+        #expect(model.searchError == nil)
 
-        model.query = ""
-        model.queryChanged()
+        model.update(query: "")
         #expect(!model.isSearching)
         #expect(!model.isLoadingMore)
         #expect(model.results.isEmpty)
@@ -485,8 +481,8 @@ struct WhatToWatchAvailabilityTests {
             .flatrate: [netflixAds, disney], .ads: [netflixAds], .rent: [rental]
         ])
         let netflix = TMDBProviderReference(id: 8, name: "Netflix")
-        #expect(whatToWatchStreamingProviders(availability, selectedProviders: [netflix]) == [netflixAds])
-        #expect(whatToWatchStreamingProviders(availability, selectedProviders: []).isEmpty)
+        #expect(availability.streamingProviders(matching: [netflix]) == [netflixAds])
+        #expect(availability.streamingProviders(matching: []).isEmpty)
     }
 }
 

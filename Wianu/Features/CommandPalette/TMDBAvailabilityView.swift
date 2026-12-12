@@ -108,7 +108,7 @@ struct TMDBAvailabilityView: View {
         if search.isLoadingProviders {
             ProgressView("Loading availability…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = search.errorMessage {
+        } else if let error = search.availabilityError {
             TMDBErrorView(search: search, error: error)
         } else if let availability = search.availability {
             availabilityContent(availability)

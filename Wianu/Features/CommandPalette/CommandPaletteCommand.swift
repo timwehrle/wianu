@@ -31,23 +31,21 @@ enum CommandCatalog {
         sites: [SavedSite],
         continueWatchingQueues: [ContinueWatchingController]
     ) -> [CommandPaletteCommand] {
-        let trimmedQuery = query.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
+        let normalizedQuery = normalize(query)
         let general = generalCommands
         let siteCommands = sites.map { openSiteCommand($0) }
-        let continueCommands = continueWatchingQueues.flatMap { queue in
-            queue.entries.map { continueWatchingCommand($0, service: queue.adapter) }
+        let continueCommands = continueWatchingQueues.lazy.flatMap { queue in
+            queue.entries.lazy.map { continueWatchingCommand($0, service: queue.adapter) }
         }
 
-        guard !trimmedQuery.isEmpty else {
+        guard !normalizedQuery.isEmpty else {
             return general + siteCommands
                 + Array(continueCommands.prefix(5))
         }
 
         return (general + siteCommands + continueCommands)
             .compactMap { command -> (CommandPaletteCommand, Int)? in
-                score(command, for: trimmedQuery).map {
+                score(command, for: normalizedQuery).map {
                     (
                         command,
                         $0 + rankingAdjustment(for: command)
@@ -108,11 +106,8 @@ enum CommandCatalog {
 
     private static func score(
         _ command: CommandPaletteCommand,
-        for query: String
+        for normalizedQuery: String
     ) -> Int? {
-        let normalizedQuery = normalize(query)
-        guard !normalizedQuery.isEmpty else { return 0 }
-
         let title = normalize(command.title)
         if title == normalizedQuery {
             return 400
@@ -178,5 +173,51 @@ enum CommandCatalog {
                 locale: .current
             )
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+struct ProviderScope: Identifiable, Equatable {
+    enum ScopeID: Hashable {
+        case mine
+        case site(SavedSite.ID)
+    }
+
+    let id: ScopeID
+    let name: String
+    let url: URL?
+    let providers: [TMDBProviderReference]
+    let aliases: [String]
+
+    static func options(for sites: [SavedSite]) -> [Self] {
+        let options = sites.filter { !$0.tmdbProviders.isEmpty }.map { site in
+            let aliases = [site.name] + site.tmdbProviders.flatMap { provider in
+                [provider.name] + provider.searchAliases
+            }
+            return Self(
+                id: .site(site.id), name: site.name, url: site.url,
+                providers: site.tmdbProviders, aliases: aliases.map { normalize($0) }.filter { !$0.isEmpty }
+            )
+        }
+        guard !options.isEmpty else { return [] }
+
+        var seen = Set<Int>()
+        let providers = options.flatMap(\.providers).filter { seen.insert($0.id).inserted }
+        return [Self(id: .mine, name: "My services", url: nil, providers: providers, aliases: ["mine", "my services"])]
+            + options
+    }
+
+    static func parse(_ text: String, options: [Self]) -> (scope: Self, title: String)? {
+        guard let colon = text.firstIndex(of: ":") else { return nil }
+
+        let prefix = normalize(String(text[..<colon]))
+        let matches = options.filter { $0.aliases.contains(prefix) }
+        guard let scope = matches.first, matches.count == 1 || prefix == "mine" else { return nil }
+
+        return (scope, String(text[text.index(after: colon)...].drop(while: \.isWhitespace)))
+    }
+
+    static func normalize(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 }
