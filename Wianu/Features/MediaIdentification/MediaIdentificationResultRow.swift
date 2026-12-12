@@ -17,9 +17,11 @@ struct MediaIdentificationResultRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 4) {
                 Text(media.title).font(.headline)
-                Text([media.year, media.mediaType == .movie ? "Movie" : "TV Show"].compactMap(\.self)
-                    .joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    [media.year, media.mediaType == .movie ? "Movie" : "TV Show"].compactMap(\.self)
+                        .joined(separator: " · ")
+                )
+                .font(.caption).foregroundStyle(.secondary)
                 if !media.overview.isEmpty {
                     Text(media.overview).font(.callout).foregroundStyle(.secondary).lineLimit(3)
                 }

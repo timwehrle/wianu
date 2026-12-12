@@ -24,8 +24,7 @@ enum StreamingSearchURL {
         }
 
         let allowedCharacters = CharacterSet(
-            charactersIn:
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+            charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
         )
         guard let encodedQuery = trimmedQuery.addingPercentEncoding(
             withAllowedCharacters: allowedCharacters
@@ -54,8 +53,7 @@ enum StreamingSearchPreset {
         ),
         Preset(
             domain: "primevideo.com",
-            template:
-            "https://www.primevideo.com/search/ref=atv_nb_sr?phrase={query}"
+            template: "https://www.primevideo.com/search/ref=atv_nb_sr?phrase={query}"
         ),
         Preset(
             domain: "amazon.de",

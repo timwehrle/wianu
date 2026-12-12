@@ -10,6 +10,7 @@ struct HomeView: View {
 
     @State private var weeklyState: WeeklyState = .loading
     @State private var loadRequest = 0
+    @State private var layout = HomeShelfLayout(width: 0)
     @State private var featuredID: Int?
     @AppStorage("hasDismissedWelcome") private var hasDismissedWelcome = false
     @State private var showingGettingStarted = false
@@ -17,8 +18,8 @@ struct HomeView: View {
 
     init(model: AppModel) {
         self.model = model
-        _showingInitialWelcome = State(initialValue:
-            !UserDefaults.standard.bool(forKey: "hasDismissedWelcome") && model.siteStore.sites.isEmpty
+        _showingInitialWelcome = State(
+            initialValue: !UserDefaults.standard.bool(forKey: "hasDismissedWelcome") && model.siteStore.sites.isEmpty
         )
     }
 
@@ -58,9 +59,11 @@ struct HomeView: View {
             }
             .padding(.bottom, showsWelcome ? 0 : 32)
             .padding(.top, !showsWelcome && featured == nil ? 24 : 0)
-            .frame(maxWidth: 1280)
             .frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: HomeShelfLayout.self) { geometry in
+            HomeShelfLayout(width: geometry.size.width)
+        } action: { layout = $0 }
         .background(Color(nsColor: .windowBackgroundColor))
         .ignoresSafeArea(.container, edges: showsFeatureBehindToolbar ? .top : [])
         .toolbarBackground(showsFeatureBehindToolbar ? .hidden : .automatic, for: .windowToolbar)
@@ -116,10 +119,15 @@ struct HomeView: View {
             if movies.isEmpty {
                 information("No picks available this week.")
             } else {
-                HomeShelf(title: "Wianu Weekly", subtitle: "A few things worth watching", isNumbered: true) {
+                HomeShelf(
+                    title: "Wianu Weekly",
+                    subtitle: "A few things worth watching",
+                    layout: layout,
+                    isNumbered: true
+                ) {
                     ForEach(Array(movies.enumerated()), id: \.element.id) { index, media in
-                        HStack(alignment: .bottom, spacing: -16) {
-                            HomeShelfNumber(number: index + 1)
+                        HStack(alignment: .bottom, spacing: 0) {
+                            HomeShelfNumber(number: index + 1, width: layout.numberWidth)
                             card(media, actionLabel: "Find Providers") { model.openWeeklyPick(media) }
                         }
                     }
@@ -145,7 +153,7 @@ struct HomeView: View {
             } else if items.isEmpty {
                 information("Identify your saved titles from the sidebar to show them in Watchlist.")
             } else {
-                HomeShelf(title: "Watchlist") {
+                HomeShelf(title: "Watchlist", layout: layout) {
                     ForEach(items, id: \.id) { item in
                         card(item.media, actionLabel: "Find Providers") { showProviders(for: item.media) }
                     }
@@ -168,6 +176,7 @@ struct HomeView: View {
         HomePosterCard(
             media: media,
             posterURL: model.tmdbSearch.imageConfiguration?.posterURL(path: media.posterPath),
+            width: layout.posterWidth,
             actionLabel: actionLabel,
             action: action
         )

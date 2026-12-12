@@ -14,7 +14,7 @@
 	/>
 </svelte:head>
 
-<HomeHero />
+<HomeHero movies={data.movies} />
 <WeeklyPreview
 	movies={data.movies}
 	selection={data.selection}

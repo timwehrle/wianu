@@ -137,11 +137,11 @@ jobs:
           xcode-select --print-path
           xcodebuild -version
 
-      - name: Install code quality tools
-        run: brew install swiftformat swiftlint
+      - name: Install SwiftLint
+        run: brew install swiftlint
 
       - name: Verify formatting
-        run: swiftformat . --lint --reporter github-actions-log
+        run: make swift-format-check
 
       - name: Run SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging

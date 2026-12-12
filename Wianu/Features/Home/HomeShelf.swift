@@ -1,13 +1,30 @@
 import SwiftUI
 
-enum HomeShelfLayout {
-    static let posterWidth: CGFloat = 180
+nonisolated struct HomeShelfLayout: Equatable, Sendable {
+    static let inset: CGFloat = 32
     static let spacing: CGFloat = 20
+    static let weeklySpacing: CGFloat = 28
+
+    let posterWidth: CGFloat
+    var numberWidth: CGFloat {
+        posterWidth / 2
+    }
+
+    var weeklyStride: CGFloat {
+        posterWidth + numberWidth + Self.weeklySpacing
+    }
+
+    init(width: CGFloat) {
+        // Each of the five Weekly picks reserves half a poster for its number.
+        let available = width - 2 * Self.inset - 4 * Self.weeklySpacing
+        posterWidth = max(120, (available / 7.5).rounded(.down))
+    }
 }
 
 struct HomeShelf<Content: View>: View {
     let title: String
     var subtitle: String?
+    let layout: HomeShelfLayout
     var isNumbered = false
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,18 +43,20 @@ struct HomeShelf<Content: View>: View {
                     }
                 }
                 Spacer()
-                HStack(spacing: 8) {
-                    HomeNavigationButton("Previous Titles", systemImage: "chevron.left") { page(by: -1) }
-                        .disabled(isAtStart)
-                    HomeNavigationButton("Next Titles", systemImage: "chevron.right") { page(by: 1) }
-                        .disabled(isAtEnd)
+                if metrics.maximumOffset > 0 {
+                    HStack(spacing: 8) {
+                        HomeNavigationButton("Previous Titles", systemImage: "chevron.left") { page(by: -1) }
+                            .disabled(isAtStart)
+                        HomeNavigationButton("Next Titles", systemImage: "chevron.right") { page(by: 1) }
+                            .disabled(isAtEnd)
+                    }
+                    .accessibilityLabel("\(title) navigation")
                 }
-                .accessibilityLabel("\(title) navigation")
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, HomeShelfLayout.inset)
             ScrollView(.horizontal) {
-                LazyHStack(spacing: isNumbered ? 28 : HomeShelfLayout.spacing) { content }
-                    .padding(.horizontal, 32)
+                LazyHStack(spacing: isNumbered ? HomeShelfLayout.weeklySpacing : HomeShelfLayout.spacing) { content }
+                    .padding(.horizontal, HomeShelfLayout.inset)
                     .padding(.vertical, 4)
                     .overlay(alignment: .leading) {
                         Color.clear.frame(width: 1)
@@ -48,8 +67,8 @@ struct HomeShelf<Content: View>: View {
                             .onScrollVisibilityChange(threshold: 1) { isAtEnd = $0 }
                     }
             }
-            .frame(height: 290)
-            .scrollIndicators(.visible, axes: .horizontal)
+            .frame(height: layout.posterWidth * 1.5 + 8)
+            .scrollIndicators(.never, axes: .horizontal)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .scrollPosition($position)
             .onScrollGeometryChange(for: HomeShelfScrollMetrics.self) { geometry in
@@ -68,7 +87,8 @@ struct HomeShelf<Content: View>: View {
 
     private func page(by direction: CGFloat) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-            position.scrollTo(x: metrics.destination(direction: direction) - metrics.leadingInset)
+            let stride = isNumbered ? layout.weeklyStride : layout.posterWidth + HomeShelfLayout.spacing
+            position.scrollTo(x: metrics.destination(direction: direction, cardStride: stride) - metrics.leadingInset)
         }
     }
 }
@@ -83,9 +103,8 @@ struct HomeShelfScrollMetrics: Equatable {
         max(0, contentWidth - viewportWidth)
     }
 
-    func destination(direction: CGFloat) -> CGFloat {
+    func destination(direction: CGFloat, cardStride: CGFloat) -> CGFloat {
         // Keep one card overlapping between pages to preserve the reader's place.
-        let cardStride = HomeShelfLayout.posterWidth + HomeShelfLayout.spacing
         let pageWidth = max(cardStride, viewportWidth - cardStride)
         return min(maximumOffset, max(0, offset + direction * pageWidth))
     }

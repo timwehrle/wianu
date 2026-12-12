@@ -17,11 +17,13 @@ struct SupportPromptView: View {
             Text("Enjoying Wianu?")
                 .font(.title2.bold())
 
-            Text("I'm Tim, the developer behind Wianu. If it's made your movie nights a little easier, "
-                + "consider supporting my work. Your support helps me keep building and improving the app.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "I'm Tim, the developer behind Wianu. If it's made your movie nights a little easier, "
+                    + "consider supporting my work. Your support helps me keep building and improving the app."
+            )
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             Button("Support Wianu") {
                 onSupport()

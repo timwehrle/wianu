@@ -1,19 +1,37 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { WeeklyMovie } from '#lib/weekly/types.js';
+	import { year } from './weekly/utils';
 	import ScrollReveal from '#lib/components/ScrollReveal.svelte';
 	import Eyebrow from '#lib/components/Eyebrow.svelte';
 	import DownloadButton from './DownloadButton.svelte';
 	import FeatureCard from './FeatureCard.svelte';
+
+	let { movies }: { movies: WeeklyMovie[] } = $props();
+	const featured = $derived(movies.find((movie) => movie.backdropPath));
 </script>
 
 <figure
 	class="hero-backdrop relative isolate m-1 flex min-h-[66svh] items-end overflow-hidden bg-ink text-paper sm:m-3"
 >
-	<enhanced:img
-		class="absolute inset-0 -z-10 h-full w-full object-cover"
-		src="#lib/assets/trip-to-the-moon-1902.jpg"
-		alt="A production still from Georges Méliès's A Trip to the Moon"
-		fetchpriority="high"
-	/>
+	{#if featured?.backdropPath}
+		<img
+			class="absolute inset-0 -z-10 h-full w-full object-cover"
+			src={resolve('/(api)/images/tmdb/[size]/[file]', {
+				size: 'w1280',
+				file: featured.backdropPath.slice(1)
+			})}
+			alt=""
+			fetchpriority="high"
+		/>
+	{:else}
+		<enhanced:img
+			class="absolute inset-0 -z-10 h-full w-full object-cover"
+			src="#lib/assets/trip-to-the-moon-1902.jpg"
+			alt="A production still from Georges Méliès's A Trip to the Moon"
+			fetchpriority="high"
+		/>
+	{/if}
 	<div class="absolute inset-0 -z-10 bg-black/55"></div>
 	<div
 		class="pointer-events-none absolute inset-0 -z-10 bg-[url(/textures/film-grain.svg)] opacity-35 mix-blend-soft-light"
@@ -37,14 +55,24 @@
 				<DownloadButton light />
 			</div>
 		</div>
-		<Eyebrow class="mt-16 text-white/80 sm:mt-24">
-			<a
-				class="text-inherit underline underline-offset-4"
-				href="https://commons.wikimedia.org/wiki/File:M%C3%A9li%C3%A8s_Trip_to_the_Moon_cannon_still.jpg"
-				target="_blank"
-				rel="noopener noreferrer"
-				>A Trip to the Moon (1902) · Georges Méliès · Wikimedia Commons</a
-			>
+		<Eyebrow class="mt-16 text-white/80 sm:mt-24 text-right">
+			{#if featured}
+				<a
+					class="text-inherit underline underline-offset-4"
+					href={resolve(`weekly#movie-${featured.id}`)}
+					>{featured.title}{featured.releaseDate
+						? ` (${year(featured.releaseDate)})`
+						: ''} · Wianu Weekly</a
+				>
+			{:else}
+				<a
+					class="text-inherit underline underline-offset-4"
+					href="https://commons.wikimedia.org/wiki/File:M%C3%A9li%C3%A8s_Trip_to_the_Moon_cannon_still.jpg"
+					target="_blank"
+					rel="noopener noreferrer"
+					>A Trip to the Moon (1902) · Georges Méliès · Wikimedia Commons</a
+				>
+			{/if}
 		</Eyebrow>
 	</div>
 </figure>

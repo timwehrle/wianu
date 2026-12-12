@@ -262,7 +262,7 @@ struct TMDBClientTests {
         let client = try TMDBClient(
             session: session,
             baseURL: #require(URL(string: "https://example.test/v1")),
-            language: "de-DE"
+            language: "en_US@rg=dezzzz"
         )
 
         let page = try await client.search(query: "A & B")
@@ -272,6 +272,7 @@ struct TMDBClientTests {
         let request = await session.capturedRequest()
         #expect(request?.value(forHTTPHeaderField: "Authorization") == nil)
         let components = try URLComponents(url: #require(request?.url), resolvingAgainstBaseURL: false)
+        #expect(components?.queryItems?.contains(URLQueryItem(name: "language", value: "en-US")) == true)
         #expect(components?.queryItems?.contains(URLQueryItem(name: "query", value: "A & B")) == true)
         #expect(components?.queryItems?.contains(URLQueryItem(name: "include_adult", value: "false")) == true)
     }

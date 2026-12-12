@@ -383,24 +383,39 @@ private func waitForTitle(_ title: String, in session: BrowserSession) async thr
 @MainActor
 @Suite("Home shelf scrolling")
 struct HomeShelfScrollingTests {
+    @Test(arguments: [CGFloat(1076), 1200, 1440, 1920, 2560])
+    func `five weekly picks fill the available width`(width: CGFloat) {
+        let layout = HomeShelfLayout(width: width)
+        let used = 5 * (layout.posterWidth + layout.numberWidth)
+            + 4 * HomeShelfLayout.weeklySpacing + 2 * HomeShelfLayout.inset
+        #expect(used <= width)
+        #expect(width - used < 8)
+    }
+
+    @Test func `narrow windows keep weekly posters readable and scrollable`() {
+        let layout = HomeShelfLayout(width: 800)
+        #expect(layout.posterWidth >= 120)
+        #expect(5 * layout.weeklyStride - HomeShelfLayout.weeklySpacing > 800)
+    }
+
     @Test func `short shelves cannot scroll past their content`() {
         let metrics = HomeShelfScrollMetrics(offset: 0, viewportWidth: 1000, contentWidth: 464)
         #expect(metrics.maximumOffset == 0)
-        #expect(metrics.destination(direction: 1) == 0)
-        #expect(metrics.destination(direction: -1) == 0)
+        #expect(metrics.destination(direction: 1, cardStride: 200) == 0)
+        #expect(metrics.destination(direction: -1, cardStride: 200) == 0)
     }
 
     @Test func `paging reaches both ends without overshooting`() {
         let nearEnd = HomeShelfScrollMetrics(offset: 1900, viewportWidth: 800, contentWidth: 3000)
-        #expect(nearEnd.destination(direction: 1) == nearEnd.maximumOffset)
+        #expect(nearEnd.destination(direction: 1, cardStride: 200) == nearEnd.maximumOffset)
         let nearStart = HomeShelfScrollMetrics(offset: 100, viewportWidth: 800, contentWidth: 3000)
-        #expect(nearStart.destination(direction: -1) == 0)
+        #expect(nearStart.destination(direction: -1, cardStride: 200) == 0)
     }
 
     @Test func `resizing the window keeps paging inside the new bounds`() {
         let resized = HomeShelfScrollMetrics(offset: 2200, viewportWidth: 1400, contentWidth: 3000)
-        #expect(resized.destination(direction: 1) <= resized.maximumOffset)
-        #expect(resized.destination(direction: -1) >= 0)
+        #expect(resized.destination(direction: 1, cardStride: 200) <= resized.maximumOffset)
+        #expect(resized.destination(direction: -1, cardStride: 200) >= 0)
     }
 }
 

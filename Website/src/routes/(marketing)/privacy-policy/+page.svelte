@@ -8,146 +8,37 @@
 	<title>Privacy Policy - wianu</title>
 	<meta
 		name="description"
-		content="How the Wianu website, API, and app analytics process data, and how to exercise your privacy rights."
+		content="How Wianu handles searches, watchlist imports and analytics, and how to manage your privacy settings."
 	/>
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-8 text-sm text-secondary">Last updated: 11 December 2026</p>
+	<p class="mb-8 text-sm text-secondary">Last updated 12 December 2026</p>
 	<section>
-		<h2>Scope and controller</h2>
+		<h2>Who handles your data</h2>
 		<p>
-			This policy covers the Wianu website, its API, and app usage analytics.
-			The controller responsible for processing personal data is:
+			This notice covers the Wianu website, our API, app analytics and update
+			requests. Tim Wehrle is the data controller.
 		</p>
-		<address>
-			<ul>
-				<li>Tim Wehrle</li>
-				<li>Senefelderstraße 37A</li>
-				<li>70176 Stuttgart</li>
-				<li>Germany</li>
-				<li><a href="mailto:hello@wianu.com">hello@wianu.com</a></li>
-			</ul>
+		<address class="mt-4">
+			Tim Wehrle<br />
+			Senefelderstraße 37A, 70176 Stuttgart, Germany<br />
+			<a href="mailto:hello@wianu.com">hello@wianu.com</a>
 		</address>
-		<p>
-			This notice also applies when the Wianu app contacts our API. It does not
-			cover the app's local storage, embedded browser, or update service. The
-			website's analytics choice does not change the app's analytics setting.
-			Streaming services accessed through the app provide their own privacy
-			notices.
-		</p>
-	</section>
-	<section>
-		<h2>Hosting and technical data</h2>
-		<p>
-			The website is self-managed on infrastructure provided by Hetzner in
-			Nuremberg, Germany. Hosting involves processing connection data, including
-			your IP address, to deliver the website.
-		</p>
-		<p>
-			The application records the time, request identifier, HTTP method, route,
-			response status, and processing duration for requests. The hosting
-			infrastructure may also process IP addresses, requested URLs, browser
-			information, and technical errors in access or error logs.
-		</p>
-		<p>
-			We process this information to operate the website, diagnose errors, and
-			protect it against abuse. The legal basis is Article 6(1)(f) GDPR, based
-			on our legitimate interest in a secure, reliable service. Technical
-			records are retained only for as long as needed for these purposes,
-			including investigating security incidents, or to meet legal obligations.
-		</p>
-		<p>
-			For API abuse prevention, IP addresses are held temporarily in application
-			memory. Inactive entries become eligible for removal after ten minutes and
-			are cleared during subsequent API traffic. Admin login attempts are also
-			limited using temporary IP-based records.
-		</p>
-		<p>
-			Our API receives movie and TV search terms, requested media identifiers,
-			language and region preferences when you use discovery features. It sends
-			these parameters to TMDB from our server to retrieve results. It does not
-			forward your IP address, cookies, or browser headers with these requests.
-			Search responses are cached for up to two minutes and media details for up
-			to 30 minutes; expired cache entries are no longer served and are removed
-			when accessed or evicted. This processing provides the discovery feature
-			you request, under Article 6(1)(b) GDPR.
-		</p>
-		<p>
-			When you import a Letterboxd watchlist, the app sends batches of short
-			film identifiers to our API to look up TMDB matches. Our API checks these
-			identifiers against a shared mapping table. For film IDs without a match,
-			we store the provider, film ID, request count and last request time to
-			prioritize missing matches. We keep up to 10,000 entries and remove
-			entries inactive for over 90 days when we record new misses. These records
-			contain no user or device identifiers. The app requests movie details by
-			TMDB ID or searches by title and year when needed. The CSV stays on your
-			Mac.
-		</p>
-		<p>
-			Further information: <a
-				href="https://www.hetzner.com/legal/privacy-policy/"
-				target="_blank"
-				rel="noopener noreferrer">Hetzner's privacy policy</a
-			>.
-		</p>
-	</section>
-	<section>
-		<h2>Cookies and privacy preferences</h2>
-		<p>
-			The website does not use advertising trackers or marketing cookies. Fonts
-			are hosted on our own server.
-		</p>
-		<p>
-			We store your analytics choice in a necessary first-party cookie named
-			<code>wianu_analytics_consent</code> for 180 days. Its value records only whether
-			you allowed or rejected website analytics and the preference version. It is
-			not a visitor identifier. You can change the choice at any time using “Privacy
-			settings” in the footer. Storing the choice is based on § 25(2)(2) TDDDG; processing
-			it is based on our legitimate interest in respecting your privacy preferences
-			under Article 6(1)(f) GDPR.
+		<p class="mt-4">
+			Streaming services you open in Wianu handle your data under their own
+			privacy policies.
 		</p>
 	</section>
 	<section
 		id="analytics-settings"
 		class="scroll-mt-(--page-top)"
 	>
-		<h2>Umami analytics</h2>
+		<h2>Website analytics</h2>
 		<p>
-			Only if you allow it, we use Umami to understand how visitors use this
-			website and improve its content. The analytics service is self-hosted by
-			us at
-			<code>analytics.timwehrle.de</code> on Hetzner infrastructure in Germany. Analytics
-			requests go to our own service rather than Umami Cloud.
-		</p>
-		<p>
-			Umami records page views, page titles, referring websites, browser
-			language, screen size, browser and operating system, device type, and
-			approximate location derived from connection information. Your IP address
-			is processed to receive requests and derive these statistics; Umami does
-			not store the raw IP address in its analytics database. Infrastructure
-			logs may still contain connection data as described above. Umami uses no
-			tracking cookies, and we do not provide it with account identifiers. We
-			exclude URL query parameters and fragments from tracked page and referrer
-			URLs. Administration pages are excluded.
-		</p>
-		<p>
-			The legal basis is your consent under Article 6(1)(a) GDPR and § 25(1)
-			TDDDG. The tracker is not loaded before you allow analytics. Rejecting
-			analytics does not restrict access to the website. By default, self-hosted
-			Umami retains analytics records until they are manually deleted.
-		</p>
-		<p>
-			You can withdraw consent at any time using “Privacy settings” in the
-			footer or the button below. Withdrawal stops further collection and does
-			not affect the lawfulness of processing before withdrawal. We also respect
-			your browser's Do Not Track setting. Further information about the
-			software is available in the
-			<a
-				href="https://docs.umami.is/docs/faq"
-				target="_blank"
-				rel="noopener noreferrer">Umami documentation</a
-			>.
+			Website analytics is off until you agree. You can reject it without losing
+			access, or withdraw consent here or in the footer under “Privacy
+			settings”. We respect Do Not Track.
 		</p>
 		<Button
 			class="mt-5"
@@ -155,114 +46,164 @@
 			type="button"
 			onclick={openPrivacySettings}>Change analytics choice</Button
 		>
-		<noscript
-			><p>
-				Website analytics is disabled when JavaScript is disabled.
-			</p></noscript
-		>
+		<p class="mt-5">
+			We remember your choice for 180 days in the <code
+				>wianu_analytics_consent</code
+			> cookie. It stores your choice and the preference version only. We use no advertising
+			trackers.
+		</p>
+		<p>
+			With your consent, we use Umami to improve the website. It records page
+			paths and titles, referring pages, browser and language, operating system,
+			device type, screen size and approximate location. We exclude admin pages
+			and strip query strings and fragments from page and referrer URLs.
+		</p>
+		<p>
+			Website analytics relies on consent under Article 6(1)(a) GDPR and § 25(1)
+			TDDDG. Withdrawing consent stops future collection without affecting
+			earlier lawful processing.
+		</p>
 	</section>
 	<section
 		id="app-analytics"
 		class="scroll-mt-(--page-top)"
 	>
-		<h2>App usage analytics</h2>
+		<h2>Mac app analytics</h2>
 		<p>
-			Wianu uses self-hosted Umami analytics to understand how the app is used
-			and improve it. App analytics is on by default. You can turn it off at any
-			time in Settings → General under “Share Usage Analytics”. This setting is
-			independent of your website analytics choice.
+			<strong>App analytics is on by default.</strong> To turn it off, open Settings
+			→ General and disable “Share usage analytics”. Your website choice has no effect
+			on the app.
 		</p>
 		<p>
-			The app sends feature and screen usage, service and provider choices,
-			onboarding progress, selected recommendation moods and media types, and
-			app, build, and macOS versions. It sends a random identifier stored on
-			your Mac so events can be associated with the same installation. Titles,
-			search terms, playback history, and streaming URLs are not included in
-			these analytics events. Other app features may send data separately, as
-			described elsewhere in this policy.
+			To understand which features people use, we use Umami to record screens
+			visited, features used, onboarding progress, service and provider choices,
+			recommendation moods, media types and app, build and macOS versions. A
+			random ID stored on your Mac links events from the same installation.
 		</p>
 		<p>
-			Analytics requests go to our self-hosted service on Hetzner infrastructure
-			in Germany. The server receives connection information including your IP
-			address; infrastructure logs may contain connection data. Umami does not
-			store the raw IP address in its analytics database. Analytics records are
-			retained until manually deleted. Turning analytics off stops further app
-			analytics collection; it does not delete records already collected.
+			Analytics events exclude titles, searches, playback history and streaming
+			URLs. Turning analytics off stops collection and clears queued events on
+			your Mac. It does not erase events already received.
 		</p>
 	</section>
 	<section>
-		<h2>Film images and metadata</h2>
+		<h2>Where analytics data goes</h2>
 		<p>
-			Film images and metadata are provided by The Movie Database (TMDB). Images
-			on this website are delivered through our server. Your browser requests
-			them from this website, and our server fetches them from TMDB without
-			forwarding your IP address, cookies, or browser headers. Cached images may
-			be reused for up to 24 hours.
-		</p>
-		<p>
-			Film metadata is requested by our server from TMDB; your browser does not
-			contact the TMDB API for these requests. We use this service to display
-			film recommendations, based on our legitimate interest under Article
-			6(1)(f) GDPR. These server requests send our server's connection
-			information and the requested film data or image path to TMDB.
-		</p>
-		<p>
-			Further information: <a
-				href="https://www.themoviedb.org/privacy-policy"
-				target="_blank"
-				rel="noopener noreferrer">TMDB's privacy policy</a
-			>.
+			We host Umami at <code>analytics.timwehrle.de</code> in Germany for both the
+			website and the app. Our server receives your IP address. Umami uses it to estimate
+			location and does not store the raw address in its analytics database. Server
+			logs may include it. Analytics records remain until we delete them manually.
 		</p>
 	</section>
 	<section>
-		<h2>Downloads and external links</h2>
+		<h2>Search, recommendations and film images</h2>
 		<p>
-			App downloads redirect to GitHub. Following a download or another external
-			link sends connection data to the destination provider, which processes it
-			under its own privacy policy. See <a
+			Our API uses <a href="https://www.themoviedb.org/privacy-policy"
+				>The Movie Database (TMDB)</a
+			> for search results, recommendations, film details and images, including Wianu
+			Weekly and the homepage backdrop. The app can also look up a watchlist title
+			and year in the background.
+		</p>
+		<p>
+			Depending on the request, we send TMDB search terms, titles, years, media
+			IDs, filters, language, region or image paths. TMDB receives our server’s
+			IP address. We do not forward your IP address, cookies or browser headers.
+			Avoid including personal details in searches.
+		</p>
+		<p>
+			We reuse cached searches for up to two minutes, media details for 30
+			minutes and images for 24 hours. We process requests to provide the
+			features you use under Article 6(1)(b) GDPR. Our legitimate interest in
+			displaying recommendations is the basis for website imagery and film
+			details under Article 6(1)(f) GDPR.
+		</p>
+	</section>
+	<section>
+		<h2>Letterboxd imports</h2>
+		<p>
+			Your CSV stays on your Mac. The app sends short Letterboxd film IDs to our
+			API in batches to find matching TMDB IDs. It may then request film details
+			or search by title and year. We use this information to provide the import
+			under Article 6(1)(b) GDPR.
+		</p>
+		<p>
+			To improve matching, we count requests for missing IDs and record the
+			provider, film ID and last request time. These records contain no user or
+			device ID. We review missing matches and keep confirmed film ID pairs for
+			future imports.
+		</p>
+		<p>
+			We keep up to 10,000 missing-ID records and remove those inactive for over
+			90 days when we record new misses. Our legitimate interest is improving
+			match accuracy under Article 6(1)(f) GDPR.
+		</p>
+	</section>
+	<section>
+		<h2>Hosting and security</h2>
+		<p>
+			We host Wianu with <a href="https://www.hetzner.com/legal/privacy-policy/"
+				>Hetzner</a
+			> in Germany. To deliver requests, diagnose errors and prevent abuse, we process
+			IP addresses and may log requested URLs, browser details, request IDs, timestamps,
+			methods, routes, response codes, timings and errors. We keep logs as needed
+			for these purposes, security investigations or legal obligations.
+		</p>
+		<p>
+			We temporarily track IP addresses to limit API requests and admin login
+			attempts. Inactive API entries are eligible for removal after ten minutes
+			during subsequent traffic. Signing in as an administrator sets a <code
+				>wianu_admin</code
+			> session cookie for up to 12 hours.
+		</p>
+		<p>
+			Our legitimate interests are operating a secure, reliable service and
+			respecting your privacy choices under Article 6(1)(f) GDPR. The preference
+			and admin cookies are necessary for these functions under § 25(2)(2)
+			TDDDG.
+		</p>
+	</section>
+	<section>
+		<h2>Downloads, updates and links</h2>
+		<p>
+			The app checks wianu.com for updates. <a
 				href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
-				target="_blank"
-				rel="noopener noreferrer">GitHub's privacy statement</a
-			> for downloads.
+				>GitHub</a
+			> hosts app downloads and updates. When you download a file or follow an external
+			link, the destination receives your IP address and other connection details
+			under its own privacy policy.
 		</p>
 	</section>
 	<section>
-		<h2>Contact by email</h2>
+		<h2>Email</h2>
 		<p>
-			If you email us, we process your email address, message, and any
-			information you provide to respond to your enquiry. Depending on its
-			subject, the legal basis is Article 6(1)(b) GDPR for contractual or
-			pre-contractual enquiries, or Article 6(1)(f) GDPR for our legitimate
-			interest in answering other messages. Correspondence is kept for as long
-			as needed to handle the enquiry and any applicable legal retention
-			obligations.
+			We use your email address and message to reply. We keep correspondence
+			until we resolve your enquiry and any legal retention period ends. Article
+			6(1)(b) GDPR applies to contract enquiries. For other messages, we rely on
+			our legitimate interest in responding under Article 6(1)(f) GDPR.
 		</p>
 	</section>
 	<section>
 		<h2>Your rights</h2>
 		<p>
-			Subject to the applicable legal conditions, you may request access,
-			correction, erasure, restriction of processing, and data portability. You
-			may object to processing based on legitimate interests on grounds relating
-			to your particular situation. Where processing relies on consent, you may
-			withdraw it at any time without affecting earlier lawful processing.
+			Email <a href="mailto:hello@wianu.com">hello@wianu.com</a> to request access,
+			correction, deletion, restriction or a portable copy of your data, where applicable.
 		</p>
 		<p>
-			Contact <a href="mailto:hello@wianu.com">hello@wianu.com</a> to exercise
-			your rights. You may also complain to a data protection supervisory
-			authority, including the
-			<a
+			<strong
+				>You may object to processing based on legitimate interests for reasons
+				relating to your particular situation.</strong
+			>
+		</p>
+		<p>
+			You can also complain to a data protection authority, including the <a
 				href="https://www.baden-wuerttemberg.datenschutz.de/"
-				target="_blank"
-				rel="noopener noreferrer"
 				>State Commissioner for Data Protection and Freedom of Information
 				Baden-Württemberg</a
 			>.
 		</p>
 		<p>
-			You do not have to provide personal information to browse, beyond the
-			technical data necessary to deliver the website. We do not use your data
-			for automated decision-making or profiling.
+			Browsing requires only the connection data needed to deliver the site. We
+			do not use your data for automated decision-making or profiling.
 		</p>
 	</section>
 </LegalPage>
