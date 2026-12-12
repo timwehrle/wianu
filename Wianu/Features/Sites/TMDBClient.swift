@@ -46,7 +46,8 @@ struct TMDBClient: Sendable {
     ) {
         self.session = session
         self.baseURL = baseURL
-        self.language = language.replacingOccurrences(of: "_", with: "-")
+        // macOS can append ICU preferences such as @rg=dezzzz to the locale.
+        self.language = language.prefix { $0 != "@" }.replacingOccurrences(of: "_", with: "-")
     }
 
     static func defaultBaseURL(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
