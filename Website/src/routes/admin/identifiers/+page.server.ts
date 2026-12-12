@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ cookies, url, fetch }) => {
 	);
 	const query = params.get('q')?.trim() ?? '';
 	const results = selected && query ? await searchMedia(fetch, query) : [];
+
 	return {
 		...queue,
 		verified,
@@ -41,10 +42,12 @@ export const actions: Actions = {
 		if (!isAdmin(cookies)) {
 			redirect(303, '/admin');
 		}
+
 		const form = await request.formData();
 		const id = form.get('id');
 		const query = form.get('q');
 		const previous = form.get('previous');
+
 		if (
 			!isLetterboxdId(id) ||
 			typeof query !== 'string' ||
@@ -52,15 +55,19 @@ export const actions: Actions = {
 		) {
 			return fail(400, { message: 'Invalid review.' });
 		}
+
 		const candidates = await searchMedia(fetch, query);
 		if (!candidates) {
 			return fail(503, { message: 'TMDB search failed. Try again.' });
 		}
+
 		const key = form.get('match');
 		const match = candidates.find((item) => item.key === key);
+
 		if (!match) {
 			return fail(400, { message: 'Search again and select a TMDB result.' });
 		}
+
 		const saved = await saveMatch(
 			database(),
 			id,
@@ -68,11 +75,13 @@ export const actions: Actions = {
 			match.id,
 			previous
 		);
+
 		if (!saved) {
 			return fail(409, {
 				message: 'This entry changed. Reload the queue and review it again.'
 			});
 		}
+
 		redirect(
 			303,
 			previous
