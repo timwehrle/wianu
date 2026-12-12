@@ -1,3 +1,8 @@
+import {
+	reviewCounts,
+	reviewQueue,
+	saveMatch
+} from '../src/lib/server/identifier-review.ts';
 import assert from 'node:assert/strict';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { randomUUID } from 'node:crypto';
@@ -97,6 +102,52 @@ test(
 				FROM identifier_misses`;
 			assert.deepEqual(counts, { total: 10000, added: 1, refreshed: 1 });
 		} finally {
+			await sql`DROP SCHEMA IF EXISTS ${schema} CASCADE`;
+			await sql.end();
+		}
+	}
+);
+
+test(
+	'reviewing a miss publishes the match and rejects stale corrections',
+	{ skip: !url },
+	async () => {
+		if (!url) {
+			return;
+		}
+		const sql = postgres(url, { max: 1 });
+		const schema = sql('review_test_' + randomUUID());
+		try {
+			await sql`CREATE SCHEMA ${schema}`;
+			await sql`SET search_path TO ${schema}`;
+			const db = drizzle(sql);
+			await sql.file('migrations/0000_identifiers.sql');
+			await sql.file('migrations/0001_bound_identifier_misses.sql');
+			await sql.file('migrations/0002_identifier_review.sql');
+			await sql`GRANT USAGE ON SCHEMA ${schema} TO wianu_app`;
+			await sql`SET ROLE wianu_app`;
+			await recordMisses(db, 'letterboxd', ['ab', 'Ab']);
+			await recordMisses(db, 'letterboxd', ['ab']);
+			assert.equal((await reviewQueue(db, false, 0)).items[0].externalId, 'ab');
+			assert.equal(await saveMatch(db, 'unknown', 'movie', 1, ''), false);
+			assert.equal(await saveMatch(db, 'ab', 'movie', 1, ''), true);
+			assert.equal(await saveMatch(db, 'ab', 'movie', 2, ''), false);
+			assert.deepEqual(await reviewCounts(db), { pending: 1, verified: 1 });
+			assert.deepEqual(
+				(await reviewQueue(db, false, 0)).items.map((item) => item.externalId),
+				['Ab']
+			);
+			assert.equal(await saveMatch(db, 'ab', 'tv', 3, 'movie/1'), true);
+			assert.equal(await saveMatch(db, 'ab', 'movie', 4, 'movie/1'), false);
+			assert.deepEqual((await reviewQueue(db, true, 0)).items, [
+				{ externalId: 'ab', tmdbId: 3, mediaType: 'tv' }
+			]);
+			assert.deepEqual(
+				await resolveIdentifiers(db, 'letterboxd', ['ab', 'Ab']),
+				{ matches: { ab: { tmdbId: 3, mediaType: 'tv' } } }
+			);
+		} finally {
+			await sql`RESET ROLE`;
 			await sql`DROP SCHEMA IF EXISTS ${schema} CASCADE`;
 			await sql.end();
 		}

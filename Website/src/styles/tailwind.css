@@ -87,3 +87,9 @@
 	--color-image-placeholder: #e5e3df;
 	--color-overlay: rgb(0 0 0 / 25%);
 }
+
+@layer components {
+	.admin-field {
+		@apply min-w-0 min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0;
+	}
+}

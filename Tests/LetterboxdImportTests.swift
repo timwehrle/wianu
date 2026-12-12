@@ -83,7 +83,7 @@ struct LetterboxdImportTests {
         let url = try temporaryCSV()
 
         defer { try? FileManager.default.removeItem(at: url) }
-        let session = LetterboxdTestSession(pages: [LetterboxdTestFixtures.enemy], statuses: [429])
+        let session = LetterboxdTestSession(pages: [], waitForCancellation: true)
         let model = LetterboxdImportModel()
         let task = Task { await model.load(from: url, existingItems: [], client: TMDBClient(session: session)) }
         defer { task.cancel() }

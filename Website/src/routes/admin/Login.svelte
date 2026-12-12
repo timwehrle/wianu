@@ -15,7 +15,7 @@
 			for="password">Password</label
 		>
 		<input
-			class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 w-full"
+			class="admin-field w-full"
 			id="password"
 			type="password"
 			name="password"

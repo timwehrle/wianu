@@ -1,11 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ApiError } from '#lib/server/api.js';
-import {
-	checkPassword,
-	isAdmin,
-	signIn,
-	signOut
-} from '#lib/server/admin-auth.js';
+import { isAdmin } from '#lib/server/admin-auth.js';
 import {
 	getMovie,
 	isoWeek,
@@ -16,7 +11,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 	if (!isAdmin(cookies)) {
-		return { authenticated: false, selection: null, archive: [], movies: [] };
+		redirect(303, '/admin');
 	}
 
 	const archive = (await readWeekly()).weeks;
@@ -31,7 +26,6 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 			: (archive[0] ?? null);
 
 	return {
-		authenticated: true,
 		selection,
 		archive,
 		currentWeek,
@@ -50,26 +44,6 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 };
 
 export const actions: Actions = {
-	login: async ({ cookies, request, url, getClientAddress }) => {
-		const password = (await request.formData()).get('password');
-		if (
-			typeof password !== 'string' ||
-			!(await checkPassword(password, getClientAddress()))
-		) {
-			return fail(401, {
-				message: 'Incorrect password or admin access is not configured.'
-			});
-		}
-
-		signIn(cookies, url.protocol === 'https:');
-		redirect(303, '/admin');
-	},
-
-	logout: async ({ cookies }) => {
-		signOut(cookies);
-		redirect(303, '/admin');
-	},
-
 	save: async ({ cookies, request, locals }) => {
 		if (!isAdmin(cookies)) {
 			return fail(401, { message: 'Sign in again to publish.' });

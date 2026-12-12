@@ -1,0 +1,45 @@
+name: wianu-dev
+
+services:
+  db:
+    image: postgres:15-alpine
+    ports:
+      - '127.0.0.1:55432:5432'
+    environment:
+      POSTGRES_DB: wianu
+      POSTGRES_PASSWORD: local_admin
+      MIGRATION_PASSWORD: local_migrate
+      APP_PASSWORD: local_app
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    configs:
+      - source: roles
+        target: /docker-entrypoint-initdb.d/roles.sql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          'postgres',
+          '-d',
+          'wianu'
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres:
+
+configs:
+  roles:
+    content: |
+      \getenv migrate_password MIGRATION_PASSWORD
+      \getenv app_password APP_PASSWORD
+      CREATE ROLE wianu_migrate LOGIN PASSWORD :'migrate_password';
+      CREATE ROLE wianu_app LOGIN PASSWORD :'app_password';
+      GRANT CREATE ON DATABASE wianu TO wianu_migrate;
+      GRANT USAGE, CREATE ON SCHEMA public TO wianu_migrate;
