@@ -1,15 +1,17 @@
 <script lang="ts">
 	import '../../styles/tailwind.css';
 	import '../../styles/base.css';
+	import Button from '#lib/components/Button.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { LayoutProps } from './$types';
+	import { sections } from './sections.js';
+
 	let { children, data }: LayoutProps = $props();
-	const sections = [
-		['Overview', '/admin'],
-		['Weekly', '/admin/weekly'],
-		['Identifiers', '/admin/identifiers']
-	] as const;
+	const navigation = [
+		{ title: 'Overview', path: '/admin' } as const,
+		...sections
+	];
 </script>
 
 <svelte:head
@@ -31,12 +33,12 @@
 				aria-label="Administration"
 				class="flex flex-wrap gap-5"
 			>
-				{#each sections as [name, path] (path)}
+				{#each navigation as { title, path } (path)}
 					<a
 						href={resolve(path)}
 						aria-current={page.url.pathname === path ? 'page' : undefined}
 						class="nav-link text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-						>{name}</a
+						>{title}</a
 					>
 				{/each}
 			</nav>
@@ -44,7 +46,10 @@
 				method="POST"
 				action={resolve('/admin') + '?/logout'}
 			>
-				<button class="cursor-pointer hover:underline">Sign out</button>
+				<Button
+					type="submit"
+					variant="link">Sign out</Button
+				>
 			</form>
 		{/if}
 	</header>

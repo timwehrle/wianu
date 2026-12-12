@@ -147,7 +147,7 @@
 							>Why did you pick {movie.title}? (optional)</label
 						>
 						<textarea
-							class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 w-full min-w-0 resize-y"
+							class="admin-field w-full resize-y"
 							id={`reason-${movie.id}`}
 							name="reason"
 							value={movie.reason}

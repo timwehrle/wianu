@@ -5,27 +5,29 @@
 
 	let {
 		children,
+		inline = false,
 		class: className,
 		...attributes
-	}: HTMLAnchorAttributes & { children: Snippet } = $props();
+	}: HTMLAnchorAttributes & { children: Snippet; inline?: boolean } = $props();
+	const Arrow = $derived(
+		attributes.target === '_blank' ? ArrowUpRightIcon : ArrowRightIcon
+	);
 </script>
 
 <a
 	{...attributes}
-	class={`inline-flex items-center gap-3 border-b border-current pb-1 text-sm leading-copy text-inherit no-underline hover:opacity-70 focus-visible:outline-current${className ? ` ${className}` : ''}`}
+	class={[
+		inline
+			? 'underline'
+			: 'inline-flex items-center gap-3 border-b border-current pb-1 text-sm leading-copy text-inherit no-underline hover:opacity-70 focus-visible:outline-current',
+		className
+	]}
 >
 	<span>{@render children()}</span>
-	{#if attributes.target === '_blank'}
-		<ArrowUpRightIcon
-			size={16}
-			strokeWidth={1.5}
-			aria-hidden="true"
-		/>
-	{:else}
-		<ArrowRightIcon
-			size={16}
-			strokeWidth={1.5}
-			aria-hidden="true"
-		/>
-	{/if}
+	<Arrow
+		class={inline ? 'inline-block align-middle' : undefined}
+		size={inline ? '1em' : 16}
+		strokeWidth={1.5}
+		aria-hidden="true"
+	/>
 </a>

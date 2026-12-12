@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { ArrowRightIcon, ArrowUpRightIcon, SearchIcon } from '@lucide/svelte';
+	import { ArrowRightIcon } from '@lucide/svelte';
+	import TextLink from '#lib/components/TextLink.svelte';
+	import SearchFields from '../SearchFields.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -77,31 +79,19 @@
 			{@const previous =
 				'tmdbId' in selected ? selected.mediaType + '/' + selected.tmdbId : ''}
 			<h2 class="mb-4 break-all text-heading-small">
-				<a
+				<TextLink
+					inline
 					href={'https://boxd.it/' + selected.externalId}
 					target="_blank"
-					rel="noreferrer"
-					>boxd.it/{selected.externalId}
-					<ArrowUpRightIcon
-						class="inline-block align-middle"
-						size="1em"
-						strokeWidth={1.5}
-						aria-hidden="true"
-					/></a
+					rel="noreferrer">boxd.it/{selected.externalId}</TextLink
 				>
 			</h2>
 			{#if previous}<p class="mb-4">
-					Current match · <a
+					Current match · <TextLink
+						inline
 						href={'https://www.themoviedb.org/' + previous}
 						target="_blank"
-						rel="noreferrer"
-						>{previous}
-						<ArrowUpRightIcon
-							class="inline-block align-middle"
-							size="1em"
-							strokeWidth={1.5}
-							aria-hidden="true"
-						/></a
+						rel="noreferrer">{previous}</TextLink
 					>
 				</p>{/if}
 			<p>
@@ -111,7 +101,7 @@
 				<form
 					method="GET"
 					action={base}
-					class="my-6 flex flex-wrap gap-2"
+					class="my-6"
 				>
 					<input
 						type="hidden"
@@ -128,22 +118,10 @@
 						name="view"
 						value={view}
 					/>
-					<input
-						aria-label="Film or series title"
-						name="q"
+					<SearchFields
+						label="Film or series title"
 						value={data.query}
-						required
-						maxlength="200"
-						placeholder="Film or series title"
-						class="min-w-0 flex-1 border border-line bg-paper px-4 py-3"
 					/>
-					<Button type="submit"
-						><SearchIcon
-							size="var(--icon-size)"
-							strokeWidth={1.5}
-							aria-hidden="true"
-						/>Search TMDB</Button
-					>
 				</form>
 			{/key}
 			{#if data.results === null}<p role="alert">
@@ -166,25 +144,18 @@
 						name="q"
 						value={data.query}
 					/>
-					{#each data.results as result (result.type + '/' + result.id)}
-						{@const key = result.type + '/' + result.id}
+					{#each data.results as { key, title, year } (key)}
 						<div
 							class="flex flex-wrap items-center justify-between gap-4 border-t border-line py-4"
 						>
 							<div>
-								<a
+								<TextLink
+									inline
 									href={'https://www.themoviedb.org/' + key}
 									target="_blank"
-									rel="noreferrer"
-									>{result.title}
-									<ArrowUpRightIcon
-										class="inline-block align-middle"
-										size="1em"
-										strokeWidth={1.5}
-										aria-hidden="true"
-									/></a
+									rel="noreferrer">{title}</TextLink
 								>
-								<p class="text-small text-secondary">{result.year} · {key}</p>
+								<p class="text-small text-secondary">{year} · {key}</p>
 							</div>
 							<Button
 								type="submit"

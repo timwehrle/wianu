@@ -2,6 +2,10 @@ import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { identifierMisses, mediaIdentifiers } from './schema.ts';
 
+export function isLetterboxdId(id: unknown): id is string {
+	return typeof id === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(id);
+}
+
 export function parseLookup(input: unknown) {
 	if (!input || typeof input !== 'object') {
 		return;
@@ -12,9 +16,7 @@ export function parseLookup(input: unknown) {
 		!Array.isArray(ids) ||
 		ids.length < 1 ||
 		ids.length > 500 ||
-		!ids.every(
-			(id) => typeof id === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(id)
-		)
+		!ids.every(isLetterboxdId)
 	) {
 		return;
 	}

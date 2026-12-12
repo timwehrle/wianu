@@ -1,4 +1,8 @@
-import { reviewQueue, saveMatch } from '../src/lib/server/identifier-review.ts';
+import {
+	reviewCounts,
+	reviewQueue,
+	saveMatch
+} from '../src/lib/server/identifier-review.ts';
 import assert from 'node:assert/strict';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { randomUUID } from 'node:crypto';
@@ -128,6 +132,7 @@ test(
 			assert.equal(await saveMatch(db, 'unknown', 'movie', 1, ''), false);
 			assert.equal(await saveMatch(db, 'ab', 'movie', 1, ''), true);
 			assert.equal(await saveMatch(db, 'ab', 'movie', 2, ''), false);
+			assert.deepEqual(await reviewCounts(db), { pending: 1, verified: 1 });
 			assert.deepEqual(
 				(await reviewQueue(db, false, 0)).items.map((item) => item.externalId),
 				['Ab']

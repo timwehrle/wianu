@@ -5,7 +5,15 @@ import {
 	unresolvedIdentifiers as pending
 } from './schema.ts';
 
-export const pageSize = 25;
+const pageSize = 25;
+
+export async function reviewCounts(db: PostgresJsDatabase) {
+	const [unresolved, verified] = await Promise.all([
+		db.$count(pending),
+		db.$count(matches, eq(matches.provider, 'letterboxd'))
+	]);
+	return { pending: unresolved, verified };
+}
 
 export async function reviewQueue(
 	db: PostgresJsDatabase,

@@ -2,43 +2,9 @@ import { fail, redirect } from '@sveltejs/kit';
 import { isAdmin } from '#lib/server/admin-auth.js';
 import { database } from '#lib/server/db.js';
 import { reviewQueue, saveMatch } from '#lib/server/identifier-review.js';
+import { isLetterboxdId } from '#lib/server/media-identifiers.js';
+import { searchMedia } from '../search.js';
 import type { Actions, PageServerLoad } from './$types';
-
-async function search(fetcher: typeof fetch, query: string) {
-	const response = await fetcher(
-		'/v1/search/multi?' + new URLSearchParams({ query })
-	);
-	if (!response.ok) {
-		return null;
-	}
-	const body = (await response.json()) as {
-		results: Record<string, unknown>[];
-	};
-	return body.results.flatMap((item) => {
-		const type = item.media_type;
-		if (type !== 'movie' && type !== 'tv') {
-			return [];
-		}
-		const title = type === 'movie' ? item.title : item.name;
-		const date = type === 'movie' ? item.release_date : item.first_air_date;
-		if (
-			typeof title !== 'string' ||
-			typeof item.id !== 'number' ||
-			!Number.isSafeInteger(item.id) ||
-			item.id <= 0
-		) {
-			return [];
-		}
-		return [
-			{
-				id: item.id,
-				type,
-				title,
-				year: typeof date === 'string' ? date.slice(0, 4) : ''
-			}
-		];
-	});
-}
 
 export const load: PageServerLoad = async ({ cookies, url, fetch }) => {
 	if (!isAdmin(cookies)) {
@@ -54,13 +20,19 @@ export const load: PageServerLoad = async ({ cookies, url, fetch }) => {
 		(row) => row.externalId === params.get('id')
 	);
 	const query = params.get('q')?.trim() ?? '';
+	const results = selected && query ? await searchMedia(fetch, query) : [];
 	return {
 		...queue,
 		verified,
 		index,
 		selected,
 		query,
-		results: selected && query ? await search(fetch, query) : []
+		results:
+			results?.map(({ key, title, releaseDate }) => ({
+				key,
+				title,
+				year: releaseDate.slice(0, 4)
+			})) ?? null
 	};
 };
 
@@ -74,18 +46,19 @@ export const actions: Actions = {
 		const query = form.get('q');
 		const previous = form.get('previous');
 		if (
-			typeof id !== 'string' ||
-			!/^[a-zA-Z0-9]{1,128}$/.test(id) ||
+			!isLetterboxdId(id) ||
 			typeof query !== 'string' ||
 			typeof previous !== 'string'
 		) {
 			return fail(400, { message: 'Invalid review.' });
 		}
-		const candidates = await search(fetch, query);
-		const match = candidates?.find(
-			(item) => item.type + '/' + item.id === form.get('match')
-		);
-		if (!match || (match.type !== 'movie' && match.type !== 'tv')) {
+		const candidates = await searchMedia(fetch, query);
+		if (!candidates) {
+			return fail(503, { message: 'TMDB search failed. Try again.' });
+		}
+		const key = form.get('match');
+		const match = candidates.find((item) => item.key === key);
+		if (!match) {
 			return fail(400, { message: 'Search again and select a TMDB result.' });
 		}
 		const saved = await saveMatch(

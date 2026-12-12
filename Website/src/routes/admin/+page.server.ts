@@ -6,9 +6,9 @@ import {
 	signOut
 } from '#lib/server/admin-auth.js';
 import { readWeekly, isoWeek } from '#lib/server/weekly.js';
-import { database } from '#lib/server/db.js';
-import { unresolvedIdentifiers, mediaIdentifiers } from '#lib/server/schema.js';
-import { eq } from 'drizzle-orm';
+import { log } from '#lib/server/log.js';
+import { databaseErrorFields, database } from '#lib/server/db.js';
+import { reviewCounts } from '#lib/server/identifier-review.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -25,15 +25,9 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 	let counts = null;
 
 	try {
-		counts = await Promise.all([
-			database().$count(unresolvedIdentifiers),
-			database().$count(
-				mediaIdentifiers,
-				eq(mediaIdentifiers.provider, 'letterboxd')
-			)
-		]);
-	} catch {
-		/* Weekly publishing remains available without PostgreSQL. */
+		counts = await reviewCounts(database());
+	} catch (error) {
+		log('warn', 'identifier_counts_unavailable', databaseErrorFields(error));
 	}
 
 	return {

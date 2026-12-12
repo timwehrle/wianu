@@ -2,61 +2,44 @@
 	import Button from '#lib/components/Button.svelte';
 	import { resolve } from '$app/paths';
 	import type { WeeklyMovie } from '#lib/weekly/types.js';
-	import { SearchIcon } from '@lucide/svelte';
+	import SearchFields from '../SearchFields.svelte';
+	import { searchMedia } from '../search.js';
 
 	let {
-		idPrefix = 'weekly',
 		selectedIds,
 		atLimit,
 		onAdd
 	}: {
-		idPrefix?: string;
 		selectedIds: number[];
 		atLimit: boolean;
 		onAdd: (movie: WeeklyMovie) => void;
 	} = $props();
 
-	let query = $state('');
-	let results = $state<WeeklyMovie[]>([]);
+	const titleId = $props.id();
+	let results = $state<WeeklyMovie[] | null>(null);
 	let searching = $state(false);
-	let searched = $state(false);
 	let searchError = $state('');
 
-	async function search(event: SubmitEvent) {
+	async function search(
+		event: SubmitEvent & { currentTarget: HTMLFormElement }
+	) {
 		event.preventDefault();
-		if (!query.trim()) {
+		const query = String(
+			new FormData(event.currentTarget).get('q') ?? ''
+		).trim();
+		if (!query) {
 			return;
 		}
 
 		searching = true;
 		searchError = '';
+		results = null;
 		try {
-			const response = await fetch(
-				`${resolve('v1/search/multi')}?query=${encodeURIComponent(query.trim())}`
-			);
-
-			if (!response.ok) {
+			const media = await searchMedia(fetch, query);
+			if (!media) {
 				throw new Error('Search is unavailable right now.');
 			}
-
-			const body = await response.json();
-			results = (body.results ?? [])
-				.filter(
-					(item: Record<string, unknown>) =>
-						item.media_type === 'movie' && Number.isSafeInteger(item.id)
-				)
-				.map((item: Record<string, unknown>) => ({
-					id: item.id as number,
-					title: typeof item.title === 'string' ? item.title : 'Untitled',
-					releaseDate:
-						typeof item.release_date === 'string' ? item.release_date : '',
-					overview: typeof item.overview === 'string' ? item.overview : '',
-					posterPath:
-						typeof item.poster_path === 'string' ? item.poster_path : null,
-					backdropPath:
-						typeof item.backdrop_path === 'string' ? item.backdrop_path : null
-				}));
-			searched = true;
+			results = media.filter((item) => item.type === 'movie');
 		} catch (error) {
 			searchError = error instanceof Error ? error.message : 'Search failed.';
 		} finally {
@@ -65,10 +48,10 @@
 	}
 </script>
 
-<section aria-labelledby={`${idPrefix}-film-search-title`}>
+<section aria-labelledby={titleId}>
 	<h2
 		class="mb-6 text-heading-small"
-		id={`${idPrefix}-film-search-title`}
+		id={titleId}
 	>
 		Find a film
 	</h2>
@@ -76,29 +59,10 @@
 		class="mb-6"
 		onsubmit={search}
 	>
-		<label
-			class="mb-2 block font-semibold"
-			for={`${idPrefix}-movie-search`}>Movie title</label
-		>
-		<div class="flex flex-wrap gap-2">
-			<input
-				class="min-h-(--control-size) rounded-none border border-line bg-paper px-5 py-3 text-ink focus-visible:outline-offset-0 min-w-0 flex-[1_1_12rem]"
-				id={`${idPrefix}-movie-search`}
-				bind:value={query}
-				placeholder="Search by title"
-			/>
-			<Button
-				type="submit"
-				disabled={searching}
-			>
-				<SearchIcon
-					size="var(--icon-size)"
-					strokeWidth={1.5}
-					aria-hidden="true"
-				/>
-				{searching ? 'Searching…' : 'Search'}
-			</Button>
-		</div>
+		<SearchFields
+			label="Movie title"
+			{searching}
+		/>
 	</form>
 	{#if searchError}<p
 			class="my-4 text-secondary"
@@ -106,18 +70,17 @@
 		>
 			{searchError}
 		</p>{/if}
-	{#if searched && !searchError && results.length === 0}<p
-			class="my-4 text-secondary"
-		>
+	{#if results?.length === 0}<p class="my-4 text-secondary">
 			No films found. Try another title.
 		</p>{/if}
-	{#if results.length > 0}
+	{#if results?.length}
 		<p class="mb-2 text-small font-semibold text-secondary">Search results</p>
 		<ul
 			class="list-none"
 			aria-label="Search results"
 		>
 			{#each results as movie (movie.id)}
+				{@const added = selectedIds.includes(movie.id)}
 				<li
 					class="grid grid-cols-[(--poster-thumbnail-width)_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-3"
 				>
@@ -149,12 +112,9 @@
 					</div>
 					<Button
 						type="button"
-						aria-label={selectedIds.includes(movie.id)
-							? `${movie.title} added`
-							: `Add ${movie.title}`}
-						disabled={atLimit || selectedIds.includes(movie.id)}
-						onclick={() => onAdd(movie)}
-						>{selectedIds.includes(movie.id) ? 'Added' : 'Add'}</Button
+						aria-label={added ? `${movie.title} added` : `Add ${movie.title}`}
+						disabled={atLimit || added}
+						onclick={() => onAdd(movie)}>{added ? 'Added' : 'Add'}</Button
 					>
 				</li>
 			{/each}
