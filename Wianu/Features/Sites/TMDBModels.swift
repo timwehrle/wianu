@@ -16,6 +16,16 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
     let releaseDate: String?
     let genreIDs: [Int]?
 
+    /// Movie and TV identifiers belong to separate TMDB namespaces.
+    struct MediaKey: Hashable, Sendable {
+        let type: TMDBMediaType
+        let id: Int
+    }
+
+    var mediaKey: MediaKey {
+        MediaKey(type: mediaType, id: id)
+    }
+
     var year: String? {
         releaseDate?.split(separator: "-").first.map(String.init)
     }
@@ -160,6 +170,13 @@ enum TMDBOfferType: String, CaseIterable, Identifiable, Sendable {
 struct TMDBWatchAvailability: Sendable {
     let link: URL?
     let groups: [TMDBOfferType: [TMDBProvider]]
+
+    func streamingProviders(matching services: [TMDBProviderReference]) -> [TMDBProvider] {
+        var seen = Set<Int>()
+        return [TMDBOfferType.flatrate, .free, .ads].flatMap { self[$0] }.filter { provider in
+            seen.insert(provider.id).inserted && services.contains { $0.matches(provider) }
+        }
+    }
 
     subscript(_ type: TMDBOfferType) -> [TMDBProvider] {
         groups[type] ?? []

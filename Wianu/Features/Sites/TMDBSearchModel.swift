@@ -4,7 +4,9 @@ import Observation
 @MainActor
 @Observable
 final class TMDBSearchModel {
-    var query = ""
+    private(set) var query = ""
+    private(set) var scope: ProviderScope?
+    private(set) var providerNames: [TMDBMediaResult.MediaKey: String] = [:]
     private(set) var results: [TMDBMediaResult] = []
     private(set) var mediaLink: MediaDeepLink?
     private(set) var selectedMedia: TMDBMediaResult?
@@ -14,7 +16,8 @@ final class TMDBSearchModel {
     private(set) var isSearching = false
     private(set) var isLoadingMore = false
     private(set) var isLoadingProviders = false
-    private(set) var errorMessage: String?
+    private(set) var availabilityError: String?
+    private(set) var searchError: String?
     private(set) var focusRequest = 0
     private(set) var selectedRegion: String
 
@@ -22,12 +25,14 @@ final class TMDBSearchModel {
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var providerTask: Task<Void, Never>?
-    @ObservationIgnored private var mediaTask: Task<Void, Never>?
     @ObservationIgnored private var metadataTask: Task<Void, Never>?
+    @ObservationIgnored private var nextOfferBatch = ContinuousClock.now
+    // A cached nil means TMDB has no information for the selected country.
+    @ObservationIgnored private var cachedOffers: [TMDBMediaResult.MediaKey: TMDBWatchAvailability?] = [:]
+    @ObservationIgnored private var seenResults = Set<TMDBMediaResult.MediaKey>()
+    private var resultsRegion: String?
     private var currentPage = 0
     private var totalPages = 0
-    private var searchGeneration = 0
-    private var providerGeneration = 0
 
     private static let regionKey = "tmdbRegion"
     private static let hasSelectedRegionKey = "hasSelectedTMDBRegion"
@@ -49,8 +54,13 @@ final class TMDBSearchModel {
         loadMetadataIfNeeded()
     }
 
-    var canLoadMore: Bool {
-        currentPage < totalPages && !isLoadingMore
+    var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var showsMoreButton: Bool {
+        if searchError != nil { return !results.isEmpty }
+        return scope != nil && !trimmedQuery.isEmpty && currentPage < totalPages && !isLoadingMore
     }
 
     func requestFocus() {
@@ -64,49 +74,72 @@ final class TMDBSearchModel {
         userDefaults.set(region, forKey: Self.regionKey)
         userDefaults.set(true, forKey: Self.hasSelectedRegionKey)
 
+        regionChanged()
+    }
+
+    private func regionChanged() {
+        cachedOffers.removeAll()
         if selectedMedia != nil {
+            if scope != nil {
+                searchTask?.cancel()
+                resultsRegion = nil
+                isLoadingMore = false
+            }
             loadAvailability()
+        } else if scope != nil {
+            restartSearch()
         }
     }
 
-    func queryChanged() {
-        cancelMediaLoading()
-        loadMetadataIfNeeded()
+    func update(query: String, scope: ProviderScope? = nil) {
+        self.scope = scope
+        self.query = query
+        restartSearch()
+    }
+
+    func cancelSearch() {
+        cancelRequests()
+        cachedOffers.removeAll()
+        scope = nil
+    }
+
+    private func cancelRequests() {
         searchTask?.cancel()
-        searchGeneration += 1
-        let generation = searchGeneration
+        providerTask?.cancel()
+        mediaLink = nil
+        isLoadingProviders = false
+        isLoadingMore = false
+        isSearching = false
+    }
+
+    private func restartSearch() {
+        cancelRequests()
+        loadMetadataIfNeeded()
         selectedMedia = nil
         availability = nil
-        isLoadingMore = false
-        errorMessage = nil
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        availabilityError = nil
 
-        guard !trimmed.isEmpty else {
-            results = []
-            isSearching = false
-
-            return
-        }
-
-        isSearching = true
         results = []
+        seenResults.removeAll()
+        providerNames = [:]
+        searchError = nil
+        resultsRegion = selectedRegion
         currentPage = 0
         totalPages = 0
+        isSearching = !trimmedQuery.isEmpty || scope != nil
+        guard isSearching else { return }
+
         searchTask = Task {
             try? await Task.sleep(for: .milliseconds(350))
 
             guard !Task.isCancelled else { return }
 
-            await search(query: trimmed, page: 1, generation: generation)
+            await search(page: 1)
         }
     }
 
     func waitForCurrentSearch() async {
-        if let mediaTask {
-            await mediaTask.value
-        } else {
-            await searchTask?.value
-        }
+        await searchTask?.value
     }
 
     func retry() {
@@ -115,147 +148,112 @@ final class TMDBSearchModel {
         } else if selectedMedia != nil {
             loadAvailability()
         } else {
-            queryChanged()
+            restartSearch()
         }
     }
 
-    func loadMoreIfNeeded(after item: TMDBMediaResult) {
-        guard item.id == results.last?.id, canLoadMore else { return }
+    func loadMore() {
+        guard !isSearching, !isLoadingMore, selectedMedia == nil,
+              currentPage < totalPages || searchError != nil else { return }
 
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let generation = searchGeneration
-
-        searchTask = Task {
-            await search(
-                query: query,
-                page: currentPage + 1,
-                generation: generation
-            )
-        }
+        searchError = nil
+        isLoadingMore = true
+        searchTask = Task { await search(page: currentPage + 1) }
     }
 
     func select(_ media: TMDBMediaResult) {
-        cancelMediaLoading()
+        mediaLink = nil
         selectedMedia = media
-        availability = nil
         loadAvailability()
     }
 
     func clearSelection() {
-        let restoreSearch = selectedMedia != nil && results.isEmpty
-            && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        cancelMediaLoading()
         providerTask?.cancel()
-        providerGeneration += 1
         selectedMedia = nil
         availability = nil
         isLoadingProviders = false
-        errorMessage = nil
-        if restoreSearch {
-            queryChanged()
+        availabilityError = nil
+        if (results.isEmpty && !trimmedQuery.isEmpty) || (scope != nil && resultsRegion != selectedRegion) {
+            restartSearch()
         }
     }
 
     func openMedia(id: Int, type: TMDBMediaType) {
-        cancelMediaLoading()
+        cancelRequests()
         mediaLink = MediaDeepLink(mediaType: type, id: id)
-        searchGeneration += 1
-        let generation = searchGeneration
         isSearching = true
-        errorMessage = nil
-        mediaTask = Task {
+        searchError = nil
+        searchTask = Task {
             do {
                 let media = try await client.media(id: id, type: type)
                 try Task.checkCancellation()
-                guard generation == searchGeneration else { return }
-
-                isSearching = false
                 select(media)
             } catch {
-                guard !isCancellation(error), generation == searchGeneration else { return }
-
-                isSearching = false
-                errorMessage = error.localizedDescription
+                if !Task.isCancelled, !isCancellation(error) {
+                    searchError = error.localizedDescription
+                }
             }
+            if !Task.isCancelled { isSearching = false }
         }
     }
 
-    func cancelMediaLoading() {
-        guard mediaTask != nil || mediaLink != nil else { return }
+    private func search(page: Int) async {
+        guard !Task.isCancelled else { return }
 
-        mediaTask?.cancel()
-        mediaTask = nil
-        mediaLink = nil
-        searchGeneration += 1
-        isSearching = false
-    }
-
-    private func search(query: String, page: Int, generation: Int) async {
-        guard generation == searchGeneration else { return }
-
-        if page == 1 {
-            isSearching = true
-        } else {
-            isLoadingMore = true
-        }
-
-        errorMessage = nil
-
+        let region = selectedRegion
+        let query = trimmedQuery
         do {
-            let response = try await client.search(query: query, page: page)
-            try Task.checkCancellation()
-
-            guard generation == searchGeneration else { return }
-
-            if page == 1 {
-                results = response.results
+            if let scope, !query.isEmpty {
+                try await searchProviders(query: query, scope: scope, region: region, page: page)
             } else {
-                results.append(contentsOf: response.results)
+                let response: TMDBSearchPage = if let scope {
+                    try await browse(scope, region: region, page: page)
+                } else {
+                    try await client.search(query: query, page: page)
+                }
+                try Task.checkCancellation()
+                results.append(contentsOf: response.results.filter { seenResults.insert($0.mediaKey).inserted })
+                currentPage = response.page
+                totalPages = min(response.totalPages, 500)
             }
-
-            currentPage = response.page
-            totalPages = response.totalPages
         } catch {
-            if !isCancellation(error), generation == searchGeneration {
-                errorMessage = error.localizedDescription
+            if !Task.isCancelled, !isCancellation(error) {
+                searchError = error.localizedDescription
             }
         }
 
-        guard generation == searchGeneration else { return }
+        guard !Task.isCancelled else { return }
 
-        if page == 1 {
-            isSearching = false
-        } else {
-            isLoadingMore = false
-        }
+        isSearching = false
+        isLoadingMore = false
     }
 
     private func loadAvailability() {
-        providerTask?.cancel()
-        providerGeneration += 1
-
-        let generation = providerGeneration
-
         guard let selectedMedia else { return }
 
-        isLoadingProviders = true
-        errorMessage = nil
+        providerTask?.cancel()
+        availabilityError = nil
+        if let cached = cachedOffers[selectedMedia.mediaKey] {
+            availability = cached
+            isLoadingProviders = false
+            return
+        }
 
+        availability = nil
+        isLoadingProviders = true
+        let region = selectedRegion
         providerTask = Task {
             do {
-                availability = try await client.watchProviders(
-                    for: selectedMedia,
-                    region: selectedRegion
-                )
+                let offers = try await client.watchProviders(for: selectedMedia, region: region)
+                try Task.checkCancellation()
+                cachedOffers.updateValue(offers, forKey: selectedMedia.mediaKey)
+                availability = offers
             } catch {
-                if !isCancellation(error), generation == providerGeneration {
-                    errorMessage = error.localizedDescription
+                if !Task.isCancelled, !isCancellation(error) {
+                    availabilityError = error.localizedDescription
                 }
             }
-
-            guard generation == providerGeneration else { return }
-
-            isLoadingProviders = false
+            if !Task.isCancelled { isLoadingProviders = false }
         }
     }
 
@@ -279,6 +277,7 @@ final class TMDBSearchModel {
                 : regions[0].isoCode
             userDefaults.removeObject(forKey: Self.regionKey)
             userDefaults.removeObject(forKey: Self.hasSelectedRegionKey)
+            regionChanged()
         }
     }
 
@@ -288,6 +287,87 @@ final class TMDBSearchModel {
         metadataTask = Task {
             await loadMetadata()
             metadataTask = nil
+        }
+    }
+}
+
+private extension TMDBSearchModel {
+    func browse(_ scope: ProviderScope, region: String, page: Int) async throws -> TMDBSearchPage {
+        let ids = scope.providers.map(\.id)
+        let filters = TMDBDiscoverFilters(genres: [], runtime: nil)
+        async let movies = client.discover(type: .movie, region: region, providers: ids, filters: filters, page: page)
+        async let shows = client.discover(type: .tv, region: region, providers: ids, filters: filters, page: page)
+        let (moviePage, showPage) = try await (movies, shows)
+        let items = [moviePage, showPage].flatMap(\.results)
+        return TMDBSearchPage(page: page, totalPages: max(moviePage.totalPages, showPage.totalPages), results: items)
+    }
+
+    func searchProviders(query: String, scope: ProviderScope, region: String, page: Int) async throws {
+        let initialCount = results.count
+        // Sparse searches must not trigger hundreds of automatic availability requests.
+        for number in page ... min(page + 1, 500) {
+            try Task.checkCancellation()
+            let response = try await client.search(query: query, page: number)
+            try Task.checkCancellation()
+            var pageKeys = Set<TMDBMediaResult.MediaKey>()
+            let items = response.results.filter {
+                !seenResults.contains($0.mediaKey) && pageKeys.insert($0.mediaKey).inserted
+            }
+            let batchSize = 4
+            for index in stride(from: 0, to: items.count, by: batchSize) {
+                let batch = items[index...].prefix(batchSize)
+                try await checkOffers(batch, region: region)
+                try Task.checkCancellation()
+                appendMatches(batch, scope: scope)
+            }
+
+            currentPage = number
+            totalPages = min(response.totalPages, 500)
+            if results.count > initialCount || currentPage >= totalPages { return }
+        }
+    }
+
+    func appendMatches(_ batch: ArraySlice<TMDBMediaResult>, scope: ProviderScope) {
+        // Record completed batches only, so a failed page can resume without repeating rows.
+        var matches: [TMDBMediaResult] = []
+        for item in batch {
+            seenResults.insert(item.mediaKey)
+            guard case let .some(offers?) = cachedOffers[item.mediaKey] else { continue }
+
+            let providers = offers.streamingProviders(matching: scope.providers)
+            guard !providers.isEmpty else { continue }
+
+            providerNames[item.mediaKey] = providers.map(\.name).joined(separator: ", ")
+            matches.append(item)
+        }
+
+        guard !matches.isEmpty else { return }
+
+        results.append(contentsOf: matches)
+        isSearching = false
+        isLoadingMore = true
+    }
+
+    func checkOffers(_ batch: ArraySlice<TMDBMediaResult>, region: String) async throws {
+        if cachedOffers.count > 200 { cachedOffers.removeAll(keepingCapacity: true) }
+        let missing = batch.filter { !cachedOffers.keys.contains($0.mediaKey) }
+        guard !missing.isEmpty else { return }
+
+        // Leave headroom for search and metadata on the API's five requests per second budget.
+        try await Task.sleep(until: nextOfferBatch, clock: .continuous)
+        nextOfferBatch = .now + .milliseconds(250 * missing.count)
+        try await withThrowingTaskGroup(of: (TMDBMediaResult.MediaKey, TMDBWatchAvailability?).self) { group in
+            for item in missing {
+                group.addTask { [client] in
+                    try Task.checkCancellation()
+                    let offers = try await client.watchProviders(for: item, region: region)
+                    return (item.mediaKey, offers)
+                }
+            }
+            for try await (key, offers) in group {
+                try Task.checkCancellation()
+                cachedOffers.updateValue(offers, forKey: key)
+            }
         }
     }
 }

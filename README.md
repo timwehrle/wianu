@@ -30,6 +30,11 @@ Playback depends on the provider, your subscription and your region.
    Wianu suggests one for known sites.
 4. Sign in and use the site as you would in a browser.
 
+## Search by service
+
+Choose a provider in the site editor. Type `netflix: Dune` to search Netflix
+or `mine: Dune` to search all your services. Type `netflix:` to browse.
+
 ## Continue Watching
 
 Continue Watching shows titles from supported services in the sidebar.

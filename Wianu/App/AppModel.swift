@@ -198,13 +198,7 @@ extension AppModel {
     func showCommandPalette(query: String? = nil) {
         let wasPresented = isCommandPalettePresented
 
-        tmdbSearch.clearSelection()
-        if let query {
-            tmdbSearch.query = query
-        } else {
-            tmdbSearch.query = ""
-        }
-        tmdbSearch.queryChanged()
+        tmdbSearch.update(query: query ?? "", scope: nil)
         isCommandPalettePresented = true
         tmdbSearch.requestFocus()
         if !wasPresented {
@@ -370,7 +364,7 @@ extension AppModel {
         guard isCommandPalettePresented else { return }
 
         isCommandPalettePresented = false
-        tmdbSearch.cancelMediaLoading()
+        tmdbSearch.cancelSearch()
         trackSelectedPage()
     }
 
@@ -401,6 +395,7 @@ extension AppModel {
     }
 
     func select(_ newSelection: SidebarSelection?) {
+        if isCommandPalettePresented { tmdbSearch.cancelSearch() }
         isCommandPalettePresented = false
         selection = newSelection
         let intent: NavigationRequest.Intent = if case .site = newSelection {

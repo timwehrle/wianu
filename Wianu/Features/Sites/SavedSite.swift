@@ -10,6 +10,15 @@ struct TMDBProviderReference: Codable, Hashable, Sendable {
                 && providerFamily == Self.family(id: provider.id, name: provider.name))
     }
 
+    var searchAliases: [String] {
+        switch providerFamily {
+        case .primeVideo: ["prime", "prime video"]
+        case .disneyPlus: ["disney", "disney+"]
+        case .netflix: ["netflix"]
+        case nil: []
+        }
+    }
+
     private var providerFamily: ProviderFamily? {
         Self.family(id: id, name: name)
     }

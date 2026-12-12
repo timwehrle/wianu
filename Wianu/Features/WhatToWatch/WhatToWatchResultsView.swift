@@ -219,7 +219,7 @@ private struct FeaturedServiceNames: View {
                 ) else { return }
 
                 try Task.checkCancellation()
-                names = whatToWatchStreamingProviders(availability, selectedProviders: selectedProviders)
+                names = availability.streamingProviders(matching: selectedProviders)
                     .map(\.name)
             } catch {
                 // Availability is optional; the title can still be opened for details.
@@ -251,15 +251,5 @@ struct WatchLoadingLabel: View {
             }
             Text(title)
         }
-    }
-}
-
-func whatToWatchStreamingProviders(
-    _ availability: TMDBWatchAvailability,
-    selectedProviders: [TMDBProviderReference]
-) -> [TMDBProvider] {
-    var seen = Set<Int>()
-    return [TMDBOfferType.flatrate, .free, .ads].flatMap { availability[$0] }.filter { provider in
-        seen.insert(provider.id).inserted && selectedProviders.contains { $0.matches(provider) }
     }
 }
