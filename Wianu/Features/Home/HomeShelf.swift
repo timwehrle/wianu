@@ -6,8 +6,13 @@ nonisolated struct HomeShelfLayout: Equatable, Sendable {
     static let weeklySpacing: CGFloat = 28
 
     let posterWidth: CGFloat
-    var numberWidth: CGFloat { posterWidth / 2 }
-    var weeklyStride: CGFloat { posterWidth + numberWidth + Self.weeklySpacing }
+    var numberWidth: CGFloat {
+        posterWidth / 2
+    }
+
+    var weeklyStride: CGFloat {
+        posterWidth + numberWidth + Self.weeklySpacing
+    }
 
     init(width: CGFloat) {
         // Each of the five Weekly picks reserves half a poster for its number.
