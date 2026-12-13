@@ -200,20 +200,17 @@ private struct HomeFeatureAvailability: View {
 
     @ViewBuilder
     private func providerLogo(_ provider: TMDBProvider) -> some View {
-        let site = model.siteStore.sites.first { site in
-            site.tmdbProviders.contains { $0.matches(provider) } && site.isTMDBProviderActionable
-        }
         let logo = ProviderLogo(url: model.tmdbSearch.imageConfiguration?.logoURL(path: provider.logoPath), size: 32)
 
-        if site != nil {
+        if model.site(for: provider) != nil {
             Button {
                 model.openProvider(provider, for: media)
             } label: {
                 logo
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Search \(provider.name) for \(media.title)")
-            .help("Search \(provider.name)")
+            .accessibilityLabel("Open \(media.title) in \(provider.name)")
+            .help("Open in \(provider.name)")
         } else {
             logo
                 .accessibilityLabel(provider.name)

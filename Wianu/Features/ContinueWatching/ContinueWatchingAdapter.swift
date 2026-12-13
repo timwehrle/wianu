@@ -87,3 +87,60 @@ struct ContinueWatchingAdapter: Identifiable {
         ContinueWatchingScripts.source(for: self)
     }
 }
+
+extension ContinueWatchingService {
+    var providerKey: String {
+        rawValue.lowercased()
+    }
+
+    func accepts(_ value: String) -> Bool {
+        let uuid = #/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/#
+        switch self {
+        case .netflix: return value.wholeMatch(of: #/[0-9]{6,8}/#) != nil
+        case .primeVideo: return value.wholeMatch(of: #/0[A-Z0-9]{25}/#) != nil
+        case .appleTV: return value.wholeMatch(of: #/umc\.cmc\.[a-z0-9]{22,25}/#) != nil
+        case .hboMax: return value.wholeMatch(of: uuid) != nil
+        case .disneyPlus:
+            let prefix = "entity-"
+            return value.hasPrefix(prefix) && value.dropFirst(prefix.count).wholeMatch(of: uuid) != nil
+        }
+    }
+
+    func titleURL(id: String, type: TMDBMediaType, region: String) -> URL? {
+        guard accepts(id) else { return nil }
+
+        let kind = type == .movie ? "movie" : "show"
+        switch self {
+        case .netflix: return URL(string: "https://www.netflix.com/title/" + id)
+        case .primeVideo: return URL(string: "https://www.primevideo.com/detail/" + id)
+        case .appleTV: return URL(string: "https://tv.apple.com/\(kind)/" + id)
+        case .disneyPlus: return URL(string: "https://www.disneyplus.com/browse/" + id)
+        case .hboMax:
+            guard region.utf8.count == 2, region.allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+
+            return URL(string: "https://www.hbomax.com/\(region.lowercased())/en/\(kind)/" + id)
+        }
+    }
+
+    func titleID(for entry: ContinueWatchingEntry) -> String? {
+        if let titleID = entry.titleID { return accepts(titleID) ? titleID : nil }
+
+        // Older snapshots can contain only the playback ID.
+        let candidate: String
+        switch self {
+        case .hboMax:
+            guard entry.episode == nil, entry.episodeTitle == nil else { return nil }
+
+            candidate = entry.id.lowercased()
+        case .appleTV:
+            guard !entry.url.path.contains("/episode/") else { return nil }
+
+            candidate = entry.id
+        case .disneyPlus:
+            candidate = entry.url.path.contains("/browse/entity-") ? entry.url.lastPathComponent : entry.id
+        case .netflix, .primeVideo:
+            candidate = entry.id
+        }
+        return accepts(candidate) ? candidate : nil
+    }
+}

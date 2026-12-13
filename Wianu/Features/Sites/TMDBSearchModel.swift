@@ -178,23 +178,44 @@ final class TMDBSearchModel {
         }
     }
 
+    func identify(_ entry: ContinueWatchingEntry, service: ContinueWatchingService) {
+        guard let id = service.titleID(for: entry) else { return }
+
+        cancelRequests()
+        isSearching = true
+        searchTask = Task {
+            let response = try? await client.resolve(provider: service.providerKey, ids: [id])
+            guard !Task.isCancelled else { return }
+
+            if let match = response?.matches[id], match.tmdbId > 0 {
+                await loadMedia(id: match.tmdbId, type: match.mediaType)
+            } else {
+                await search(page: 1)
+            }
+        }
+    }
+
     func openMedia(id: Int, type: TMDBMediaType) {
         cancelRequests()
-        mediaLink = MediaDeepLink(mediaType: type, id: id)
         isSearching = true
         searchError = nil
-        searchTask = Task {
-            do {
-                let media = try await client.media(id: id, type: type)
-                try Task.checkCancellation()
-                select(media)
-            } catch {
-                if !Task.isCancelled, !isCancellation(error) {
-                    searchError = error.localizedDescription
-                }
+        searchTask = Task { await loadMedia(id: id, type: type) }
+    }
+
+    private func loadMedia(id: Int, type: TMDBMediaType) async {
+        guard !Task.isCancelled else { return }
+
+        mediaLink = MediaDeepLink(mediaType: type, id: id)
+        do {
+            let media = try await client.media(id: id, type: type)
+            try Task.checkCancellation()
+            select(media)
+        } catch {
+            if !Task.isCancelled, !isCancellation(error) {
+                searchError = error.localizedDescription
             }
-            if !Task.isCancelled { isSearching = false }
         }
+        if !Task.isCancelled { isSearching = false }
     }
 
     private func search(page: Int) async {

@@ -202,7 +202,7 @@ struct TMDBAvailabilityView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if site?.isTMDBProviderActionable == true {
+                if site != nil {
                     Image(systemName: "arrow.up.forward.app")
                         .foregroundStyle(.secondary)
                 }
@@ -210,14 +210,15 @@ struct TMDBAvailabilityView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(site?.isTMDBProviderActionable != true)
+        .disabled(site == nil)
     }
 
     private func providerDescription(for site: SavedSite?) -> String {
-        guard let site, site.resolvedSearchURLTemplate != nil else {
+        guard let site else {
             return "Not configured"
         }
 
+        if site.titleService != nil { return "Open in \(site.name)" }
         return "Search in \(site.name)"
     }
 }

@@ -128,6 +128,12 @@ private struct ContinueWatchingGroup: View {
             .padding(.vertical, 2)
             .tag(SidebarSelection.continueWatching(queue.id, entry.id))
             .help(entry.episodeTitle ?? entry.title)
+            .contextMenu {
+                Button("Show Details", systemImage: "info.circle") {
+                    model.showCommandPalette(query: entry.title)
+                    model.tmdbSearch.identify(entry, service: queue.id)
+                }
+            }
         }
 
         if queue.responseError {

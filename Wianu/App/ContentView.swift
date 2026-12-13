@@ -110,6 +110,11 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, _ in presentSupportPromptIfNeeded() }
         .onChange(of: model.selection) { _, _ in presentSupportPromptIfNeeded() }
+        .alert("Title link unavailable", isPresented: $model.providerLinkUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Wianu couldn’t find a direct link. Try searching for the title on the service.")
+        }
         .sheet(isPresented: showingSupportPrompt) {
             SupportPromptView(
                 onShown: model.supportPromptShown,

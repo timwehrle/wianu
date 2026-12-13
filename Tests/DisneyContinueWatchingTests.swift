@@ -66,6 +66,7 @@ extension WebKitIntegrationTests {
 
             let entry = try #require(fixture.continueWatchingQueue.entries.first)
             #expect(entry.title == "The Bear: King of the Kitchen")
+            #expect(entry.titleID == "entity-05eb6a8e-90ed-4947-8c0b-e6536cbddd5f")
             #expect(entry.season == 3)
             #expect(entry.episode == 9)
             #expect(entry.episodeTitle == "S3:F9 Entschuldigungen")
@@ -316,6 +317,7 @@ extension WebKitIntegrationTests {
             #expect(entries.map(\.title) == ["Im Rausch der Sterne", "The Bear: King of the Kitchen"])
             #expect(entries.first?.url.path == "/de-de/play/ddbf02a4-a0c2-48f1-9e1a-5055fe864dec")
             #expect(entries.last?.url.path == "/de-de/play/ae249b50-fc62-4fad-8ad4-8a34f4d03a65")
+            #expect(entries.last?.titleID == "entity-05eb6a8e-90ed-4947-8c0b-e6536cbddd5f")
             #expect(entries.last?.episodeTitle == "Entschuldigungen")
             #expect(entries.last?.season == 3)
             #expect(entries.last?.episode == 9)

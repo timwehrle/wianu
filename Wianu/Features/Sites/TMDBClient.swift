@@ -73,18 +73,37 @@ struct TMDBClient: Sendable {
     }
 
     func letterboxdMovies(ids: [String]) async throws -> [String: Int] {
-        struct Lookup: Encodable {
-            let provider = "letterboxd"
-            let ids: [String]
-        }
-
-        let result: IdentifierLookupResponse = try await request(
-            path: "identifiers/resolve",
-            body: JSONEncoder().encode(Lookup(ids: ids))
-        )
+        let result = try await resolve(provider: "letterboxd", ids: ids)
         return result.matches.compactMapValues { match in
             match.mediaType == .movie && match.tmdbId > 0 ? match.tmdbId : nil
         }
+    }
+
+    func titleURL(
+        for media: TMDBMediaResult, service: ContinueWatchingService, region: String, countLookup: Bool
+    ) async throws -> URL? {
+        let identifiers: [String: [String]] = try await request(
+            path: "identifiers/\(media.mediaType.rawValue)/\(media.id)",
+            query: countLookup ? [URLQueryItem(name: "provider", value: service.providerKey)] : []
+        )
+        for id in identifiers[service.providerKey] ?? [] {
+            if let url = service.titleURL(id: id, type: media.mediaType, region: region) {
+                return url
+            }
+        }
+        return nil
+    }
+
+    func resolve(provider: String, ids: [String]) async throws -> IdentifierLookupResponse {
+        struct Lookup: Encodable {
+            let provider: String
+            let ids: [String]
+        }
+
+        return try await request(
+            path: "identifiers/resolve",
+            body: JSONEncoder().encode(Lookup(provider: provider, ids: ids))
+        )
     }
 
     func movieForImport(id: Int) async throws -> TMDBMediaResult {
@@ -315,6 +334,7 @@ struct TMDBClient: Sendable {
 
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if path.hasPrefix("identifiers/") { request.timeoutInterval = 5 }
         if let body {
             request.httpMethod = "POST"
             request.httpBody = body

@@ -81,6 +81,7 @@ function createContinueWatchingReader(schedule, setProfileID) {
 
 		const playback = item.actions.find((action) => action?.type === 'playback');
 		const id = playback?.deeplinkId;
+		const browse = item.actions.find((action) => action?.type === 'browse');
 
 		if (typeof id !== 'string' || id !== item.id) {
 			return null;
@@ -118,6 +119,8 @@ function createContinueWatchingReader(schedule, setProfileID) {
 
 		return {
 			id,
+			titleID:
+				typeof browse?.deeplinkId === 'string' ? browse.deeplinkId : null,
 			title: title.replace(/\s+/g, ' ').trim().slice(0, 500),
 			episodeTitle:
 				typeof item.visuals.episodeTitle === 'string'
@@ -381,6 +384,7 @@ function createContinueWatchingReader(schedule, setProfileID) {
 
 			return {
 				id,
+				titleID: meta.pathname.match(/\/browse\/(entity-[a-f0-9-]+)\/?$/)?.[1],
 				title: title?.slice(0, 500),
 				episodeTitle: episodeIndex >= 0 ? lines[episodeIndex] : null,
 				season: episodeMetadata ? Number(episodeMetadata[1]) : null,

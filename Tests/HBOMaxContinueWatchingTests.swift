@@ -190,11 +190,11 @@ extension WebKitIntegrationTests {
                         name: "The Next Episode", seasonNumber: 2, episodeNumber: 3,
                         viewingHistory: { position: 882857 }
                     }, relationships: {
-                        show: { data: { type: "show", id: "series" } },
+                        show: { data: { type: "show", id: "4f6b4985-2dc9-4ab6-ac79-d60f0860b0ac" } },
                         edit: { data: { type: "edit", id: "edit" } }
                     } },
                     { type: "edit", id: "edit", attributes: { duration: 1056000 } },
-                    { type: "show", id: "series", attributes: { name: "A Show" } }
+                    { type: "show", id: "4f6b4985-2dc9-4ab6-ac79-d60f0860b0ac", attributes: { name: "A Show" } }
                 ]
             };
             globalThis.fetch = async () => new Response(JSON.stringify(queuePayload));
@@ -215,6 +215,7 @@ extension WebKitIntegrationTests {
             }
 
             #expect(fixture.continueWatchingQueue.entries.first?.title == "A Show")
+            #expect(fixture.continueWatchingQueue.entries.first?.titleID == "4f6b4985-2dc9-4ab6-ac79-d60f0860b0ac")
             #expect(fixture.continueWatchingQueue.entries.first?.episodeTitle == "The Next Episode")
             #expect(fixture.continueWatchingQueue.entries.first?.season == 2)
             #expect(fixture.continueWatchingQueue.entries.first?.episode == 3)
