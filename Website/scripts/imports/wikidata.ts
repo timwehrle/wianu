@@ -83,18 +83,34 @@ export function wikidataMappings(provider: Provider, bindings: Binding[]) {
 }
 
 export async function insertMappings(db: PostgresJsDatabase, rows: Mapping[]) {
-	// The application role can only insert these five columns. Drizzle's
-	// regular insert also names the timestamp columns, even for DEFAULT.
-	const result = await db.execute(sql`
-		INSERT INTO ${mediaIdentifiers} (provider, external_id, tmdb_id, media_type, source)
-		SELECT provider, "externalId", "tmdbId", "mediaType", source
-		FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS mapping(
-			provider text, "externalId" text, "tmdbId" integer, "mediaType" text, source text
+	// Share one parsed batch between the insert and the conflict report.
+	// The application role can only insert these five columns.
+	const [result] = await db.execute<{
+		inserted: number;
+		conflicts: number;
+		examples: Record<string, unknown>[];
+	}>(sql`
+		WITH proposed AS (
+			SELECT * FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS mapping(
+				provider text, "externalId" text, "tmdbId" integer, "mediaType" text, source text
+			)
+		), inserted AS (
+			INSERT INTO ${mediaIdentifiers} (provider, external_id, tmdb_id, media_type, source)
+			SELECT provider, "externalId", "tmdbId", "mediaType", source FROM proposed
+			ON CONFLICT (provider, external_id) DO NOTHING
+			RETURNING 1
+		), conflicts AS (
+			SELECT m.provider, m.external_id, m.media_type, m.tmdb_id,
+				p."mediaType" AS proposed_type, p."tmdbId" AS proposed_id
+			FROM ${mediaIdentifiers} m
+			JOIN proposed p ON m.provider = p.provider AND m.external_id = p."externalId"
+			WHERE (m.media_type, m.tmdb_id) <> (p."mediaType", p."tmdbId")
 		)
-		ON CONFLICT (provider, external_id) DO NOTHING
+		SELECT (SELECT count(*)::int FROM inserted) AS inserted,
+			(SELECT count(*)::int FROM conflicts) AS conflicts,
+			ARRAY(SELECT row_to_json(c) FROM conflicts c LIMIT 20) AS examples
 	`);
-
-	return result.count;
+	return result;
 }
 
 export async function runImport(provider: Provider) {
@@ -118,7 +134,10 @@ export async function runImport(provider: Provider) {
 		ambiguous: ambiguous.length
 	});
 	if (invalid.length || ambiguous.length) {
-		console.log({ invalid, ambiguous });
+		console.log({
+			invalid: invalid.slice(0, 20),
+			ambiguous: ambiguous.slice(0, 20)
+		});
 	}
 	if (!movies || movies === rows.length) {
 		throw new Error('Expected both movies and series from Wikidata');
@@ -134,8 +153,18 @@ export async function runImport(provider: Provider) {
 		const client = postgres(url, { max: 1, connect_timeout: 5 });
 
 		try {
-			const inserted = await insertMappings(drizzle(client), rows);
-			console.log({ inserted, existing: rows.length - inserted });
+			const { inserted, conflicts, examples } = await insertMappings(
+				drizzle(client),
+				rows
+			);
+			console.log({
+				inserted,
+				existing: rows.length - inserted - conflicts,
+				conflicts
+			});
+			if (conflicts) {
+				console.warn('Skipped conflicting mappings', examples);
+			}
 		} finally {
 			await client.end();
 		}

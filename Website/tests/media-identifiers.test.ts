@@ -10,6 +10,8 @@ import { test } from 'node:test';
 import postgres from 'postgres';
 import {
 	identifiersForMedia,
+	recordProviderLookup,
+	isStreamingProvider,
 	recordMisses,
 	parseLookup,
 	resolveIdentifiers
@@ -120,7 +122,66 @@ test('validates the entire batch against the selected provider', () => {
 	);
 });
 
+test('only registered streaming providers can request tracking', () => {
+	assert.equal(isStreamingProvider('letterboxd'), false);
+	assert.equal(isStreamingProvider('internal'), false);
+	assert.equal(isStreamingProvider('netflix'), true);
+});
+
 const url = process.env.TEST_DATABASE_URL;
+test(
+	'provider counts expire, stay bounded and separate movie and TV IDs',
+	{ skip: !url },
+	async () => {
+		if (!url) {
+			return;
+		}
+		const sql = postgres(url, { max: 1 });
+		const schema = sql('lookup_test_' + randomUUID());
+		try {
+			await sql`CREATE SCHEMA ${schema}`;
+			await sql`SET search_path TO ${schema}`;
+			const db = drizzle(sql);
+			await sql.file('migrations/0003_provider_lookups.sql');
+			await sql`GRANT USAGE ON SCHEMA ${schema} TO wianu_app`;
+			await sql`
+				INSERT INTO provider_lookups(provider, media_type, tmdb_id, misses, last_seen)
+				SELECT 'netflix', 'movie', i, 1, now() - interval '1 day'
+				FROM generate_series(1, 10000) i
+			`;
+			await sql`SET ROLE wianu_app`;
+			await recordProviderLookup(db, 'disneyplus', 'movie', 1, false);
+			await recordProviderLookup(db, 'disneyplus', 'movie', 1, true);
+			await recordProviderLookup(db, 'disneyplus', 'tv', 1, true);
+
+			const [size] =
+				await sql`SELECT count(*)::int AS total FROM provider_lookups`;
+			assert.equal(size.total, 10000);
+			const rows = await sql`
+				SELECT media_type, requests::int, misses::int FROM provider_lookups
+				WHERE provider = 'disneyplus' ORDER BY media_type
+			`;
+			assert.deepEqual(
+				[...rows],
+				[
+					{ media_type: 'movie', requests: 2, misses: 1 },
+					{ media_type: 'tv', requests: 1, misses: 0 }
+				]
+			);
+
+			await sql`UPDATE provider_lookups SET last_seen = now() - interval '91 days' WHERE provider = 'disneyplus'`;
+			await recordProviderLookup(db, 'disneyplus', 'movie', 1, true);
+			const counts =
+				await sql`SELECT requests::int, misses::int FROM provider_lookups WHERE provider='disneyplus'`;
+			assert.deepEqual([...counts], [{ requests: 1, misses: 0 }]);
+		} finally {
+			await sql`RESET ROLE`;
+			await sql`DROP SCHEMA IF EXISTS ${schema} CASCADE`;
+			await sql.end();
+		}
+	}
+);
+
 test(
 	'resolves only the requested provider and IDs',
 	{ skip: !url },

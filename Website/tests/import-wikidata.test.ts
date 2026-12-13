@@ -160,8 +160,15 @@ test('repeated imports preserve existing matches', { skip: !url }, async () => {
 		await client`GRANT USAGE ON SCHEMA ${schema} TO wianu_app`;
 		await client`GRANT SELECT, INSERT (provider, external_id, tmdb_id, media_type, source) ON media_identifiers TO wianu_app`;
 		await client`SET ROLE wianu_app`;
-		assert.equal(await insertMappings(db, rows), 1);
-		assert.equal(await insertMappings(db, rows), 0);
+		const initial = await insertMappings(db, rows);
+		assert.equal(initial.inserted, 1);
+		assert.equal(initial.conflicts, 1);
+		assert.equal(initial.examples[0].external_id, first);
+		assert.equal(initial.examples[0].tmdb_id, 123);
+		assert.equal(initial.examples[0].proposed_id, 277834);
+		const repeated = await insertMappings(db, rows);
+		assert.equal(repeated.inserted, 0);
+		assert.equal(repeated.conflicts, 1);
 		const saved =
 			await client`SELECT provider, tmdb_id, media_type, source FROM media_identifiers ORDER BY tmdb_id`;
 		assert.deepEqual(

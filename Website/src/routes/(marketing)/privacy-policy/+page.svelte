@@ -13,7 +13,7 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-8 text-sm text-secondary">Last updated 12 December 2026</p>
+	<p class="mb-8 text-sm text-secondary">Last updated 13 December 2026</p>
 	<section>
 		<h2>Who handles your data</h2>
 		<p>
@@ -116,6 +116,22 @@
 			features you use under Article 6(1)(b) GDPR. Our legitimate interest in
 			displaying recommendations is the basis for website imagery and film
 			details under Article 6(1)(f) GDPR.
+		</p>
+	</section>
+	<section>
+		<h2>Streaming title links</h2>
+		<p>
+			When you open a provider from a title, Wianu sends the media type and TMDB
+			ID to our API. With Share usage analytics enabled, the app also sends the
+			selected provider. We count those lookups and missing links by provider
+			and title and record the last lookup time. These counters contain no user
+			or device ID. We keep up to 10,000 records and remove entries inactive for
+			over 90 days when recording new lookups.
+		</p>
+		<p>
+			Choosing Show Details in Continue Watching can send the selected service
+			and content ID to our API. If there is no match, the app can search by
+			title. The app does not send your queue, profile ID or playback progress.
 		</p>
 	</section>
 	<section>

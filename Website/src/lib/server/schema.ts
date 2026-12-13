@@ -96,3 +96,30 @@ export const unresolvedIdentifiers = pgView('unresolved_identifiers').as((qb) =>
 		  AND ${mediaIdentifiers.externalId} = ${identifierMisses.externalId}
 	)`)
 );
+
+export const providerLookups = pgTable(
+	'provider_lookups',
+	{
+		provider: text('provider').notNull(),
+		mediaType: text('media_type', { enum: ['movie', 'tv'] }).notNull(),
+		tmdbId: integer('tmdb_id').notNull(),
+		requests: bigint('requests', { mode: 'number' }).default(1).notNull(),
+		misses: bigint('misses', { mode: 'number' }).notNull(),
+		lastSeen: timestamp('last_seen', { withTimezone: true })
+			.defaultNow()
+			.notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.provider, table.mediaType, table.tmdbId] }),
+		index('provider_lookups_recent_idx').on(table.lastSeen.desc()),
+		check(
+			'provider_lookups_type_check',
+			sql`${table.mediaType} IN ('movie', 'tv')`
+		),
+		check('provider_lookups_id_check', sql`${table.tmdbId} > 0`),
+		check(
+			'provider_lookups_counts_check',
+			sql`${table.misses} BETWEEN 0 AND ${table.requests}`
+		)
+	]
+);

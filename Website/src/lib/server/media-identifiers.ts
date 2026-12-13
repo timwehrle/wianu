@@ -7,7 +7,11 @@ import {
 } from './provider-ids.ts';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import { identifierMisses, mediaIdentifiers } from './schema.ts';
+import {
+	identifierMisses,
+	mediaIdentifiers,
+	providerLookups
+} from './schema.ts';
 
 export function isLetterboxdId(id: unknown): id is string {
 	return typeof id === 'string' && /^[a-zA-Z0-9]{1,128}$/.test(id);
@@ -142,5 +146,56 @@ export async function recordMisses(
 					inArray(identifierMisses.externalId, overflow)
 				)
 			);
+	});
+}
+
+export function isStreamingProvider(provider: string) {
+	return provider !== 'letterboxd' && providers.has(provider);
+}
+
+export async function recordProviderLookup(
+	db: PostgresJsDatabase,
+	provider: string,
+	mediaType: 'movie' | 'tv',
+	tmdbId: number,
+	matched: boolean
+) {
+	const missed = matched ? 0 : 1;
+
+	// Existing keys cannot grow the table. Update them without serializing
+	// unrelated clicks or walking the retention index to the 10,000th row.
+	const updated = await db.execute(sql`
+		WITH expired AS (
+			DELETE FROM ${providerLookups} WHERE last_seen < now() - interval '90 days'
+		)
+		UPDATE ${providerLookups}
+		SET requests = requests + 1, misses = misses + ${missed}, last_seen = now()
+		WHERE provider = ${provider} AND media_type = ${mediaType} AND tmdb_id = ${tmdbId}
+		  AND last_seen >= now() - interval '90 days'
+	`);
+	if (updated.count) {
+		return;
+	}
+
+	// Concurrent first lookups can race. Serialize new keys and keep the upsert.
+	await db.transaction(async (tx) => {
+		await tx.execute(
+			sql`LOCK TABLE ${providerLookups} IN SHARE ROW EXCLUSIVE MODE`
+		);
+		await tx.execute(sql`
+			INSERT INTO ${providerLookups} (provider, media_type, tmdb_id, misses)
+			VALUES (${provider}, ${mediaType}, ${tmdbId}, ${missed})
+			ON CONFLICT (provider, media_type, tmdb_id) DO UPDATE SET
+				requests = provider_lookups.requests + 1,
+				misses = provider_lookups.misses + excluded.misses,
+				last_seen = now()
+		`);
+		await tx.execute(sql`
+			DELETE FROM ${providerLookups}
+			WHERE (provider, media_type, tmdb_id) IN (
+				SELECT provider, media_type, tmdb_id FROM ${providerLookups}
+				ORDER BY last_seen DESC NULLS LAST OFFSET 10000
+			)
+		`);
 	});
 }
