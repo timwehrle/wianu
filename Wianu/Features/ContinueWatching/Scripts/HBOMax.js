@@ -125,6 +125,7 @@
 
 			entries.push({
 				id: video.id,
+				titleID: typeof show?.id === 'string' ? show.id : null,
 				title: title.trim().slice(0, 500),
 				episodeTitle:
 					show && typeof videoTitle === 'string'

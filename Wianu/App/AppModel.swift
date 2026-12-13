@@ -54,6 +54,8 @@ final class AppModel {
 
     private(set) var selection: SidebarSelection?
     private(set) var navigationRequest: NavigationRequest?
+    @ObservationIgnored private var providerTask: Task<Void, Never>?
+    var providerLinkUnavailable = false
     private var isSettingsOpen = false
     @ObservationIgnored
     private let userDefaults: UserDefaults
@@ -196,6 +198,7 @@ extension AppModel {
     }
 
     func showCommandPalette(query: String? = nil) {
+        providerTask?.cancel()
         let wasPresented = isCommandPalettePresented
 
         tmdbSearch.update(query: query ?? "", scope: nil)
@@ -361,6 +364,7 @@ extension AppModel {
     }
 
     func dismissCommandPalette() {
+        providerTask?.cancel()
         guard isCommandPalettePresented else { return }
 
         isCommandPalettePresented = false
@@ -374,27 +378,57 @@ extension AppModel {
         tmdbSearch.select(media)
     }
 
-    func openProvider(_ provider: TMDBProvider, for media: TMDBMediaResult) {
-        guard let site = siteStore.sites.first(where: {
-            $0.tmdbProviders.contains(where: { $0.matches(provider) })
-                && $0.isTMDBProviderActionable
-        }), site.searchURL(for: media.title) != nil
-        else {
+    @discardableResult
+    func openProvider(_ provider: TMDBProvider, for media: TMDBMediaResult) -> Task<Void, Never>? {
+        providerTask?.cancel()
+        guard let site = site(for: provider) else {
             analytics.track(.providerSelectionFailed, properties: ["provider_id": String(provider.id)])
+            return nil
+        }
+        guard let service = site.titleService else {
+            openTitle(site.searchURL(for: media.title), in: site, provider: provider)
+            return nil
+        }
+
+        let region = tmdbSearch.selectedRegion
+        let selectedKey = tmdbSearch.selectedMedia?.mediaKey
+        providerTask = Task {
+            guard !Task.isCancelled else { return }
+
+            let shareUsage = AnalyticsPreference.isEnabled(in: userDefaults)
+            let url = try? await tmdbClient.titleURL(
+                for: media, service: service, region: region, countLookup: shareUsage
+            )
+            guard !Task.isCancelled, siteStore.sites.contains(site),
+                  tmdbSearch.selectedRegion == region, tmdbSearch.selectedMedia?.mediaKey == selectedKey
+            else { return }
+
+            openTitle(url ?? site.searchURL(for: media.title), in: site, provider: provider)
+        }
+        return providerTask
+    }
+
+    private func openTitle(_ url: URL?, in site: SavedSite, provider: TMDBProvider) {
+        guard let url else {
+            analytics.track(.providerSelectionFailed, properties: ["provider_id": String(provider.id)])
+            providerLinkUnavailable = true
             return
         }
 
         analytics.track(.providerSelected, properties: ["provider_id": String(provider.id)])
-        search(media.title, in: site)
+        select(.site(site.id))
+        navigate(to: url)
     }
 
     func site(for provider: TMDBProvider) -> SavedSite? {
-        siteStore.sites.first {
-            $0.tmdbProviders.contains(where: { $0.matches(provider) })
+        siteStore.sites.first { site in
+            site.tmdbProviders.contains { $0.matches(provider) }
+                && (site.titleService != nil || site.resolvedSearchURLTemplate != nil)
         }
     }
 
     func select(_ newSelection: SidebarSelection?) {
+        providerTask?.cancel()
         if isCommandPalettePresented { tmdbSearch.cancelSearch() }
         isCommandPalettePresented = false
         selection = newSelection

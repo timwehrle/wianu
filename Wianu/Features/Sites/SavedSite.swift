@@ -5,9 +5,10 @@ struct TMDBProviderReference: Codable, Hashable, Sendable {
     let name: String
 
     func matches(_ provider: TMDBProvider) -> Bool {
-        id == provider.id
-            || (providerFamily != nil
-                && providerFamily == Self.family(id: provider.id, name: provider.name))
+        if id == provider.id { return true }
+        guard let providerFamily else { return false }
+
+        return providerFamily == Self.family(id: provider.id, name: provider.name)
     }
 
     var searchAliases: [String] {
@@ -15,6 +16,7 @@ struct TMDBProviderReference: Codable, Hashable, Sendable {
         case .primeVideo: ["prime", "prime video"]
         case .disneyPlus: ["disney", "disney+"]
         case .netflix: ["netflix"]
+        case .appleTV: ["apple tv"]
         case nil: []
         }
     }
@@ -26,6 +28,8 @@ struct TMDBProviderReference: Codable, Hashable, Sendable {
     private static func family(id: Int, name: String) -> ProviderFamily? {
         // Regional entries and subscription tiers can have different IDs.
         switch id {
+        case 2, 350:
+            return .appleTV
         case 122, 337:
             return .disneyPlus
         case 8, 175, 1796:
@@ -66,6 +70,7 @@ struct TMDBProviderReference: Codable, Hashable, Sendable {
     }
 
     private enum ProviderFamily {
+        case appleTV
         case primeVideo
         case disneyPlus
         case netflix
@@ -158,7 +163,9 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         )
     }
 
-    var isTMDBProviderActionable: Bool {
-        !tmdbProviders.isEmpty && resolvedSearchURLTemplate != nil
+    var titleService: ContinueWatchingService? {
+        guard let url else { return nil }
+
+        return ContinueWatchingAdapter.all.first { $0.matches(url) }?.id
     }
 }

@@ -29,7 +29,7 @@ export const POST: RequestHandler = ({ request, locals }) =>
 			throw new ApiError(
 				400,
 				'invalid_request',
-				'Provide provider "letterboxd" and 1 to 500 alphanumeric short IDs.'
+				'Provide a supported provider and 1 to 500 valid IDs for that provider.'
 			);
 		}
 

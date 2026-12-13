@@ -4,6 +4,7 @@ import WebKit
 
 struct ContinueWatchingEntry: Identifiable, Equatable, Codable {
     let id: String
+    let titleID: String?
     let title: String
     let episodeTitle: String?
     let season: Int?
@@ -35,6 +36,7 @@ private struct ContinueWatchingPartialPayload: Decodable {
 
 private struct ContinueWatchingPayloadItem: Decodable {
     let id: String
+    let titleID: String?
     let title: String
     let episodeTitle: String?
     let season: Int?
@@ -248,6 +250,7 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
 
             received.append(ContinueWatchingEntry(
                 id: item.id,
+                titleID: item.titleID.flatMap { id.accepts($0) ? $0 : nil },
                 title: item.title,
                 episodeTitle: preserveEpisode ? previous?.episodeTitle : item.episodeTitle,
                 season: preserveEpisode ? previous?.season : item.season,

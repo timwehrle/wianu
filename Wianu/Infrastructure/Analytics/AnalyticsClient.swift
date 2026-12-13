@@ -110,6 +110,10 @@ enum AnalyticsPreference {
     static let distinctIDKey = "anonymousUsageAnalyticsDistinctID"
     static let onboardingStartPendingKey = "onboardingStartPending"
     static let onboardingStartDeliveredKey = "onboardingStartDelivered"
+
+    static func isEnabled(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: enabledKey) == nil || defaults.bool(forKey: enabledKey)
+    }
 }
 
 @MainActor
@@ -172,10 +176,7 @@ final class AnalyticsClient: AnalyticsTracking {
     )
 
     var isEnabled: Bool {
-        if userDefaults.object(forKey: AnalyticsPreference.enabledKey) == nil {
-            return true
-        }
-        return userDefaults.bool(forKey: AnalyticsPreference.enabledKey)
+        AnalyticsPreference.isEnabled(in: userDefaults)
     }
 
     convenience init(
