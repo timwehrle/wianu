@@ -51,6 +51,9 @@ struct MediaIdentificationService {
             if left != right {
                 return left < right
             }
+            if match == nil, $0.popularity != $1.popularity {
+                return ($0.popularity ?? -.infinity) > ($1.popularity ?? -.infinity)
+            }
             if $0.id != $1.id {
                 return $0.id < $1.id
             }

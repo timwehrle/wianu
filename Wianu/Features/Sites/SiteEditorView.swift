@@ -5,25 +5,27 @@ struct SiteEditorView: View {
         case add
         case edit(SavedSite)
 
-        var title: String {
+        var title: LocalizedStringKey {
             switch self {
             case .add: "Add Site"
             case .edit: "Edit Site"
             }
         }
 
-        var message: String {
+        var actionTitle: LocalizedStringKey {
             switch self {
-            case .add: "Save a website to access it quickly from the sidebar."
-            case .edit: "Update the name or website address."
+            case .add: "Add"
+            case .edit: "Save"
             }
         }
     }
 
     @Environment(\.dismiss) private var dismiss
-    @Bindable var model: AppModel
+    @FocusState private var nameFocused: Bool
 
+    let model: AppModel
     let mode: Mode
+
     @State private var draft: SiteDraft
     @State private var providers: [TMDBProvider] = []
     @State private var providerLoadError: String?
@@ -46,128 +48,76 @@ struct SiteEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            editorContent
-                .padding(20)
-                .frame(minWidth: 520, minHeight: 360, alignment: .topLeading)
-                .onChange(of: draft.address) {
-                    applySuggestedSearchTemplate()
+        EditorSheet(
+            title: mode.title,
+            actionTitle: mode.actionTitle,
+            canSave: draft.validatedValues != nil,
+            save: save
+        ) {
+            VStack(spacing: 11) {
+                LabeledContent("Name") {
+                    TextField("Name", text: $draft.name, prompt: Text("Site name"))
+                        .focused($nameFocused)
                 }
-                .task { await loadProviders() }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", action: dismiss.callAsFunction)
-                    }
-
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", action: save)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(draft.validatedValues == nil)
-                    }
+                Divider()
+                LabeledContent("Website") {
+                    TextField(
+                        "Website",
+                        text: $draft.address,
+                        prompt: Text(verbatim: "example.com")
+                    )
+                    .autocorrectionDisabled()
                 }
-        }
-    }
+                if !draft.address.isEmpty, !draft.siteURLIsValid {
+                    Text("Enter a valid HTTPS website address.")
+                        .foregroundStyle(.red)
+                }
+            }
+            .editorFields()
 
-    private var editorContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            editorHeader
-            siteFields
+            searchSettings
 
             if let error = model.siteStore.persistenceError {
                 Text("Couldn't save this site. \(error)")
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer()
         }
+        .defaultFocus($nameFocused, true)
+        .task { await loadProviders() }
+        .onChange(of: draft.address) { applySuggestedSearchTemplate() }
     }
 
-    private var editorHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(mode.title)
-                .font(.title2.weight(.semibold))
-            Text(mode.message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
+    private var searchSettings: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 11) {
+                LabeledContent("Search URL") {
+                    TextField(
+                        "Search URL",
+                        text: $draft.searchURLTemplate,
+                        prompt: Text("Optional")
+                    )
+                    .autocorrectionDisabled()
+                }
+                Divider()
+                TMDBProviderPicker(providers: providers, selection: $draft.tmdbProviders)
+            }
+            .editorFields()
 
-    private var siteFields: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            identityFields
-            searchFields
-            providerFields
+            if draft.searchURLTemplateIsValid {
+                Text("Use {query} for the title, or leave the search URL blank.")
+                    .font(.callout)
+                    .padding(.horizontal, 4)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Enter an HTTPS search URL with exactly one {query} placeholder.")
+                    .foregroundStyle(.red)
+            }
+            if let providerLoadError {
+                Text(providerLoadError).foregroundStyle(.red)
+            }
         }
-    }
-
-    @ViewBuilder
-    private var identityFields: some View {
-        field("Name") {
-            TextField("Example: Netflix", text: $draft.name)
-        }
-        field("URL") {
-            TextField("example.com", text: $draft.address)
-                .autocorrectionDisabled()
-        }
-        if !draft.address.isEmpty, !draft.siteURLIsValid {
-            Text("Enter a valid HTTPS website address.")
-                .font(.caption)
-                .foregroundStyle(.red)
-        }
-    }
-
-    @ViewBuilder
-    private var searchFields: some View {
-        field("Search URL (Optional)") {
-            TextField(
-                "https://example.com/search?q={query}",
-                text: $draft.searchURLTemplate
-            )
-            .autocorrectionDisabled()
-        }
-        Text(
-            "Use {query} where the movie or show title belongs. "
-                + "Leave this empty to hide the site from Search."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        if !draft.searchURLTemplateIsValid {
-            Text(
-                "Enter a valid HTTPS URL containing "
-                    + "exactly one {query} placeholder."
-            )
-            .font(.caption)
-            .foregroundStyle(.red)
-        }
-    }
-
-    @ViewBuilder
-    private var providerFields: some View {
-        field("TMDB Providers (Optional)") {
-            TMDBProviderPicker(
-                providers: providers,
-                selection: $draft.tmdbProviders
-            )
-        }
-        Text(
-            providerLoadError
-                ?? "Select all providers that should open this site’s configured Search URL."
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    private func field(
-        _ title: String,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-            content()
-                .textFieldStyle(.roundedBorder)
-        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func save() {
@@ -193,6 +143,7 @@ struct SiteEditorView: View {
     }
 
     private func loadProviders() async {
+        providerLoadError = nil
         do {
             providers = try await model.tmdbClient.providers()
 
@@ -207,79 +158,9 @@ struct SiteEditorView: View {
                 )
             }
         } catch {
+            guard !Task.isCancelled else { return }
+
             providerLoadError = error.localizedDescription
         }
-    }
-}
-
-private struct TMDBProviderPicker: View {
-    let providers: [TMDBProvider]
-    @Binding var selection: [TMDBProviderReference]
-    @State private var isPresented = false
-    @State private var query = ""
-
-    private var filteredProviders: [TMDBProvider] {
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !trimmedQuery.isEmpty else { return providers }
-
-        return providers.filter {
-            $0.name.localizedCaseInsensitiveContains(trimmedQuery)
-        }
-    }
-
-    var body: some View {
-        Button {
-            isPresented.toggle()
-        } label: {
-            HStack {
-                Text(selection.isEmpty ? "Not associated" : selection.map(\.name).joined(separator: ", "))
-                    .lineLimit(1)
-
-                Spacer()
-
-                Image(systemName: "chevron.up.chevron.down")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .buttonStyle(.bordered)
-        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            VStack(spacing: 8) {
-                TextField("Search providers", text: $query)
-                    .textFieldStyle(.roundedBorder)
-
-                List {
-                    ForEach(filteredProviders) { provider in
-                        providerToggle(provider)
-                    }
-                }
-                .listStyle(.plain)
-
-                HStack {
-                    Button("Clear All") { selection.removeAll() }
-                        .disabled(selection.isEmpty)
-
-                    Spacer()
-
-                    Button("Done") { isPresented = false }
-                }
-            }
-            .padding(12)
-            .frame(width: 320, height: 360)
-        }
-    }
-
-    private func providerToggle(_ provider: TMDBProvider) -> some View {
-        Toggle(provider.name, isOn: Binding(
-            get: { selection.contains(where: { $0.id == provider.id }) },
-            set: { isSelected in
-                if isSelected {
-                    selection.append(TMDBProviderReference(id: provider.id, name: provider.name))
-                } else {
-                    selection.removeAll { $0.id == provider.id }
-                }
-            }
-        ))
-        .toggleStyle(.checkbox)
     }
 }

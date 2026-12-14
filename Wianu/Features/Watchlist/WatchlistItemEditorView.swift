@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WatchlistItemEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var titleFocused: Bool
 
     let item: WatchlistItem?
     let onSave: (String, Int?, URL?) -> Void
@@ -22,57 +23,36 @@ struct WatchlistItemEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 20) {
-                heading
-                fields
-                Spacer()
-            }
-            .padding(20)
-            .frame(minWidth: 500, minHeight: 330, alignment: .topLeading)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: dismiss.callAsFunction)
+        EditorSheet(
+            title: item == nil ? "Add Movie" : "Edit Movie",
+            actionTitle: item == nil ? "Add" : "Save",
+            canSave: isValid,
+            save: save
+        ) {
+            VStack(spacing: 11) {
+                LabeledContent("Title") {
+                    TextField("Title", text: $title, prompt: Text("Movie title"))
+                        .focused($titleFocused)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!isValid)
+                Divider()
+                LabeledContent("Year") {
+                    TextField("Year", text: $year, prompt: Text("Optional"))
+                }
+                if !yearIsValid {
+                    validationMessage("Enter a year between 1888 and 2100.")
+                }
+                Divider()
+                LabeledContent("Link") {
+                    TextField("Link", text: $urlString, prompt: Text("Optional"))
+                        .autocorrectionDisabled()
+                }
+                if !urlIsValid {
+                    validationMessage("Enter a valid HTTPS link.")
                 }
             }
+            .editorFields()
         }
-    }
-
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(item == nil ? "Add Movie" : "Edit Movie")
-                .font(.title2.weight(.semibold))
-            Text("Only the title is required. Add a link to open the movie directly.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            field("Title") {
-                TextField("Movie title", text: $title)
-            }
-            field("Year (Optional)") {
-                TextField("2026", text: $year)
-            }
-            field("Link (Optional)") {
-                TextField("https://example.com/movie", text: $urlString)
-                    .autocorrectionDisabled()
-            }
-
-            if !yearIsValid {
-                validationMessage("Enter a four-digit year.")
-            }
-            if !urlIsValid {
-                validationMessage("Enter a valid HTTPS link.")
-            }
-        }
+        .defaultFocus($titleFocused, true)
     }
 
     private var trimmedTitle: String {
@@ -122,21 +102,9 @@ struct WatchlistItemEditorView: View {
         !trimmedTitle.isEmpty && yearIsValid && urlIsValid
     }
 
-    private func field(
-        _ label: String,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.subheadline.weight(.medium))
-            content()
-                .textFieldStyle(.roundedBorder)
-        }
-    }
-
-    private func validationMessage(_ message: String) -> some View {
+    private func validationMessage(_ message: LocalizedStringKey) -> some View {
         Text(message)
-            .font(.caption)
+            .font(.callout)
             .foregroundStyle(.red)
     }
 
