@@ -43,13 +43,9 @@ function observeContinueWatching(configuration, createReader) {
 		messageHandler?.postMessage(JSON.stringify({ profileID }));
 	};
 
-	const publishProfileQueue = (value, entries, partial) => {
-		if (typeof value !== 'string' || !value || value.length > 150) {
-			return;
-		}
-
-		profileID = value;
-		const snapshot = JSON.stringify({ profileID: value, entries, partial });
+	const publishProfileQueue = (queue) => {
+		profileID = queue.profileID;
+		const snapshot = JSON.stringify(queue);
 
 		if (snapshot !== previousSnapshot) {
 			previousSnapshot = snapshot;
@@ -128,7 +124,7 @@ function observeContinueWatching(configuration, createReader) {
 		});
 		const samples = Array.from(
 			document.querySelectorAll(
-				'a[data-testid="cw-set-item-metadata"], a[data-uia="progress-card"], ' +
+				'a[data-testid="cw-set-item-metadata"], ' +
 					'[data-testid="continue-watching-lockup"], a[data-testid="lockup"]'
 			)
 		)
@@ -284,6 +280,11 @@ function observeContinueWatching(configuration, createReader) {
 	};
 	const readQueue = createReader(schedule, setProfileID, publishProfileQueue);
 
+	// Response-only readers publish directly and never scan the page.
+	if (!readQueue) {
+		return;
+	}
+
 	const start = () => {
 		scan();
 		new MutationObserver(schedule).observe(document.documentElement, {
@@ -296,7 +297,6 @@ function observeContinueWatching(configuration, createReader) {
 				'aria-label',
 				'aria-busy',
 				'alt',
-				'data-list-context',
 				'data-item-id',
 				'data-set-style',
 				'aria-valuenow',
