@@ -11,19 +11,13 @@ extension WebKitIntegrationTests {
     @Suite(.serialized)
     @MainActor
     struct VideoObserverIntegrationTests {
-        @Test(arguments: ["netflix", "primeVideo", "disneyPlus", "appleTV"])
-        func `Service adapters extract only their Continue Watching shelf`(name: String) async throws {
+        @Test(arguments: ["primeVideo", "disneyPlus", "appleTV"])
+        func `DOM adapters extract only their Continue Watching shelf`(name: String) async throws {
             let adapter = try #require(ContinueWatchingAdapter.all.first { $0.id.rawValue == name })
             let markup: String
             let host: String
 
             switch adapter.id {
-            case .netflix:
-                host = "www.netflix.com"
-                markup = """
-                <div data-list-context="continueWatching"><div class="title-card">
-                <a href="https://www.netflix.com/watch/123"><img alt="A Show"></a></div></div>
-                """
             case .primeVideo:
                 host = "www.primevideo.com"
                 markup = """
@@ -47,8 +41,8 @@ extension WebKitIntegrationTests {
                 }]}]}}
                 </script>
                 """
-            case .hboMax:
-                Issue.record("HBO uses response capture rather than the DOM adapter")
+            case .hboMax, .netflix:
+                Issue.record("This service uses API responses only")
                 return
             }
 
@@ -70,8 +64,8 @@ extension WebKitIntegrationTests {
         @Test
         func `An unfinished shelf is not treated as an empty queue and late cards are detected`() async throws {
             let fixture = VideoObserverFixture(pages: [
-                "/": "<title>Netflix</title><div data-list-context='continueWatching'></div>"
-            ], adapter: .netflix)
+                "/": "<title>Prime Video</title><div data-testid='continue-watching'></div>"
+            ], host: "www.primevideo.com", adapter: .primeVideo)
             defer { fixture.stop() }
 
             try await fixture.load("/")
@@ -79,11 +73,11 @@ extension WebKitIntegrationTests {
             #expect(fixture.continueWatchingQueue.updatedAt == nil)
 
             _ = try await fixture.webView.evaluateJavaScript("""
-            document.querySelector('[data-list-context]').innerHTML =
-                '<a href="https://www.netflix.com/watch/123"><img alt="A Show"></a>';
+            document.querySelector('[data-testid=continue-watching]').innerHTML =
+                '<a href="https://www.primevideo.com/detail/B00ABC"><img alt="A Show"></a>';
             """)
 
-            try await fixture.waitUntil { fixture.continueWatchingQueue.entries.first?.id == "123" }
+            try await fixture.waitUntil { fixture.continueWatchingQueue.entries.first?.title == "A Show" }
         }
 
         @Test(arguments: ["document", "metadata", "player"])

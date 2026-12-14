@@ -6,6 +6,7 @@ struct ContinueWatchingEntry: Identifiable, Equatable, Codable {
     let id: String
     let titleID: String?
     let title: String
+    let episodeID: String?
     let episodeTitle: String?
     let season: Int?
     let episode: Int?
@@ -28,9 +29,10 @@ private struct ContinueWatchingDiagnostics: Decodable {
     let diagnostics: String
 }
 
-private struct ContinueWatchingPartialPayload: Decodable {
+private struct ContinueWatchingPayload: Decodable {
     let entries: [ContinueWatchingPayloadItem]
     let partial: Bool
+    let startsAtBeginning: Bool?
     let profileID: String?
 }
 
@@ -38,6 +40,7 @@ private struct ContinueWatchingPayloadItem: Decodable {
     let id: String
     let titleID: String?
     let title: String
+    let episodeID: String?
     let episodeTitle: String?
     let season: Int?
     let episode: Int?
@@ -46,6 +49,16 @@ private struct ContinueWatchingPayloadItem: Decodable {
     // False means the reader could not determine the current episode; nil keeps legacy snapshot behavior.
     let episodeMetadataKnown: Bool?
     let url: URL?
+
+    func episodeChanged(from previous: ContinueWatchingEntry?) -> Bool {
+        guard let previous else { return false }
+
+        if let episodeID, let previousID = previous.episodeID {
+            return episodeID != previousID
+        }
+
+        return episodeMetadataKnown == true && (season != previous.season || episode != previous.episode)
+    }
 }
 
 @MainActor
@@ -164,10 +177,12 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
             return
         }
 
-        let payload = try? JSONDecoder().decode(ContinueWatchingPartialPayload.self, from: data)
-        let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        if object?["entries"] == nil,
-           let profile = try? JSONDecoder().decode(ContinueWatchingProfile.self, from: data)
+        let decoder = JSONDecoder()
+        var payload = try? decoder.decode(ContinueWatchingPayload.self, from: data)
+        if payload == nil,
+           let profile = try? decoder.decode(ContinueWatchingProfile.self, from: data),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           object["entries"] == nil
         {
             guard !profile.profileID.isEmpty, profile.profileID.count <= 150 else { return }
 
@@ -180,9 +195,7 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
             return
         }
 
-        if id == .netflix || id == .disneyPlus || id == .primeVideo || id == .hboMax || id == .appleTV,
-           profileID != nil, payload?.profileID == nil
-        {
+        if profileID != nil, payload?.profileID == nil {
             return
         }
 
@@ -193,14 +206,17 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
             endRefresh()
             return
         }
-        let profileChanged = payload?.profileID != nil && payload?.profileID != profileID
-        guard let received = decodeEntries(from: data, profileChanged: profileChanged) else {
+        if payload == nil, let items = try? decoder.decode([ContinueWatchingPayloadItem].self, from: data) {
+            payload = ContinueWatchingPayload(entries: items, partial: false, startsAtBeginning: nil, profileID: nil)
+        }
+
+        guard let payload, let received = merge(payload) else {
             responseError = true
             endRefresh()
             return
         }
 
-        if let profile = payload?.profileID {
+        if let profile = payload.profileID {
             profileID = profile
         }
 
@@ -216,57 +232,53 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
         saveSnapshot(ContinueWatchingSnapshot(entries: received, updatedAt: receivedAt, profileID: profileID))
     }
 
-    private func decodeEntries(from data: Data, profileChanged: Bool) -> [ContinueWatchingEntry]? {
-        let decoder = JSONDecoder()
-        let partialPayload = try? decoder.decode(ContinueWatchingPartialPayload.self, from: data)
-        let partial = partialPayload?.partial == true
-        let decoded = partialPayload?.entries ?? (try? decoder.decode(
-            [ContinueWatchingPayloadItem].self,
-            from: data
-        ))
-
-        guard let decoded, decoded.count <= 100,
-              decoded.allSatisfy({ !$0.title.isEmpty && $0.title.count <= 500 })
-        else {
+    private func merge(_ payload: ContinueWatchingPayload) -> [ContinueWatchingEntry]? {
+        let items = payload.entries
+        guard items.count <= 100, items.allSatisfy({ !$0.title.isEmpty && $0.title.count <= 500 }) else {
             return nil
         }
 
+        let profileChanged = payload.profileID != nil && payload.profileID != profileID
         let priorEntries = profileChanged ? [] : entries
         let previousEntries = Dictionary(priorEntries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen: Set<String> = []
         var received: [ContinueWatchingEntry] = []
 
-        for item in decoded {
+        for item in items {
             guard let destination = adapter.playbackURL(id: item.id, supplied: item.url) else {
                 return nil
             }
             guard seen.insert(item.id).inserted else { continue }
 
             let previous = previousEntries[item.id]
-            let preserveEpisode = item.episodeMetadataKnown == false
-            let preserveProgress = id == .netflix || item.episodeMetadataKnown != nil
-            let changedEpisode = item.episodeMetadataKnown == true
-                && (item.season != previous?.season || item.episode != previous?.episode)
+            let changedEpisode = item.episodeChanged(from: previous)
+            let preserveEpisode = item.episodeMetadataKnown == false && !changedEpisode
+            let preserveProgress = !changedEpisode && (id == .netflix || item.episodeMetadataKnown != nil)
 
             received.append(ContinueWatchingEntry(
                 id: item.id,
                 titleID: item.titleID.flatMap { id.accepts($0) ? $0 : nil },
                 title: item.title,
+                episodeID: item.episodeID ?? (preserveEpisode ? previous?.episodeID : nil),
                 episodeTitle: preserveEpisode ? previous?.episodeTitle : item.episodeTitle,
                 season: preserveEpisode ? previous?.season : item.season,
                 episode: preserveEpisode ? previous?.episode : item.episode,
                 storeOffer: item.storeOffer,
                 progress: item.progress.flatMap { (0 ... 1).contains($0) ? $0 : nil }
-                    ?? (preserveProgress && !changedEpisode ? previous?.progress : nil),
+                    ?? (preserveProgress ? previous?.progress : nil),
                 url: destination
             ))
         }
 
-        guard partial else { return received }
+        guard payload.partial else { return received }
+
+        if id == .netflix, payload.startsAtBeginning == true {
+            let remaining = priorEntries.lazy.filter { !seen.contains($0.id) }
+            return received + remaining.prefix(100 - received.count)
+        }
 
         let updates = Dictionary(received.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let existingIDs = Set(priorEntries.map(\.id))
-        let additions = received.filter { !existingIDs.contains($0.id) }.prefix(max(0, 100 - priorEntries.count))
+        let additions = received.filter { previousEntries[$0.id] == nil }.prefix(max(0, 100 - priorEntries.count))
         return priorEntries.map { updates[$0.id] ?? $0 } + additions
     }
 
