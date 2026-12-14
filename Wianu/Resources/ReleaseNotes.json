@@ -1,5 +1,25 @@
 [
 	{
+		"version": "1.10.2",
+		"changes": [
+			{
+				"title": "Search by streaming service",
+				"description": "Press ⌘F and type “netflix: Dune” to search Netflix or “mine: Dune” to search all your services.",
+				"symbol": "magnifyingglass"
+			},
+			{
+				"title": "Go straight to a movie or show",
+				"description": "Choose a streaming service to open the title directly. If a direct link isn’t available, Wianu searches the service for you.",
+				"symbol": "link"
+			},
+			{
+				"title": "Improvements and bug fixes",
+				"description": "• Netflix now shows episode details and playback progress more reliably in Continue Watching.\n• Updated the dialogs for editing sites, managing Watchlist items, and reviewing Letterboxd imports.",
+				"symbol": "wrench.and.screwdriver"
+			}
+		]
+	},
+	{
 		"version": "1.10.1",
 		"changes": [
 			{
