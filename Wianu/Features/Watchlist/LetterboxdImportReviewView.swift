@@ -6,70 +6,110 @@ struct LetterboxdImportReviewView: View {
     let commit: ([WatchlistItem]) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    private var matched: Int {
-        entries.filter { $0.selectedID != nil }.count
-    }
-
-    private var unmatched: Int {
-        entries.filter { $0.classification == .unmatched && $0.error == nil }.count
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Review Letterboxd Import").font(.headline)
-                Text(
-                    "\(matched) matched · \(entries.count - matched - unmatched) needs review · \(unmatched) unmatched"
-                )
-                .foregroundStyle(.secondary)
-                Text("Films without a selection keep their original information.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-
-                if skipped > 0 {
-                    Text("\(skipped) duplicate or invalid entries skipped.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        EditorSheet(
+            width: 640,
+            title: "Review Letterboxd Import",
+            actionTitle: entries.count == 1 ? "Import Film" : "Import \(entries.count) Films",
+            canSave: !entries.isEmpty,
+            save: importFilms
+        ) {
+            summary
 
             List($entries) { $entry in
-                VStack(alignment: .leading) {
-                    Text(entry.item.title + (entry.item.year.map { " (\($0))" } ?? ""))
-
-                    if let reason = entry.reviewReason {
-                        Text(reason).font(.caption).foregroundStyle(.secondary)
-                    }
-
-                    if let error = entry.error {
-                        Text("Search failed: \(error)").font(.caption).foregroundStyle(.secondary)
-                    }
-
-                    Picker("TMDB film", selection: $entry.selectedID) {
-                        Text("Keep without TMDB match").tag(Int?.none)
-                        if let movieID = entry.idWithoutMetadata {
-                            Text("TMDB \(String(movieID))").tag(Optional(movieID))
-                        }
-                        ForEach(entry.candidates) { candidate in
-                            Text("\(candidate.title) (\(candidate.year ?? "unknown year")) · TMDB \(candidate.id)")
-                                .tag(Optional(candidate.id))
+                HStack(spacing: 12) {
+                    statusDot(entry.status.color)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(entry.item.title + (entry.item.year.map { " (\($0))" } ?? ""))
+                            .fontWeight(.medium)
+                            .accessibilityValue(Text(entry.status.label))
+                        if let error = entry.error {
+                            Text("Search failed: \(error)").font(.caption).foregroundStyle(.secondary)
+                        } else if let reason = entry.reviewReason,
+                                  entry.selectedID == nil || entry.idWithoutMetadata != nil
+                        {
+                            Text(reason).font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                }.padding(.vertical, 4)
-            }
-
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Import \(entries.count) Films") {
-                    commit(entries.map(\.resolvedItem))
-                    dismiss()
+                    Spacer(minLength: 0)
+                    matchPicker(for: $entry)
                 }
-                .keyboardShortcut(.defaultAction)
+                .padding(.vertical, 9)
+                .listRowBackground(Color.clear)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(.quaternary.opacity(0.55))
+            .clipShape(.rect(cornerRadius: 14))
+            .frame(height: 350)
+
+            Text("Films without a TMDB match keep their Letterboxd details.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func matchPicker(for entryBinding: Binding<ImportReviewEntry>) -> some View {
+        let entry = entryBinding.wrappedValue
+        if entry.candidates.isEmpty, entry.idWithoutMetadata == nil {
+            Text("Keep original").foregroundStyle(.secondary)
+        } else {
+            Picker("TMDB match for \(entry.item.title)", selection: entryBinding.selectedID) {
+                Text("Keep original").tag(Int?.none)
+                if let movieID = entry.idWithoutMetadata {
+                    Text("Use linked film").tag(Optional(movieID))
+                }
+                ForEach(entry.candidates) { candidate in
+                    Text(candidate.title + (candidate.year.map { " (\($0))" } ?? ""))
+                        .tag(Optional(candidate.id))
+                }
+            }
+            .labelsHidden()
+            .frame(width: 230, alignment: .trailing)
+        }
+    }
+
+    private func importFilms() {
+        commit(entries.map(\.resolvedItem))
+        dismiss()
+    }
+
+    private var summary: some View {
+        let matched = entries.count { $0.selectedID != nil }
+        let unmatched = entries.count { $0.classification == .unmatched }
+
+        return HStack(spacing: 16) {
+            HStack(spacing: 6) {
+                statusDot(.green)
+                Text("\(matched) matched")
+            }
+            HStack(spacing: 6) {
+                statusDot(.orange)
+                Text("\(entries.count - matched - unmatched) to review")
+            }
+            HStack(spacing: 6) {
+                statusDot(.secondary)
+                Text("\(unmatched) unmatched")
+            }
+            if skipped > 0 {
+                Spacer()
+                Text("\(skipped) skipped")
+                    .help("Duplicate or invalid entries")
             }
         }
-        .padding(24)
-        .frame(width: 640, height: 520)
+        .foregroundStyle(.secondary)
+    }
+
+    private func statusDot(_ color: Color) -> some View {
+        Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
+    }
+}
+
+private extension ImportReviewEntry {
+    var status: (color: Color, label: LocalizedStringKey) {
+        if selectedID != nil { return (.green, "Matched") }
+        if classification == .unmatched { return (.secondary, "Unmatched") }
+        return (.orange, "Needs review")
     }
 }

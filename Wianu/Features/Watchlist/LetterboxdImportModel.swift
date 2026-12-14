@@ -4,8 +4,6 @@ import Observation
 @MainActor
 @Observable
 final class LetterboxdImportModel {
-    private(set) var isLoading = true
-    private(set) var completedCount = 0
     private(set) var totalCount = 0
     private(set) var currentTitle = ""
     private(set) var entries: [ImportReviewEntry] = []
@@ -19,8 +17,6 @@ final class LetterboxdImportModel {
             if hasAccess {
                 url.stopAccessingSecurityScopedResource()
             }
-
-            isLoading = false
         }
 
         do {
@@ -48,7 +44,6 @@ final class LetterboxdImportModel {
                 let movieID = code.flatMap { movieIDs[$0] }
                 let entry = try await LetterboxdMatcher.match(item, movieID: movieID, client: client)
                 entries.append(entry)
-                completedCount += 1
             }
 
             try Task.checkCancellation()

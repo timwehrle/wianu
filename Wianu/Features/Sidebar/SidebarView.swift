@@ -13,6 +13,7 @@ struct SidebarView: View {
     @State private var editingWatchlistItem: WatchlistItem?
     @State private var identificationTarget: MediaIdentificationTarget?
     @State private var importURL: URL?
+    @State private var pendingReview: LetterboxdImportModel?
     @State private var importMessage: String?
     @State private var sitesExpanded = true
     @State private var watchlistExpanded = true
@@ -63,21 +64,28 @@ struct SidebarView: View {
                 )
             }
         }
-        .sheet(isPresented: Binding(
-            get: { importURL != nil },
-            set: {
-                if !$0 {
-                    importURL = nil
-                }
-            }
-        )) {
+        // macOS keeps the progress sheet's compact size if we swap in the review content.
+        .sheet(isPresented: isPresenting($importURL)) {
             if let importURL {
                 LetterboxdImportView(
                     url: importURL,
                     existingItems: model.watchlistStore.items,
-                    client: model.tmdbClient,
-                    commit: completeImport,
-                    report: { importMessage = $0 }
+                    client: model.tmdbClient
+                ) { result in
+                    if result.entries.isEmpty {
+                        importMessage = result.message
+                    } else {
+                        pendingReview = result
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: isPresenting($pendingReview)) {
+            if let pendingReview {
+                LetterboxdImportReviewView(
+                    entries: pendingReview.entries,
+                    skipped: pendingReview.skippedCount,
+                    commit: completeImport
                 )
             }
         }

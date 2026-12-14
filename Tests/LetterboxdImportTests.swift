@@ -60,7 +60,7 @@ struct LetterboxdImportTests {
         )
 
         #expect(model.skippedCount == 1)
-        #expect(model.entries.isEmpty && !model.isLoading)
+        #expect(model.entries.isEmpty)
         #expect(model.message != nil)
         #expect(await session.requests.isEmpty)
     }
@@ -76,7 +76,6 @@ struct LetterboxdImportTests {
 
         #expect(result.item.title == "Enemy" && result.item.year == 2013)
         #expect(result.error != nil && result.selectedID == nil)
-        #expect(model.completedCount == 1 && !model.isLoading)
     }
 
     @Test func `cancelled import discards pending entries`() async throws {
@@ -97,7 +96,7 @@ struct LetterboxdImportTests {
         task.cancel()
         await task.value
 
-        #expect(model.entries.isEmpty && model.message == nil && !model.isLoading)
+        #expect(model.entries.isEmpty && model.message == nil)
         #expect(await session.requests.count == 1)
     }
 

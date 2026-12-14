@@ -10,6 +10,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
     let mediaType: TMDBMediaType
     let title: String
     let originalTitle: String?
+    let popularity: Double?
     let overview: String
     let posterPath: String?
     let backdropPath: String?
@@ -44,12 +45,14 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
         posterPath: String?,
         releaseDate: String?,
         originalTitle: String? = nil,
+        popularity: Double? = nil,
         backdropPath: String? = nil,
         genreIDs: [Int]? = nil
     ) {
         self.genreIDs = genreIDs
         self.backdropPath = backdropPath
         self.originalTitle = originalTitle
+        self.popularity = popularity
         self.id = id
         self.mediaType = mediaType
         self.title = title
@@ -59,7 +62,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, overview
+        case id, overview, popularity
         case genreIDs = "genre_ids"
         case originalTitle = "original_title"
         case originalName = "original_name"
@@ -78,6 +81,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     init(from decoder: Decoder, mediaType knownType: TMDBMediaType?) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        popularity = try values.decodeIfPresent(Double.self, forKey: .popularity)
         originalTitle = try values.decodeIfPresent(String.self, forKey: .originalTitle)
             ?? values.decodeIfPresent(String.self, forKey: .originalName)
         backdropPath = try values.decodeIfPresent(String.self, forKey: .backdropPath)
@@ -106,6 +110,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(popularity, forKey: .popularity)
         try values.encodeIfPresent(originalTitle, forKey: mediaType == .movie ? .originalTitle : .originalName)
         try values.encode(id, forKey: .id)
         try values.encodeIfPresent(genreIDs, forKey: .genreIDs)

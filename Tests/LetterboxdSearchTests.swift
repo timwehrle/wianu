@@ -4,6 +4,25 @@ import Testing
 
 @Suite("Letterboxd search")
 struct LetterboxdSearchTests {
+    @Test func `popularity ranks ambiguous films within the closest year without selecting one`() async throws {
+        let page = Data("""
+        {"page":1,"total_pages":1,"results":[
+            {"id":1,"title":"Transit","release_date":"2017-01-01","popularity":100},
+            {"id":2,"title":"Transit","release_date":"2018-01-01"},
+            {"id":3,"title":"Transit","release_date":"2018-02-01","popularity":1.2},
+            {"id":4,"title":"Transit","release_date":"2018-03-01","popularity":9.5}
+        ]}
+        """.utf8)
+        let session = LetterboxdTestSession(pages: [page])
+        let result = try await LetterboxdMatcher.search(
+            LetterboxdTestFixtures.item("Transit", year: 2018),
+            client: session.client
+        )
+
+        #expect(result.candidates.map(\.id) == [4, 3, 2, 1])
+        #expect(result.selectedID == nil)
+    }
+
     @Test func `sole fallback is selected and preserves imported year`() async throws {
         let session = LetterboxdTestSession(
             pages: [LetterboxdTestFixtures.emptyPage],

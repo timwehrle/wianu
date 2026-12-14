@@ -4,61 +4,47 @@ struct LetterboxdImportView: View {
     let url: URL
     let existingItems: [WatchlistItem]
     let client: TMDBClient
-    let commit: ([WatchlistItem]) -> Void
-    let report: (String) -> Void
+    let onFinish: (LetterboxdImportModel) -> Void
 
     @State private var model = LetterboxdImportModel()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
-            if model.isLoading {
-                progress
-                    .interactiveDismissDisabled()
-            } else {
-                LetterboxdImportReviewView(entries: model.entries, skipped: model.skippedCount, commit: commit)
-            }
-        }
-        .task {
-            await model.load(from: url, existingItems: existingItems, client: client)
+        progress
+            .interactiveDismissDisabled()
+            .presentationSizing(.fitted)
+            .task {
+                await model.load(from: url, existingItems: existingItems, client: client)
+                guard !Task.isCancelled else { return }
 
-            if model.entries.isEmpty {
                 dismiss()
-
-                if let message = model.message {
-                    report(message)
-                }
+                onFinish(model)
             }
-        }
     }
 
     private var progress: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Import Letterboxd Watchlist").font(.headline)
-                Text(
-                    model.totalCount == 0
-                        ? "Reading watchlist…"
-                        : "Matching \(min(model.completedCount + 1, model.totalCount)) of \(model.totalCount) films"
-                )
-                .foregroundStyle(.secondary)
-            }
+        VStack(spacing: 20) {
+            EditorSheetHeader(title: "Letterboxd Import") { EmptyView() }
 
-            VStack(alignment: .leading, spacing: 8) {
-                ProgressView(value: Double(model.completedCount), total: Double(max(model.totalCount, 1)))
-                Text(model.currentTitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+            VStack(alignment: .leading, spacing: 10) {
+                if model.totalCount == 0 {
+                    Text("Reading watchlist…")
+                    ProgressView().progressViewStyle(.linear)
+                } else {
+                    HStack {
+                        Text(model.currentTitle.isEmpty ? "Looking up films…" : model.currentTitle)
+                            .lineLimit(1)
+                        Spacer()
+                        Text("\(model.entries.count) of \(model.totalCount) checked")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
+                    ProgressView(value: Double(model.entries.count), total: Double(model.totalCount))
+                }
             }
         }
-        .padding(24)
+        .padding(20)
         .frame(width: 460)
     }
 }
