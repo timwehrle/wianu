@@ -500,7 +500,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: timwehrle/homebrew-tap
-          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}w
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
 
       - name: Publish cask
         shell: bash
