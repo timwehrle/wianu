@@ -22,6 +22,17 @@ Browse your services, search across them and keep a watchlist.
 Requires macOS 26 or later and an account with each streaming service you use.
 Playback depends on the provider, your subscription and your region.
 
+## Installation
+
+Install Wianu with [Homebrew](https://brew.sh/):
+
+```bash
+brew install --cask timwehrle/tap/wianu
+```
+
+Or download the DMG from the [latest release](https://github.com/timwehrle/wianu/releases/latest)
+and drag Wianu into Applications.
+
 ## Getting started
 
 1. Open Wianu and select **Add Site** in the sidebar.

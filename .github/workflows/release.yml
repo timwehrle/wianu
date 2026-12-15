@@ -3,7 +3,7 @@ name: Release Wianu
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
 
 permissions:
   contents: write
@@ -20,12 +20,15 @@ env:
   EXPORT_PATH: ${{ github.workspace }}/build/export
   APPCAST_PATH: ${{ github.workspace }}/build/appcast
   DISTRIBUTION_PATH: ${{ github.workspace }}/build/distribution
-  SPARKLE_VERSION: "2.9.4"
-  SPARKLE_ARCHIVE_SHA256: "ce89daf967db1e1893ed3ebd67575ed82d3902563e3191ca92aaec9164fbdef9"
+  SPARKLE_VERSION: '2.9.4'
+  SPARKLE_ARCHIVE_SHA256: 'ce89daf967db1e1893ed3ebd67575ed82d3902563e3191ca92aaec9164fbdef9'
 
 jobs:
   release:
     runs-on: xcode-27
+    outputs:
+      stable_version: ${{ steps.version.outputs.stable_version }}
+      dmg_sha256: ${{ steps.dmg.outputs.sha256 }}
 
     steps:
       - name: Check out repository
@@ -58,6 +61,9 @@ jobs:
           {
             echo "tag=$TAG"
             echo "version=$VERSION"
+            if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "stable_version=$VERSION"
+            fi
             echo "zip_name=$ZIP_NAME"
             echo "dmg_name=${APP_NAME}-${VERSION}.dmg"
           } >> "$GITHUB_OUTPUT"
@@ -306,6 +312,7 @@ jobs:
           hdiutil verify "$DISTRIBUTION_PATH/$DMG_NAME"
 
       - name: Notarize and staple installation DMG
+        id: dmg
         shell: bash
         env:
           DMG_NAME: ${{ steps.version.outputs.dmg_name }}
@@ -323,6 +330,7 @@ jobs:
           xcrun stapler staple "$DMG_PATH"
           xcrun stapler validate "$DMG_PATH"
           spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG_PATH"
+          shasum -a 256 "$DMG_PATH" | awk '{print "sha256=" $1}' >> "$GITHUB_OUTPUT"
 
       - name: Download Sparkle publishing tools
         shell: bash
@@ -480,3 +488,52 @@ jobs:
             "$RUNNER_TEMP"/AuthKey_*.p8 \
             "$RUNNER_TEMP/wianu-deploy" \
             "$RUNNER_TEMP/wianu-known-hosts"
+
+  homebrew:
+    name: Update Homebrew tap
+    needs: release
+    if: needs.release.outputs.stable_version != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check out Homebrew tap
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: timwehrle/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}w
+
+      - name: Publish cask
+        shell: bash
+        env:
+          VERSION: ${{ needs.release.outputs.stable_version }}
+          SHA256: ${{ needs.release.outputs.dmg_sha256 }}
+        run: |
+          set -euo pipefail
+
+          cask=Casks/wianu.rb
+          current=$(sed -nE 's/^  version "([0-9.]+)"$/\1/p' "$cask")
+          if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid cask version or DMG checksum."
+            exit 1
+          fi
+
+          # A retried release must not roll the tap back.
+          if [[ "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]]; then
+            echo "Skipping older release $VERSION (tap is at $current)."
+            exit 0
+          fi
+
+          sed -E \
+            -e "s/^  version .*/  version \"$VERSION\"/" \
+            -e "s/^  sha256 .*/  sha256 \"$SHA256\"/" "$cask" > "$RUNNER_TEMP/wianu.rb"
+          grep -Fxq "  sha256 \"$SHA256\"" "$RUNNER_TEMP/wianu.rb"
+          mv "$RUNNER_TEMP/wianu.rb" "$cask"
+          if git diff --quiet -- "$cask"; then
+            echo "Wianu $VERSION is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "wianu $VERSION" -- "$cask"
+          git push
