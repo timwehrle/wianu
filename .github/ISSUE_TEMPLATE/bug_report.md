@@ -1,33 +1,35 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report unexpected application behavior.
 title: ''
-labels: bug, feature
+labels: ''
 assignees: ''
+type: Bug
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+## Description
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+Describe the issue you are experiencing.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+## Steps to reproduce
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+1.
+2.
+3.
 
-**Information (please complete the following information):**
- - OS: [e.g. iOS]
- - Version [e.g. 22]
- - App Version [e.g. v1.0.0]
+## Expected behavior
 
+Describe what should have happened.
 
-**Additional context**
-Add any other context about the problem here.
+## Environment
+
+- Wianu version:
+- macOS version:
+- Mac model or architecture:
+- Affected streaming service (if applicable):
+
+## Additional context
+
+Include screenshots, recordings, or relevant logs.
+Please remove any personal or sensitive information.
