@@ -25,9 +25,12 @@ final class UpdateService: NSObject, ObservableObject, @MainActor SPUStandardUse
 
     func showAvailableUpdate() {
         // During an active presentation Sparkle focuses the updater without fetching the feed again.
-        guard availableVersion != nil, controller.updater.sessionInProgress, canCheckForUpdates else { return }
+        guard availableVersion != nil,
+              controller.updater.sessionInProgress,
+              canCheckForUpdates
+        else { return }
 
-        controller.updater.checkForUpdates()
+        checkForUpdates()
     }
 
     var supportsGentleScheduledUpdateReminders: Bool { true }

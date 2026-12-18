@@ -46,6 +46,7 @@
 		AC7800000000000000000002 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000002 /* WhatsNewView.swift */; };
 		AC7800000000000000000003 /* ReleaseNotes.json in Resources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000003 /* ReleaseNotes.json */; };
 		AC7800000000000000000004 /* ReleaseNotesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000004 /* ReleaseNotesTests.swift */; };
+		AB1040010000000000000002 /* UpdateReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1040020000000000000002 /* UpdateReminderTests.swift */; };
 		AC7800000000000000000005 /* ReleaseNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000005 /* ReleaseNote.swift */; };
 		ACAA00013040000000000001 /* NetflixContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACAA00023040000000000002 /* NetflixContinueWatchingTests.swift */; };
 		AEBCD1000000000000000002 /* EditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEBCD1000000000000000001 /* EditorSheet.swift */; };
@@ -84,6 +85,7 @@
 		D1B972813015341900B64B10 /* BrowserNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972453015341900B64B10 /* BrowserNavigation.swift */; };
 		D1B972833015341900B64B10 /* WatchlistStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972523015341900B64B10 /* WatchlistStore.swift */; };
 		D1B972843015341900B64B10 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972553015341900B64B10 /* SidebarView.swift */; };
+		AB1040010000000000000001 /* UpdateReminderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1040020000000000000001 /* UpdateReminderView.swift */; };
 		D1B972853015341900B64B10 /* SavedSite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972573015341900B64B10 /* SavedSite.swift */; };
 		D1B972863015341900B64B10 /* WatchlistItemEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972873015341900B64B10 /* WatchlistItemEditorView.swift */; };
 		D1B973023015341900B64B10 /* StreamingSearchURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B973003015341900B64B10 /* StreamingSearchURL.swift */; };
@@ -181,6 +183,7 @@
 		AC7700000000000000000002 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		AC7700000000000000000003 /* ReleaseNotes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ReleaseNotes.json; sourceTree = "<group>"; };
 		AC7700000000000000000004 /* ReleaseNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesTests.swift; sourceTree = "<group>"; };
+		AB1040020000000000000002 /* UpdateReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateReminderTests.swift; sourceTree = "<group>"; };
 		AC7700000000000000000005 /* ReleaseNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNote.swift; sourceTree = "<group>"; };
 		ACAA00023040000000000002 /* NetflixContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetflixContinueWatchingTests.swift; sourceTree = "<group>"; };
 		AEBC4A22E3A2D121C56B76B7 /* MediaIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentity.swift; sourceTree = "<group>"; };
@@ -225,6 +228,7 @@
 		D1B972523015341900B64B10 /* WatchlistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistStore.swift; sourceTree = "<group>"; };
 		D1B972543015341900B64B10 /* SidebarSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarSelection.swift; sourceTree = "<group>"; };
 		D1B972553015341900B64B10 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		AB1040020000000000000001 /* UpdateReminderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateReminderView.swift; sourceTree = "<group>"; };
 		D1B972573015341900B64B10 /* SavedSite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedSite.swift; sourceTree = "<group>"; };
 		D1B972583015341900B64B10 /* SiteDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteDraft.swift; sourceTree = "<group>"; };
 		D1B972593015341900B64B10 /* SiteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteEditorView.swift; sourceTree = "<group>"; };
@@ -530,6 +534,7 @@
 				35AC6853CD9B8604D4C99160 /* SidebarDeletion.swift */,
 				D1B972543015341900B64B10 /* SidebarSelection.swift */,
 				D1B972553015341900B64B10 /* SidebarView.swift */,
+				AB1040020000000000000001 /* UpdateReminderView.swift */,
 				E2AA00023040000000000002 /* ContinueWatchingSidebarSection.swift */,
 			);
 			path = Sidebar;
@@ -638,6 +643,7 @@
 			children = (
 				E3C000023040000000000002 /* SiteStoreTests.swift */,
 				AC7700000000000000000004 /* ReleaseNotesTests.swift */,
+				AB1040020000000000000002 /* UpdateReminderTests.swift */,
 				AF9900000000000000000003 /* SupportPromptTests.swift */,
 				7E1C8BC3BE1F06774A417B24 /* MediaIdentificationPersistenceTests.swift */,
 				D96A377CC9548C46D1AD9057 /* MediaIdentificationCoordinatorTests.swift */,
@@ -867,6 +873,7 @@
 				D1B972813015341900B64B10 /* BrowserNavigation.swift in Sources */,
 				D1B972833015341900B64B10 /* WatchlistStore.swift in Sources */,
 				D1B972843015341900B64B10 /* SidebarView.swift in Sources */,
+				AB1040010000000000000001 /* UpdateReminderView.swift in Sources */,
 				E2AA00013040000000000001 /* ContinueWatchingSidebarSection.swift in Sources */,
 				D1B972853015341900B64B10 /* SavedSite.swift in Sources */,
 				D1B973023015341900B64B10 /* StreamingSearchURL.swift in Sources */,
@@ -892,6 +899,7 @@
 			files = (
 				E3C000013040000000000001 /* SiteStoreTests.swift in Sources */,
 				AC7800000000000000000004 /* ReleaseNotesTests.swift in Sources */,
+				AB1040010000000000000002 /* UpdateReminderTests.swift in Sources */,
 				AF9800000000000000000003 /* SupportPromptTests.swift in Sources */,
 				7A4E303EB388AE9949E944FA /* MediaIdentificationPersistenceTests.swift in Sources */,
 				9F7B9262E1006687B0D87591 /* MediaIdentificationCoordinatorTests.swift in Sources */,
