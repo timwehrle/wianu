@@ -10,7 +10,9 @@
 	let { service }: { service: StreamingService } = $props();
 	const steps = $derived([
 		'Open the download and drag Wianu into Applications.',
-		`In Wianu, click Continue, select ${service.name} and click Add Services. If you already use Wianu, choose Add Site in the sidebar and enter ${service.domain}.`,
+		service.setup === 'manual'
+			? `Click Continue, then Add Other Website… If you already use Wianu, choose Add Site in the sidebar. Enter ${service.name} as the name and ${service.domain} as the website, then click Add.`
+			: `In Wianu, click Continue, select ${service.name} and click Add Services. If you already use Wianu, choose Add Site in the sidebar and enter ${service.domain}.`,
 		`Choose ${service.name} in the sidebar, sign in and pick something to watch. Playback depends on your plan, region and the ${service.name} website.`
 	]);
 	const canonical = $derived(`https://wianu.com/${service.slug}`);
@@ -56,7 +58,7 @@
 	/>
 </svelte:head>
 
-<div class="space-y-(--space-section) pt-8 pb-20 lg:pt-14">
+<div class="space-y-section pt-8 pb-20 lg:pt-14">
 	<section
 		class="page-container grid items-center gap-10 lg:grid-cols-2 lg:gap-16"
 	>
@@ -72,7 +74,7 @@
 			</p>
 			<DownloadButton />
 			<p class="mt-4 max-w-md text-sm text-secondary">
-				Use your own {service.name} account. Wianu is independent and isn’t affiliated
+				Use your own {service.name} account. Wianu is independent and isn't affiliated
 				with {service.provider}.
 			</p>
 		</div>

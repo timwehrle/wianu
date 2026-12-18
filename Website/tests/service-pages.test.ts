@@ -43,6 +43,13 @@ test(
 			assert.ok(main.includes(preview));
 			assert.equal(main.match(/<h1\b/g)?.length, 1);
 			assert.match(main, /href="(?:\.\/|\/)download"/);
+			if (service.slug === 'hbo-max') {
+				const steps = main.split('<ol')[1].split('</ol>')[0];
+				assert.match(steps, /Add Other Website/);
+				assert.match(steps, /Add Site/);
+				assert.match(steps, /www\.hbomax\.com/);
+				assert.doesNotMatch(steps, /select HBO Max and click Add Services/);
+			}
 			for (const { question, answer } of service.faq) {
 				assert.ok(main.includes(question));
 				assert.ok(main.includes(answer));

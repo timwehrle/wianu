@@ -107,7 +107,7 @@
 		</p>
 		<p>
 			Depending on the request, we send TMDB search terms, titles, years, media
-			IDs, filters, language, region or image paths. TMDB receives our server’s
+			IDs, filters, language, region or image paths. TMDB receives our server's
 			IP address. We do not forward your IP address, cookies or browser headers.
 			Avoid including personal details in searches.
 		</p>
