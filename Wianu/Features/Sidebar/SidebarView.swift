@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SidebarView: View {
+    @EnvironmentObject private var updateService: UpdateService
     @Bindable var model: AppModel
     @Binding var showingAddSite: Bool
     let watchlistRevealRequest: UUID?
@@ -36,6 +37,11 @@ struct SidebarView: View {
 
                 watchlistExpanded = true
                 proxy.scrollTo(WatchlistScrollTarget.section, anchor: .top)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let version = updateService.availableVersion {
+                updateReminder(version: version)
             }
         }
         .frame(minWidth: 240)
@@ -132,6 +138,38 @@ struct SidebarView: View {
         } message: { message in
             Text(message)
         }
+    }
+
+    private func updateReminder(version: String) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            Button(action: updateService.showAvailableUpdate) {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.title2)
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Update Available")
+                            .fontWeight(.medium)
+                        Text("Version \(version)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!updateService.canCheckForUpdates)
+            .help("Show the available update")
+        }
+        .padding(.horizontal)
     }
 
     private var searchButton: some View {
