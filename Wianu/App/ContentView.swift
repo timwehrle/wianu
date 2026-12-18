@@ -4,6 +4,7 @@ struct ContentView: View {
     @Bindable var model: AppModel
     let releaseNotes: ReleaseNotesModel
     let supportPrompt: SupportPromptModel
+    @ObservedObject var updateService: UpdateService
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -80,16 +81,38 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let reminder = UpdateReminder(version: updateService.availableVersion, columnVisibility: columnVisibility)
+
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView(
                 model: model,
                 showingAddSite: $showingAddSite,
                 watchlistRevealRequest: watchlistRevealRequest
             )
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if case let .sidebar(version) = reminder {
+                    UpdateReminderView(version: version, action: updateService.showAvailableUpdate)
+                        .disabled(!updateService.canCheckForUpdates)
+                }
+            }
         } detail: {
             BrowserView(model: model)
                 .accessibilityHidden(model.isCommandPalettePresented)
                 .overlay { paletteOverlay }
+                .toolbar {
+                    if case let .toolbar(version) = reminder {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button(
+                                "Update Available",
+                                systemImage: "arrow.down.circle.fill",
+                                action: updateService.showAvailableUpdate
+                            )
+                            .foregroundStyle(.tint)
+                            .disabled(!updateService.canCheckForUpdates)
+                            .help("Update Available — Version \(version)")
+                        }
+                    }
+                }
         }
         .focusedSceneValue(\.showWatchlist) {
             columnVisibility = .all
