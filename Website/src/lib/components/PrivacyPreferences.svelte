@@ -130,17 +130,35 @@
 		);
 	}
 
+	function trackDownload(event: MouseEvent) {
+		const link =
+			event.target instanceof Element ? event.target.closest('a') : null;
+		if (
+			link?.origin === window.location.origin &&
+			link.pathname === resolve('download')
+		) {
+			track('download-click');
+		}
+	}
+
 	function trackPage() {
+		track();
+	}
+
+	function track(name?: 'download-click') {
 		if (!canTrack()) {
 			return;
 		}
 		const umami = (window as Window & { umami?: Tracker }).umami;
 		const path = window.location.pathname;
-		if (!umami || path === lastTrackedPath) {
+		if (!umami || (!name && path === lastTrackedPath)) {
 			return;
 		}
-		lastTrackedPath = path;
+		if (!name) {
+			lastTrackedPath = path;
+		}
 		void umami.track({
+			...(name && { name }),
 			website: websiteId,
 			hostname: window.location.hostname,
 			url: path,
@@ -280,6 +298,8 @@
 	});
 </script>
 
+<svelte:window onclick={trackDownload} />
+
 <p
 	class="sr-only"
 	role="status"
@@ -327,7 +347,7 @@
 			id="privacy-description"
 			class="text-sm leading-body text-[#56544e]"
 		>
-			Optional, cookie-free analytics to understand visits.
+			Optional, cookie-free analytics to understand visits and download clicks.
 			<a
 				class="whitespace-nowrap text-[#1d1d1f] underline-offset-[0.2em]"
 				href={resolve('privacy-policy#analytics-settings')}>Details</a
