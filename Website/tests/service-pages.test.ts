@@ -19,6 +19,15 @@ test(
 	'service pages are discoverable and rendered before hydration',
 	{ skip: !origin },
 	async () => {
+		const weeklyLinks = (html: string) =>
+			Array.from(
+				html.matchAll(/href="[^"]*weekly#movie-(\d+)"/g),
+				(match) => match[1]
+			);
+		const homepage = await (await fetch(new URL('/', origin))).text();
+		const latest = [
+			...new Set(weeklyLinks(homepage.split('id="weekly-title"').at(-1)!))
+		];
 		const sitemap = await (await fetch(new URL('/sitemap.xml', origin))).text();
 		for (const service of services) {
 			const path = '/' + service.slug;
@@ -30,7 +39,7 @@ test(
 			assert.ok(html.includes(`<title>${service.title}</title>`));
 			assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
 			assert.ok(html.includes(`property="og:url" content="${canonical}"`));
-			const preview = '/' + service.preview.image;
+			const preview = '/' + service.feature.image;
 			assert.ok(
 				html.includes(
 					`property="og:image" content="https://wianu.com${preview}"`
@@ -40,11 +49,31 @@ test(
 			assert.equal(image.status, 200);
 			assert.equal(image.headers.get('content-type'), 'image/jpeg');
 			const main = html.split('<main')[1].split('</main>')[0];
-			assert.ok(main.includes(preview));
+			const [hero, feature] = main.split('</section>');
+
+			assert.deepEqual(weeklyLinks(hero), latest);
+			for (const img of hero.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+				assert.match(img[1], /\/images\/tmdb\/(w1280|w500)\//);
+			}
+			assert.equal(hero.includes('aria-label="Next pick"'), latest.length > 0);
+			assert.equal(hero.includes('Add to Watchlist'), latest.length > 0);
+			const queues = hero.match(/<details\b[^>]*>[\s\S]*?<\/details>/g) ?? [];
+			const expanded = queues.filter((queue) =>
+				/^<details[^>]*\bopen\b/.test(queue)
+			);
+			assert.equal(expanded.length, 1);
+			assert.ok(expanded[0].includes(service.name));
+			assert.ok(expanded[0].includes(service.demo.queue[0].title));
+			assert.ok(feature.includes(preview));
 			assert.equal(main.match(/<h1\b/g)?.length, 1);
-			assert.match(main, /href="(?:\.\/|\/)download"/);
+			assert.equal(main.match(/href="(?:\.\/|\/)download"/g)?.length, 2);
+			assert.ok(main.includes(service.intro));
+			assert.ok(main.includes(service.feature.heading));
+			assert.ok(main.includes(service.feature.text));
+			const steps = main.split('<ol').at(-1)!.split('</ol>')[0];
+			assert.ok(steps.includes(`Add ${service.name}`));
+			assert.ok(steps.includes(service.domain));
 			if (service.slug === 'hbo-max') {
-				const steps = main.split('<ol')[1].split('</ol>')[0];
 				assert.match(steps, /Add Other Website/);
 				assert.match(steps, /Add Site/);
 				assert.match(steps, /www\.hbomax\.com/);
@@ -54,9 +83,11 @@ test(
 				assert.ok(main.includes(question));
 				assert.ok(main.includes(answer));
 			}
+			const related = main.split('<nav')[1].split('</nav>')[0];
+			assert.ok(!related.includes(`/${service.slug}"`));
 			for (const other of services) {
 				if (other !== service) {
-					assert.ok(main.includes(`/${other.slug}"`));
+					assert.ok(related.includes(`/${other.slug}"`));
 				}
 			}
 		}

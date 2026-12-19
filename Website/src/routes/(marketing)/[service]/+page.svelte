@@ -4,4 +4,7 @@
 	let { data } = $props();
 </script>
 
-<ServiceLanding service={data.service} />
+<ServiceLanding
+	service={data.service}
+	movies={data.movies}
+/>

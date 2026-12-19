@@ -8,9 +8,9 @@
 
 <div class="flex min-h-screen flex-col">
 	<SiteNav />
+	<PrivacyPreferences />
 	<main class="flex-1">
 		{@render children()}
 	</main>
 	<SiteFooter />
-	<PrivacyPreferences />
 </div>

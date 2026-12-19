@@ -1,19 +1,35 @@
 <script lang="ts">
+	import type { WeeklySelectionMovie } from '#lib/weekly/types.js';
 	import { asset, resolve } from '$app/paths';
-	import Accordion from '#lib/components/Accordion.svelte';
+	import HomePreview from './HomePreview.svelte';
 	import Eyebrow from '#lib/components/Eyebrow.svelte';
-	import TextLink from '#lib/components/TextLink.svelte';
+	import Accordion from '#lib/components/Accordion.svelte';
+	import { ArrowRightIcon } from '@lucide/svelte';
 	import { services, type StreamingService } from '#lib/services.js';
 	import ScrollReveal from '#lib/components/ScrollReveal.svelte';
 	import DownloadButton from '../DownloadButton.svelte';
 
-	let { service }: { service: StreamingService } = $props();
+	let {
+		service,
+		movies
+	}: { service: StreamingService; movies: WeeklySelectionMovie[] } = $props();
 	const steps = $derived([
-		'Open the download and drag Wianu into Applications.',
-		service.setup === 'manual'
-			? `Click Continue, then Add Other Website… If you already use Wianu, choose Add Site in the sidebar. Enter ${service.name} as the name and ${service.domain} as the website, then click Add.`
-			: `In Wianu, click Continue, select ${service.name} and click Add Services. If you already use Wianu, choose Add Site in the sidebar and enter ${service.domain}.`,
-		`Choose ${service.name} in the sidebar, sign in and pick something to watch. Playback depends on your plan, region and the ${service.name} website.`
+		{
+			title: 'Install Wianu',
+			text: 'Open the download and drag Wianu into Applications.'
+		},
+		{
+			title: `Add ${service.name}`,
+			text:
+				service.setup === 'manual'
+					? `Click Continue, then Add Other Website… Enter ${service.name} and ${service.domain}, then click Add.`
+					: `Click Continue, select ${service.name} and click Add Services.`,
+			note: `Already using Wianu? Choose Add Site in the sidebar and enter ${service.domain}.`
+		},
+		{
+			title: 'Sign in and watch',
+			text: `Open ${service.name} from the sidebar. Playback depends on the website, your plan and your region.`
+		}
 	]);
 	const canonical = $derived(`https://wianu.com/${service.slug}`);
 </script>
@@ -50,26 +66,23 @@
 	/>
 	<meta
 		property="og:image"
-		content={new URL(asset(service.preview.image), canonical).href}
+		content={new URL(asset(service.feature.image), canonical).href}
 	/>
 	<meta
 		property="og:image:alt"
-		content={service.preview.alt}
+		content={service.feature.alt}
 	/>
 </svelte:head>
 
-<div class="space-y-section pt-8 pb-20 lg:pt-14">
-	<section
-		class="page-container grid items-center gap-10 lg:grid-cols-2 lg:gap-16"
-	>
+<div class="space-y-(--space-section) pt-8 pb-20 lg:pt-16">
+	<section class="page-container grid items-end gap-6 lg:grid-cols-2 lg:gap-16">
+		<h1
+			class="min-w-0 wrap-break-word text-heading-display leading-[0.98] lg:text-[clamp(4rem,7.5vw,8rem)]"
+		>
+			{service.name}<br />on Mac.
+		</h1>
 		<div>
-			<Eyebrow>Wianu for macOS</Eyebrow>
-			<h1
-				class="mt-6 text-heading-display leading-[0.98] lg:text-[clamp(4rem,7vw,7.25rem)]"
-			>
-				{service.name}<br />on Mac
-			</h1>
-			<p class="mt-6 mb-8 max-w-(--measure-copy) text-lead leading-copy">
+			<p class="mb-6 max-w-(--measure-copy) text-lead leading-copy">
 				{service.intro}
 			</p>
 			<DownloadButton />
@@ -78,63 +91,75 @@
 				with {service.provider}.
 			</p>
 		</div>
-		<figure>
-			<img
-				class="block aspect-[25/22] w-full bg-panel"
-				src={asset(service.preview.image)}
-				alt={service.preview.alt}
-				fetchpriority="high"
-			/>
-			<Eyebrow
-				as="figcaption"
-				class="mt-4"
-				>{service.preview.feature} in Wianu · Fictional titles</Eyebrow
-			>
-		</figure>
+		{#key service.slug}<HomePreview
+				{service}
+				picks={movies}
+			/>{/key}
 	</section>
 
-	<div class="page-container">
-		<ScrollReveal
-			><section class="border-t border-ink pt-8">
-				<h2 class="max-w-4xl text-heading-large">
-					{service.benefitsHeading}
-				</h2>
-				<div class="mt-12 grid gap-8 md:grid-cols-3">
-					{#each service.benefits as benefit (benefit.title)}
-						<article>
-							<h3 class="text-3xl">{benefit.title}</h3>
-							<p class="mt-4 max-w-sm leading-relaxed text-secondary">
-								{benefit.text}
-							</p>
-						</article>
-					{/each}
+	<section class="page-container">
+		<ScrollReveal>
+			<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+				<div class="lg:col-start-2">
+					<h2 class="min-w-0 max-w-xl text-heading-large wrap-break-word">
+						{service.feature.heading}
+					</h2>
+					<p
+						class="mt-6 max-w-(--measure-copy) text-xl leading-relaxed text-secondary"
+					>
+						{service.feature.text}
+					</p>
 				</div>
-			</section></ScrollReveal
-		>
-	</div>
+				<figure class="lg:col-start-1 lg:row-start-1">
+					<img
+						src={asset(service.feature.image)}
+						alt={service.feature.alt}
+						class="block aspect-[25/22] w-full"
+					/>
+					<Eyebrow
+						as="figcaption"
+						class="mt-4 text-secondary"
+						>Wianu preview with fictional titles</Eyebrow
+					>
+				</figure>
+			</div>
+		</ScrollReveal>
+	</section>
 
 	<section class="bg-ink py-16 text-paper sm:py-24">
 		<div
 			class="page-container grid items-start gap-12 lg:grid-cols-2 lg:gap-16"
 		>
 			<div>
-				<h2 class="mb-8 max-w-xl text-heading-large">
-					How to watch {service.name} on your Mac
-				</h2>
+				<h2 class="mb-8 max-w-xl text-heading-large">Get started.</h2>
 				<DownloadButton light />
 			</div>
 			<ol
 				class="divide-y divide-white/25 border-y border-white/25 text-lg sm:text-xl"
 				role="list"
 			>
-				{#each steps as step, index (step)}
+				{#each steps as step, index (step.title)}
 					<li class="flex items-start gap-6 py-6">
 						<span
 							aria-hidden="true"
-							class="font-mono text-sm leading-7 text-white/65"
+							class="text-lg leading-8 text-paper/70"
 							>{String(index + 1).padStart(2, '0')}</span
 						>
-						<p>{step}</p>
+						<div>
+							<h3 class="text-2xl leading-8">{step.title}</h3>
+							<p
+								class="mt-2 max-w-(--measure-copy) text-base leading-relaxed text-paper/80"
+							>
+								{step.text}
+							</p>
+							{#if step.note}
+								<p
+									class="mt-2 max-w-(--measure-copy) text-base leading-relaxed text-paper/80"
+								>
+									{step.note}
+								</p>
+							{/if}
+						</div>
 					</li>
 				{/each}
 			</ol>
@@ -156,17 +181,30 @@
 		</section>
 
 		<nav
-			aria-label="Other streaming services"
-			class="border-t border-ink pt-8"
+			aria-labelledby="more-services"
+			class="grid gap-8 border-t border-ink pt-8 lg:grid-cols-2"
 		>
-			<h2 class="text-heading">More services on Mac</h2>
-			<div class="mt-8 flex flex-wrap gap-8">
+			<h2
+				id="more-services"
+				class="text-heading"
+			>
+				More services on Mac
+			</h2>
+			<div class="divide-y divide-line border-b border-line">
 				{#each services as other (other.slug)}
 					{#if other.slug !== service.slug}
-						<TextLink
+						<a
+							class="group flex items-center justify-between gap-6 py-6 text-heading-small no-underline hover:text-secondary active:text-ink"
 							href={resolve('/(marketing)/[service]', { service: other.slug })}
-							>{other.name} on Mac</TextLink
 						>
+							{other.name}
+							<ArrowRightIcon
+								class="shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+								size={32}
+								strokeWidth={1.5}
+								aria-hidden="true"
+							/>
+						</a>
 					{/if}
 				{/each}
 			</div>

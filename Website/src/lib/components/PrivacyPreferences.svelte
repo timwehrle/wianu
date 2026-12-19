@@ -32,6 +32,7 @@
 	let noticeSpace = $state(0);
 	let announcement = $state('');
 	let initialNoticeAnnounced = false;
+	const inlineNotice = $derived(Boolean(page.params.service) && !settingsOpen);
 	const noticeVisible = $derived(
 		ready &&
 			(settingsOpen || (consent === null && !isAdminPath(page.url.pathname)))
@@ -81,6 +82,7 @@
 	function updateNoticeSpace() {
 		if (
 			!noticeVisible ||
+			inlineNotice ||
 			!preferences ||
 			getComputedStyle(preferences).position !== 'fixed'
 		) {
@@ -313,55 +315,69 @@
 		bind:this={preferences}
 		bind:offsetHeight={noticeHeight}
 		id="privacy-preferences"
-		class="fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible"
-		transition:fly={{ y: 12, duration: prefersReducedMotion.current ? 0 : 220 }}
+		class={inlineNotice
+			? 'page-container flex flex-col gap-3 border-y border-line py-3 text-ink sm:flex-row sm:items-center sm:justify-between'
+			: 'order-last fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible'}
+		transition:fly={{
+			y: 12,
+			duration: inlineNotice || prefersReducedMotion.current ? 0 : 220
+		}}
 		aria-labelledby="privacy-title"
 		aria-describedby="privacy-description"
 		tabindex="-1"
 	>
-		<div class="mb-2 flex flex-wrap items-center gap-3">
-			<h2
-				id="privacy-title"
-				class="flex-auto text-[1.75rem] leading-copy"
+		<div>
+			<div
+				class={inlineNotice
+					? 'sr-only'
+					: 'mb-2 flex flex-wrap items-center gap-3'}
 			>
-				Site analytics
-			</h2>
-			{#if consent !== null && settingsOpen}
-				<span class="text-sm text-[#56544e]"
-					>{consent === 'granted' ? 'Allowed' : 'Rejected'}</span
+				<h2
+					id="privacy-title"
+					class="flex-auto text-[1.75rem] leading-copy"
 				>
-				<Button
-					size="icon"
-					aria-label="Close privacy settings"
-					onclick={closeSettings}
+					Site analytics
+				</h2>
+				{#if consent !== null && settingsOpen}
+					<span class="text-sm text-[#56544e]"
+						>{consent === 'granted' ? 'Allowed' : 'Rejected'}</span
+					>
+					<Button
+						size="icon"
+						aria-label="Close privacy settings"
+						onclick={closeSettings}
+					>
+						<XIcon
+							size="var(--icon-size)"
+							strokeWidth={1}
+							aria-hidden="true"
+						/>
+					</Button>
+				{/if}
+			</div>
+			<p
+				id="privacy-description"
+				class="text-sm leading-body text-[#56544e]"
+			>
+				Optional, cookie-free analytics to understand visits and download
+				clicks.
+				<a
+					class="whitespace-nowrap text-[#1d1d1f] underline-offset-[0.2em]"
+					href={resolve('privacy-policy#analytics-settings')}>Details</a
 				>
-					<XIcon
-						size="var(--icon-size)"
-						strokeWidth={1}
-						aria-hidden="true"
-					/>
-				</Button>
-			{/if}
+			</p>
 		</div>
-		<p
-			id="privacy-description"
-			class="text-sm leading-body text-[#56544e]"
+		<div
+			class={inlineNotice ? 'flex shrink-0 gap-2' : 'mt-5 flex flex-wrap gap-3'}
 		>
-			Optional, cookie-free analytics to understand visits and download clicks.
-			<a
-				class="whitespace-nowrap text-[#1d1d1f] underline-offset-[0.2em]"
-				href={resolve('privacy-policy#analytics-settings')}>Details</a
-			>
-		</p>
-		<div class="mt-5 flex flex-wrap gap-3">
 			<Button
-				class="flex-1 text-sm"
+				class={inlineNotice ? 'flex-1 py-2! text-sm' : 'flex-1 text-sm'}
 				type="button"
 				onclick={() => choose('denied')}
 				aria-label="Reject analytics">Reject</Button
 			>
 			<Button
-				class="flex-1 text-sm"
+				class={inlineNotice ? 'flex-1 py-2! text-sm' : 'flex-1 text-sm'}
 				type="button"
 				onclick={() => choose('granted')}
 				aria-label="Allow analytics">Allow</Button
@@ -372,7 +388,7 @@
 
 {#if noticeSpace > 0}
 	<div
-		class="shrink-0 [@media(max-height:480px)]:hidden"
+		class="order-last shrink-0 [@media(max-height:480px)]:hidden"
 		aria-hidden="true"
 		style:height={`${noticeSpace}px`}
 	></div>

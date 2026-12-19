@@ -1,3 +1,4 @@
+import { loadWeeklyMovies } from '#lib/weekly/load.js';
 import { WEEKLY_DATA_FILE } from '$app/env/private';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -149,6 +150,19 @@ export async function readWeekly(): Promise<WeeklyArchive> {
 			return { weeks: [] };
 		}
 		throw error;
+	}
+}
+
+export async function fetchLatestWeekly(requestId: string) {
+	try {
+		const { weeks } = await readWeekly();
+		const selection = weeks[0];
+		const movies = await loadWeeklyMovies(selection, (id) =>
+			getMovie(id, requestId)
+		);
+		return { selection: selection ?? null, movies };
+	} catch {
+		return { selection: null, movies: [] };
 	}
 }
 

@@ -1,5 +1,7 @@
 import type { AssetPath } from '$app/types';
 
+type PreviewImage = Extract<AssetPath, `previews/${string}.jpg`>;
+
 export type StreamingService = {
 	slug: string;
 	name: string;
@@ -9,19 +11,31 @@ export type StreamingService = {
 	title: string;
 	description: string;
 	intro: string;
-	benefitsHeading: string;
-	preview: {
-		image: Extract<AssetPath, `previews/${string}.jpg`>;
-		feature: string;
+	demo: {
+		queue: { title: string; episode?: string; progress: number }[];
+	};
+	feature: {
+		heading: string;
+		image: PreviewImage;
+		text: string;
 		alt: string;
 	};
-	benefits: { title: string; text: string }[];
 	faq: { question: string; answer: string }[];
 };
 
 export const services: StreamingService[] = [
 	{
 		slug: 'netflix',
+		demo: {
+			queue: [
+				{
+					title: 'A Signal from June',
+					episode: 'Season 2, Episode 4',
+					progress: 66
+				},
+				{ title: 'The Quiet Observatory', progress: 34 }
+			]
+		},
 		name: 'Netflix',
 		provider: 'Netflix',
 		domain: 'netflix.com',
@@ -29,28 +43,13 @@ export const services: StreamingService[] = [
 		title: 'Watch Netflix on Mac with Wianu',
 		description:
 			'Watch Netflix in Wianu for macOS. See your episode progress in the sidebar, return to a series and search for your next show without opening a browser tab.',
-		intro:
-			"Halfway through an episode? See where you left off in Wianu's sidebar and jump straight back into Netflix.",
-		benefitsHeading: 'Close the tab. Keep your place.',
-		preview: {
+		intro: 'Pick up where you left off, right from your sidebar.',
+		feature: {
 			image: 'previews/continue-watching.jpg',
-			feature: 'Continue Watching',
-			alt: "Wianu's Continue Watching sidebar showing sample Netflix episodes and their progress"
+			heading: 'Close the tab. Keep your place.',
+			text: 'Your Netflix shows stay in the sidebar while you browse other services. Choose an episode under Continue Watching to open it on Netflix.',
+			alt: 'Season, episode and playback progress in the Netflix section of Wianu.'
 		},
-		benefits: [
-			{
-				title: 'See how far you got',
-				text: 'Check the season, episode and progress bar under Continue Watching before you press play.'
-			},
-			{
-				title: 'Switch between shows',
-				text: 'Your Netflix shows stay in the sidebar while you browse other services. Pick one to open it again.'
-			},
-			{
-				title: 'Search just Netflix',
-				text: "Type “netflix: Dark” in Wianu to narrow your search to Netflix. Leave out the show's name to browse."
-			}
-		],
 		faq: [
 			{
 				question: 'Can I download Netflix episodes to watch offline?',
@@ -71,6 +70,16 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'disney-plus',
+		demo: {
+			queue: [
+				{
+					title: 'The Lantern Atlas',
+					episode: 'Season 2, Episode 4',
+					progress: 42
+				},
+				{ title: 'Blue Hour in Bellwick', progress: 58 }
+			]
+		},
 		name: 'Disney+',
 		provider: 'Disney',
 		domain: 'disneyplus.com',
@@ -78,28 +87,13 @@ export const services: StreamingService[] = [
 		title: 'Watch Disney+ on Mac with Wianu',
 		description:
 			'Watch Disney+ on your Mac and plan movie night in Wianu. Save films from different services to one watchlist and return to Disney+ series from the sidebar.',
-		intro:
-			'Save a Disney+ favorite next to that film a friend recommended. When movie night comes around, your picks are all in one place.',
-		benefitsHeading: 'One watchlist across your services.',
-		preview: {
+		intro: 'One watchlist for everything you want to watch.',
+		feature: {
 			image: 'previews/watchlist.jpg',
-			feature: 'Watchlist',
-			alt: "Wianu's watchlist with sample films, release years and the Add Movie button"
+			heading: 'Save it for movie night.',
+			text: 'Use Add Movie to save a Disney+ favorite alongside a film a friend recommended. Already have a Letterboxd watchlist? Import it into Wianu.',
+			alt: 'A list of saved films and the Add Movie button in Wianu.'
 		},
-		benefits: [
-			{
-				title: 'Save a recommendation',
-				text: 'Choose Add Movie and enter the title. You can decide where to stream it later.'
-			},
-			{
-				title: 'Bring your list along',
-				text: 'Already keeping a watchlist on Letterboxd? Import it into Wianu and add new Disney+ picks as you find them.'
-			},
-			{
-				title: 'Come back to a series',
-				text: 'Only have time for an episode? Pick up a Disney+ series from Continue Watching in the sidebar.'
-			}
-		],
 		faq: [
 			{
 				question: 'How do I switch Disney+ profiles?',
@@ -120,6 +114,12 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'prime-video',
+		demo: {
+			queue: [
+				{ title: 'Vela Station', episode: 'Season 2, Episode 4', progress: 77 },
+				{ title: 'Seven Roads to Vela', progress: 23 }
+			]
+		},
 		name: 'Prime Video',
 		provider: 'Amazon',
 		domain: 'primevideo.com',
@@ -127,28 +127,13 @@ export const services: StreamingService[] = [
 		title: 'Watch Amazon Prime Video on Mac with Wianu',
 		description:
 			'Search Prime Video and your other streaming services together on Mac. See where a movie is available before you rent it, then open Prime Video in Wianu.',
-		intro:
-			"Before you rent a movie on Prime Video, see where else it's streaming. Wianu searches all your services at once.",
-		benefitsHeading: 'Skip the hunt through open tabs.',
-		preview: {
+		intro: 'Find out where a film is streaming before you rent it.',
+		feature: {
 			image: 'previews/search.jpg',
-			feature: 'Search across services',
-			alt: "Sample results for “Vela” in Wianu's My services search, with a service listed beside each title"
+			heading: 'Search once. Check your services.',
+			text: "Type “mine:” followed by a film title to search the services you've added. Open a result to check whether your plan covers it.",
+			alt: 'Wianu search results with the streaming service beside each title.'
 		},
-		benefits: [
-			{
-				title: 'Look up a movie once',
-				text: "Type “mine: Dune” in Wianu to search the services you've added. Look beside the title to see which services carry it."
-			},
-			{
-				title: 'Check before you rent',
-				text: 'Found the film on another service? Open it there to check whether your subscription covers it.'
-			},
-			{
-				title: 'Open Prime Video',
-				text: 'Browse Prime Video from the sidebar or go straight to an unfinished episode in Continue Watching.'
-			}
-		],
 		faq: [
 			{
 				question: 'Does Wianu include Amazon Prime or rentals?',
@@ -169,6 +154,16 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'hbo-max',
+		demo: {
+			queue: [
+				{
+					title: 'The Last Matinee',
+					episode: 'Season 2, Episode 4',
+					progress: 33
+				},
+				{ title: 'North of Midnight', progress: 67 }
+			]
+		},
 		name: 'HBO Max',
 		provider: 'HBO Max',
 		domain: 'www.hbomax.com',
@@ -176,28 +171,13 @@ export const services: StreamingService[] = [
 		title: 'Watch HBO Max on Mac with Wianu',
 		description:
 			"Add HBO Max to Wianu on your Mac. See which episodes you've started, check your progress and return to a series from the Continue Watching sidebar.",
-		intro:
-			"A week between episodes can feel like a long time. Open Wianu's sidebar to see where you left off on HBO Max.",
-		benefitsHeading: 'Keep track of a few series at once.',
-		preview: {
+		intro: "Keep every series you're following within reach.",
+		feature: {
 			image: 'previews/hbo-max.jpg',
-			feature: 'Continue Watching',
-			alt: "Wianu's HBO Max sidebar showing episode numbers and progress for three fictional titles"
+			heading: 'A week between episodes?',
+			text: 'Expand HBO Max in Continue Watching to find your episode. When HBO Max shares your progress, the bar beneath each title shows how far you got.',
+			alt: "Three series and their progress bars in Wianu's HBO Max sidebar."
 		},
-		benefits: [
-			{
-				title: 'Find your episode',
-				text: 'Expand HBO Max under Continue Watching to see the season and episode you started. Select a title to open it on HBO Max.'
-			},
-			{
-				title: "See what's nearly finished",
-				text: "The progress bars show how much you've watched when HBO Max provides that information."
-			},
-			{
-				title: 'Save a film for later',
-				text: 'Spotted a film while browsing HBO Max? Use Add Movie to keep it on your Mac watchlist alongside picks from other services.'
-			}
-		],
 		faq: [
 			{
 				question: "Why isn't HBO Max listed during setup?",
