@@ -1,5 +1,20 @@
 [
 	{
+		"version": "1.10.3",
+		"changes": [
+			{
+				"title": "Quieter update reminders",
+				"description": "Routine updates appear in the sidebar or toolbar without interrupting playback.",
+				"symbol": "arrow.down.circle"
+			},
+			{
+				"title": "Install with Homebrew",
+				"description": "brew install --cask timwehrle/tap/wianu",
+				"symbol": "terminal"
+			}
+		]
+	},
+	{
 		"version": "1.10.2",
 		"changes": [
 			{
