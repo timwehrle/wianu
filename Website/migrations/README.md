@@ -14,4 +14,5 @@ pnpm exec drizzle-kit check
 Commit the schema, SQL and metadata together. Deployments apply migrations
 before starting the website. Keep changes compatible with the previous release.
 
-To test locally, set `MIGRATION_DATABASE_URL` and run `pnpm exec drizzle-kit migrate`.
+To use the production migration runner locally, set `MIGRATION_DATABASE_URL`
+in your environment or `.env` and run `pnpm db:migrate`.

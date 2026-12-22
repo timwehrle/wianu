@@ -31,7 +31,7 @@ services:
       retries: 20
 
   website:
-    image: ghcr.io/timwehrle/wianu-website:${RELEASE:?Set RELEASE}
+    image: &website-image ghcr.io/timwehrle/wianu-website:${RELEASE:?Set RELEASE}
     user: '${WEB_USER:?Set WEB_USER}'
     depends_on:
       db:
@@ -71,7 +71,8 @@ services:
 
   migrate:
     profiles: [tools]
-    image: ghcr.io/timwehrle/wianu-migrate:${RELEASE:?Set RELEASE}
+    image: *website-image
+    command: ['node', 'migrate.mjs']
     user: node
     depends_on:
       db:

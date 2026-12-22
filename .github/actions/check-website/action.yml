@@ -1,12 +1,12 @@
 name: Check website
-description: Check the website and test both release images against disposable PostgreSQL
+description: Check the website and test the release image against disposable PostgreSQL
 runs:
   using: composite
   steps:
     - name: Set up Node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
-        node-version: "24"
+        node-version: '24'
 
     - name: Set up pnpm
       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -21,22 +21,26 @@ runs:
     - name: Check website
       shell: bash
       working-directory: Website
-      run: |
-        pnpm check
-        pnpm lint
+      run: pnpm run --parallel '/^(check|lint)$/'
 
-    - name: Build release images
-      shell: bash
-      working-directory: Website
-      run: |
-        docker build -f Dockerfile --target website -t "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA" ..
-        docker build -f Dockerfile --target migrate -t "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA" ..
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+    - name: Build website image
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+      with:
+        context: .
+        file: Website/Dockerfile
+        target: website
+        load: true
+        tags: ghcr.io/timwehrle/wianu-website:${{ github.sha }}
+        cache-from: type=gha,scope=wianu-website
+        cache-to: type=gha,scope=wianu-website,mode=max
 
     - name: Test release against disposable PostgreSQL
       env:
         RELEASE: ${{ github.sha }}
         COMPOSE_PROJECT_NAME: wianu-ci
-        WEB_USER: "1000:1000"
+        WEB_USER: '1000:1000'
         POSTGRES_PASSWORD: admin_test
         MIGRATION_PASSWORD: migrate_test
         APP_PASSWORD: app_test
@@ -46,9 +50,8 @@ runs:
       run: |
         echo 'services: {db: {ports: ["127.0.0.1:5432:5432"]}}' > "$RUNNER_TEMP/ports.yaml"
         export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/ports.yaml"
-        trap 'docker compose --profile tools down -v' EXIT
+        trap 'docker compose --profile tools down -v --timeout 1' EXIT
         docker compose up -d --wait db
-        pnpm test
         docker compose run --rm -T migrate
         docker compose run --rm -T migrate
         db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }
@@ -57,6 +60,7 @@ runs:
         test "$(db -Atc "SELECT has_table_privilege('wianu_app','media_identifiers','DELETE')")" = f
         db -c "SET ROLE wianu_app; INSERT INTO media_identifiers(provider,external_id,tmdb_id,media_type,source) VALUES ('letterboxd','Known',550,'movie','fixture')"
         docker compose up -d --wait website
+        TEST_WEBSITE_URL=http://127.0.0.1:3001 pnpm test
         curl -fsS http://127.0.0.1:3001/v1/identifiers/resolve -H 'Content-Type: application/json' \
           -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: api.wianu.com' \
           -H 'X-Forwarded-For: 192.0.2.1' -d '{"provider":"letterboxd","ids":["Ab","Known"]}' |
