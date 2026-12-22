@@ -2,6 +2,7 @@ import { TtlCache } from './cache.ts';
 
 const sizes = new Set(['w92', 'w500', 'w780', 'w1280']);
 const maxImageBytes = 4 * 1024 * 1024;
+
 const images = new TtlCache<{ bytes: Uint8Array<ArrayBuffer>; type: string }>(
 	32
 );
@@ -18,9 +19,11 @@ export async function imageResponse(
 	requestImage: typeof fetch = fetch
 ): Promise<Response> {
 	const path = imagePath(size, file);
+
 	if (!path) {
 		return new Response('Image not found.', { status: 404 });
 	}
+
 	try {
 		const { value } = await images.getOrCreate(
 			path,
@@ -32,7 +35,9 @@ export async function imageResponse(
 					redirect: 'error',
 					signal: AbortSignal.timeout(8_000)
 				});
+
 				const type = upstream.headers.get('content-type')?.split(';')[0].trim();
+
 				if (
 					!upstream.ok ||
 					!type ||
@@ -43,33 +48,44 @@ export async function imageResponse(
 					await upstream.body?.cancel();
 					throw new Error('Invalid image response');
 				}
+
 				const reader = upstream.body.getReader();
 				const chunks: Uint8Array[] = [];
 				let length = 0;
+
 				while (true) {
 					const { done, value } = await reader.read();
+
 					if (done) {
 						break;
 					}
+
 					length += value.byteLength;
+
 					if (length > maxImageBytes) {
 						await reader.cancel();
 						throw new Error('Image too large');
 					}
+
 					chunks.push(value);
 				}
+
 				if (length === 0) {
 					throw new Error('Empty image');
 				}
+
 				const bytes = new Uint8Array(length);
 				let offset = 0;
+
 				for (const chunk of chunks) {
 					bytes.set(chunk, offset);
 					offset += chunk.byteLength;
 				}
+
 				return { bytes, type };
 			}
 		);
+
 		return new Response(value.bytes, {
 			headers: {
 				'content-type': value.type,

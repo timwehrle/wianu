@@ -14,6 +14,7 @@
 		'absolute top-12 left-0',
 		'absolute top-12 right-0'
 	];
+
 	const artLayouts = [
 		'col-[2/7] row-start-2 md:col-[2/13]',
 		'col-[1/5] row-start-2 md:col-[1/6] md:row-[1/4] md:mt-8',
@@ -21,6 +22,7 @@
 		'col-[1/6] row-start-2 md:col-[1/10]',
 		'col-[1/5] row-start-1 md:col-[2/7]'
 	];
+
 	const headingLayouts = [
 		'col-[1/7] row-start-3 min-[576px]:flex min-[576px]:items-baseline min-[576px]:justify-between min-[576px]:gap-8 md:col-[2/12]',
 		'col-[2/7] row-start-3 md:col-[7/13] md:row-start-2',
@@ -28,6 +30,7 @@
 		'col-[3/7] row-start-1 text-right md:col-[5/13]',
 		'col-[1/6] row-start-2 md:col-[2/7]'
 	];
+
 	const bodyLayouts = [
 		'col-[2/7] row-start-4 md:col-[6/12]',
 		'col-[2/7] row-start-4 md:col-[7/12] md:row-start-3',
@@ -65,7 +68,7 @@
 			></div>
 		{/if}
 		<a
-			class="absolute right-5 bottom-5 hidden items-center gap-2 bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper md:inline-flex"
+			class="absolute right-5 bottom-5 hidden items-center gap-2 bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper md:inline-flex"
 			href={`wianu://movie/${movie.id}`}
 			aria-label={`Open ${movie.title} in Wianu`}
 			>Open in Wianu <ArrowUpRightIcon

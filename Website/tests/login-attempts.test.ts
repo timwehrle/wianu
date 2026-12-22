@@ -4,6 +4,7 @@ import { LoginAttempts } from '../src/lib/server/login-attempts.ts';
 
 test('reserves attempts before password checks finish', () => {
 	const attempts = new LoginAttempts();
+
 	const reservations = Array.from({ length: 5 }, () =>
 		attempts.begin('client', 1)
 	);
@@ -39,6 +40,7 @@ test('successful login clears completed attempts but not checks still in flight'
 
 test('bounds tracked clients and frees expired entries', () => {
 	const attempts = new LoginAttempts();
+
 	for (let index = 0; index < 10_000; index++) {
 		assert.ok(attempts.begin(String(index), 1));
 	}

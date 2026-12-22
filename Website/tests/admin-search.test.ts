@@ -8,6 +8,7 @@ test('admin search distinguishes films and series with the same TMDB ID', async 
 			new URL(String(url), 'http://localhost').searchParams.get('query'),
 			'A & B'
 		);
+
 		return Response.json({
 			results: [
 				{
@@ -29,6 +30,7 @@ test('admin search distinguishes films and series with the same TMDB ID', async 
 			]
 		});
 	}, 'A & B');
+
 	assert.deepEqual(
 		results?.map((item) => [
 			item.key,

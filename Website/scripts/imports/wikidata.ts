@@ -14,6 +14,7 @@ type Provider = {
 
 async function download(query: string) {
 	const url = new URL('https://query.wikidata.org/sparql');
+
 	url.searchParams.set('format', 'json');
 	url.searchParams.set('query', query);
 
@@ -44,6 +45,7 @@ export function wikidataMappings(provider: Provider, bindings: Binding[]) {
 				: property.value === 'http://www.wikidata.org/prop/direct/P4983'
 					? 'tv'
 					: undefined;
+
 		const externalId = provider.normalizeId?.(id.value) ?? id.value;
 		const tmdbId = Number(tmdb.value);
 
@@ -59,6 +61,7 @@ export function wikidataMappings(provider: Provider, bindings: Binding[]) {
 
 		// Different editions can share a TMDB ID. The reverse must be unambiguous.
 		const existing = mappings.get(externalId);
+
 		if (
 			existing &&
 			(existing.tmdbId !== tmdbId || existing.mediaType !== mediaType)
@@ -110,6 +113,7 @@ export async function insertMappings(db: PostgresJsDatabase, rows: Mapping[]) {
 			(SELECT count(*)::int FROM conflicts) AS conflicts,
 			ARRAY(SELECT row_to_json(c) FROM conflicts c LIMIT 20) AS examples
 	`);
+
 	return result;
 }
 
@@ -117,13 +121,16 @@ export async function runImport(provider: Provider) {
 	const { values } = parseArgs({
 		options: { write: { type: 'boolean' }, file: { type: 'string' } }
 	});
+
 	const data = values.file
 		? JSON.parse(await readFile(values.file, 'utf8'))
 		: await download(provider.query);
+
 	const { rows, invalid, ambiguous } = wikidataMappings(
 		provider,
 		data.results.bindings
 	);
+
 	const movies = rows.filter((row) => row.mediaType === 'movie').length;
 
 	console.log({
@@ -133,12 +140,14 @@ export async function runImport(provider: Provider) {
 		invalid: invalid.length,
 		ambiguous: ambiguous.length
 	});
+
 	if (invalid.length || ambiguous.length) {
 		console.log({
 			invalid: invalid.slice(0, 20),
 			ambiguous: ambiguous.slice(0, 20)
 		});
 	}
+
 	if (!movies || movies === rows.length) {
 		throw new Error('Expected both movies and series from Wikidata');
 	}
@@ -157,11 +166,13 @@ export async function runImport(provider: Provider) {
 				drizzle(client),
 				rows
 			);
+
 			console.log({
 				inserted,
 				existing: rows.length - inserted - conflicts,
 				conflicts
 			});
+
 			if (conflicts) {
 				console.warn('Skipped conflicting mappings', examples);
 			}

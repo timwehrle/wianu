@@ -15,6 +15,7 @@ function normalizeId(value: string): string {
 		/^amzn1\.dv\.gti\.([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(
 			value
 		);
+
 	if (!match) {
 		return value;
 	}
@@ -22,6 +23,7 @@ function normalizeId(value: string): string {
 	// Observed Prime detail IDs encode a leading 1 bit and the 128 UUID bits
 	// in base 36. Keep leading zeroes in both the UUID and the 26-character ID.
 	const hex = match[1].replaceAll('-', '');
+
 	return BigInt('0x1' + hex)
 		.toString(36)
 		.toUpperCase()

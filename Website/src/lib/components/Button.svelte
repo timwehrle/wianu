@@ -35,6 +35,7 @@
 		link: 'hover:underline underline-offset-4',
 		glass: 'border border-line bg-panel text-ink hover:bg-line'
 	};
+
 	const classes = $derived([
 		'button inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 text-center no-underline disabled:cursor-not-allowed disabled:opacity-45',
 		`button-${size}`,

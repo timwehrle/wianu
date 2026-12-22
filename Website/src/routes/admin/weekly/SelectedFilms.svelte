@@ -86,7 +86,7 @@
 							aria-hidden="true">{String(index + 1).padStart(2, '0')}</span
 						>
 						<div class="min-w-0">
-							<h3 class="wrap-anywhere text-title">{movie.title}</h3>
+							<h3 class="text-title wrap-anywhere">{movie.title}</h3>
 							{#if movie.releaseDate}<p class="mt-1 text-small text-secondary">
 									{movie.releaseDate.slice(0, 4)}
 								</p>{/if}

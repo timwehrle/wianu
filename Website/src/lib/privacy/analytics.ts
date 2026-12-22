@@ -12,12 +12,15 @@ export function readConsent(cookies: string): AnalyticsConsent | null {
 		.map((cookie) => cookie.trim())
 		.find((cookie) => cookie.startsWith(`${consentCookie}=`))
 		?.slice(consentCookie.length + 1);
+
 	if (value === 'v1.granted') {
 		return 'granted';
 	}
+
 	if (value === 'v1.denied') {
 		return 'denied';
 	}
+
 	return null;
 }
 
@@ -35,6 +38,7 @@ export function isAdminPath(pathname: string): boolean {
 export function cleanReferrer(value: string): string {
 	try {
 		const url = new URL(value);
+
 		return url.protocol === 'https:' || url.protocol === 'http:'
 			? `${url.origin}${url.pathname}`
 			: '';
@@ -45,6 +49,7 @@ export function cleanReferrer(value: string): string {
 
 export function openPrivacySettings(event?: MouseEvent): void {
 	const trigger = event?.currentTarget;
+
 	window.dispatchEvent(
 		new CustomEvent(settingsEvent, {
 			detail: { trigger: trigger instanceof HTMLElement ? trigger : null }

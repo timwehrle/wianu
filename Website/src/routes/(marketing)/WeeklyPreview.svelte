@@ -21,6 +21,7 @@
 
 	function initializeCarousel(event: CustomEvent<EmblaCarouselType>) {
 		carousel = event.detail;
+
 		const updateControls = () => {
 			canScrollPrev = carousel?.canScrollPrev() ?? false;
 			canScrollNext = carousel?.canScrollNext() ?? false;
@@ -93,7 +94,7 @@
 			</div>
 		</div>
 		{#if movies.length > 0}
-			<div class="mt-16 lg:ml-1/4">
+			<div class="mt-16">
 				{@render filmCard(movies[0], true)}
 				{#if movies.length > 1}
 					<div class="mt-10 flex items-center justify-between gap-4">
@@ -101,7 +102,7 @@
 						{#if carousel}
 							<div class="flex items-center gap-1">
 								<button
-									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 disabled:cursor-default disabled:text-white/25 focus-visible:outline-paper"
+									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 focus-visible:outline-paper disabled:cursor-default disabled:text-white/25"
 									type="button"
 									aria-label="Previous films"
 									aria-controls="weekly-film-row"
@@ -115,7 +116,7 @@
 									/>
 								</button>
 								<button
-									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 disabled:cursor-default disabled:text-white/25 focus-visible:outline-paper"
+									class="cursor-pointer border-0 bg-transparent p-3 text-paper hover:text-white/65 focus-visible:outline-paper disabled:cursor-default disabled:text-white/25"
 									type="button"
 									aria-label="Next films"
 									aria-controls="weekly-film-row"

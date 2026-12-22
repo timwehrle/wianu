@@ -8,9 +8,11 @@ export const GET: RequestHandler = ({ params, locals, url }) =>
 		const id = mediaId(params.id);
 		const requestedLanguage = language(url.searchParams.get('language'));
 		const parameters = new URLSearchParams();
+
 		if (requestedLanguage) {
 			parameters.set('language', requestedLanguage);
 		}
+
 		return jsonResponse(
 			await tmdbGet(
 				`/tv/${id}`,

@@ -24,9 +24,11 @@
 		event: SubmitEvent & { currentTarget: HTMLFormElement }
 	) {
 		event.preventDefault();
+
 		const query = String(
 			new FormData(event.currentTarget).get('q') ?? ''
 		).trim();
+
 		if (!query) {
 			return;
 		}
@@ -34,11 +36,14 @@
 		searching = true;
 		searchError = '';
 		results = null;
+
 		try {
 			const media = await searchMedia(fetch, query);
+
 			if (!media) {
 				throw new Error('Search is unavailable right now.');
 			}
+
 			results = media.filter((item) => item.type === 'movie');
 		} catch (error) {
 			searchError = error instanceof Error ? error.message : 'Search failed.';
@@ -102,7 +107,7 @@
 					{/if}
 					<div class="min-w-0">
 						<h3
-							class="wrap-anywhere font-sans text-body leading-(--leading-copy) font-semibold"
+							class="font-sans text-body leading-(--leading-copy) font-semibold wrap-anywhere"
 						>
 							{movie.title}
 						</h3>

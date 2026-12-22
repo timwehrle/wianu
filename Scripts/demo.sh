@@ -14,8 +14,8 @@ xcodebuild -quiet -project Wianu.xcodeproj -scheme Wianu -configuration Debug \
 app="$build/Build/Products/Debug/Wianu.app"
 
 ditto Assets/Demo "$app/Contents/Resources/Demo"
-# Keep third-party icons in ignored build output. Never send browser cookies.
 
+# Keep third-party icons in ignored build output. Never send browser cookies.
 icons="$app/Contents/Resources/Demo/icons"
 
 mkdir -p "$icons"

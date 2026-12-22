@@ -7,6 +7,7 @@
 
 	function handleScroll() {
 		const currentScrollY = Math.max(0, window.scrollY);
+
 		if (currentScrollY < 80) {
 			hidden = false;
 			lastScrollY = currentScrollY;

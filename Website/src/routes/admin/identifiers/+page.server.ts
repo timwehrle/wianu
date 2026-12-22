@@ -10,15 +10,20 @@ export const load: PageServerLoad = async ({ cookies, url, fetch }) => {
 	if (!isAdmin(cookies)) {
 		redirect(303, '/admin');
 	}
+
 	const params = url.searchParams;
 	const verified = params.get('view') === 'verified';
 	const page = Number(params.get('page'));
+
 	const index =
 		Number.isSafeInteger(page) && page >= 0 && page < 1000000 ? page : 0;
+
 	const queue = await reviewQueue(database(), verified, index);
+
 	const selected = queue.items.find(
 		(row) => row.externalId === params.get('id')
 	);
+
 	const query = params.get('q')?.trim() ?? '';
 	const results = selected && query ? await searchMedia(fetch, query) : [];
 
@@ -57,6 +62,7 @@ export const actions: Actions = {
 		}
 
 		const candidates = await searchMedia(fetch, query);
+
 		if (!candidates) {
 			return fail(503, { message: 'TMDB search failed. Try again.' });
 		}

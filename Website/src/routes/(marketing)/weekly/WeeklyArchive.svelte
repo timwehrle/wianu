@@ -19,7 +19,7 @@
 		{#each archive as entry (entry.week)}
 			<li class="border-t border-line last:border-b">
 				<a
-					class="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4 text-ink no-underline focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
+					class="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4 text-ink no-underline focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
 					href={resolve(`weekly?week=${entry.week}`)}
 					aria-current={entry.week === selection?.week ? 'page' : undefined}
 				>

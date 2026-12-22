@@ -22,6 +22,7 @@ export async function tmdbGet(
 	requestId: string
 ): Promise<unknown> {
 	let result: CacheResult<string>;
+
 	try {
 		result = await cache.getOrCreate(cacheKey, ttlMilliseconds, () =>
 			fetchTmdb(path, parameters)
@@ -34,11 +35,13 @@ export async function tmdbGet(
 		});
 		throw error;
 	}
+
 	log('info', 'tmdb_cache', {
 		request_id: requestId,
 		upstream_path: path,
 		cache_status: result.status
 	});
+
 	return JSON.parse(result.value) as unknown;
 }
 
@@ -57,8 +60,10 @@ async function fetchTmdb(
 	}
 
 	const url = new URL(`${TMDB_BASE_URL}${path}`);
+
 	url.search = parameters.toString();
 	let response: Response;
+
 	try {
 		response = await fetch(url, {
 			headers: { accept: 'application/json', authorization: `Bearer ${token}` },
@@ -73,6 +78,7 @@ async function fetchTmdb(
 	}
 
 	const declaredLength = Number(response.headers.get('content-length'));
+
 	if (Number.isFinite(declaredLength) && declaredLength > MAX_RESPONSE_BYTES) {
 		throw new ApiError(
 			503,
@@ -80,13 +86,16 @@ async function fetchTmdb(
 			'Movie data is temporarily unavailable.'
 		);
 	}
+
 	let body: string;
+
 	try {
 		body = await readLimitedBody(response);
 	} catch (error) {
 		if (error instanceof ApiError) {
 			throw error;
 		}
+
 		throw new ApiError(
 			503,
 			'tmdb_unavailable',
@@ -97,6 +106,7 @@ async function fetchTmdb(
 	if (!response.ok) {
 		throw upstreamError(response.status, response.headers.get('retry-after'));
 	}
+
 	try {
 		JSON.parse(body);
 	} catch {
@@ -106,6 +116,7 @@ async function fetchTmdb(
 			'Movie data is temporarily unavailable.'
 		);
 	}
+
 	return body;
 }
 
@@ -113,16 +124,21 @@ async function readLimitedBody(response: Response): Promise<string> {
 	if (!response.body) {
 		return '';
 	}
+
 	const reader = response.body.getReader();
 	const decoder = new TextDecoder();
 	let size = 0;
 	let body = '';
+
 	while (true) {
 		const { done, value } = await reader.read();
+
 		if (done) {
 			return body + decoder.decode();
 		}
+
 		size += value.byteLength;
+
 		if (size > MAX_RESPONSE_BYTES) {
 			await reader.cancel();
 			throw new ApiError(
@@ -131,6 +147,7 @@ async function readLimitedBody(response: Response): Promise<string> {
 				'Movie data is temporarily unavailable.'
 			);
 		}
+
 		body += decoder.decode(value, { stream: true });
 	}
 }
@@ -146,6 +163,7 @@ function upstreamError(
 			'The requested movie data was not found.'
 		);
 	}
+
 	if (status === 429) {
 		return new ApiError(
 			429,
@@ -154,6 +172,7 @@ function upstreamError(
 			parseRetryAfter(retryAfterHeader)
 		);
 	}
+
 	if (status >= 500) {
 		return new ApiError(
 			503,
@@ -161,6 +180,7 @@ function upstreamError(
 			'Movie data is temporarily unavailable.'
 		);
 	}
+
 	return new ApiError(502, 'tmdb_error', 'Movie data could not be retrieved.');
 }
 
@@ -168,13 +188,17 @@ function parseRetryAfter(value: string | null): number | undefined {
 	if (!value) {
 		return undefined;
 	}
+
 	if (/^\d+$/.test(value)) {
 		return Math.min(Number(value), 86_400);
 	}
+
 	const timestamp = Date.parse(value);
+
 	if (!Number.isFinite(timestamp)) {
 		return undefined;
 	}
+
 	return Math.min(
 		Math.max(Math.ceil((timestamp - Date.now()) / 1000), 0),
 		86_400

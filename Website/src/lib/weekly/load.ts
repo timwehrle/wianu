@@ -14,6 +14,7 @@ export async function fetchWeeklyArchive(
 	if (!response.ok) {
 		throw new Error('Weekly selections are unavailable.');
 	}
+
 	return (await response.json()) as WeeklyArchive;
 }
 
@@ -27,6 +28,7 @@ export async function fetchWeeklyMovies(
 		if (!response.ok) {
 			throw new Error('Movie details are unavailable.');
 		}
+
 		return (await response.json()) as WeeklyMovie;
 	});
 }
@@ -38,9 +40,11 @@ export function loadWeeklyMovies(
 	if (!selection) {
 		return Promise.resolve([]);
 	}
+
 	return Promise.all(
 		selection.movieIds.map(async (id) => {
 			const movie = await loadMovie(id);
+
 			return {
 				...movie,
 				backdropPath: selection.backdrops?.[id] ?? movie.backdropPath,

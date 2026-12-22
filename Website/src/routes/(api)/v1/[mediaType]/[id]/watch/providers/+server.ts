@@ -8,6 +8,7 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 		const mediaType = validate.mediaType(params.mediaType);
 		const id = validate.mediaId(params.id);
 		const region = validate.region(url.searchParams.get('region'));
+
 		const result = await tmdbGet(
 			`/${mediaType}/${id}/watch/providers`,
 			new URLSearchParams(),
@@ -15,9 +16,11 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 			cacheTtl.details,
 			locals.requestId
 		);
+
 		if (!region) {
 			return jsonResponse(result);
 		}
+
 		return jsonResponse(filterRegion(result, region));
 	});
 
@@ -28,11 +31,13 @@ function filterRegion(value: unknown, region: string): unknown {
 
 	const response = value as { id?: unknown; results?: unknown };
 	const results = response.results;
+
 	if (!results || typeof results !== 'object') {
 		return { id: response.id, results: {} };
 	}
 
 	const match = (results as Record<string, unknown>)[region];
+
 	return {
 		id: response.id,
 		results: match === undefined ? {} : { [region]: match }

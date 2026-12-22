@@ -20,6 +20,7 @@ export function errorResponse(error: unknown): Response {
 				);
 
 	const headers = new Headers({ 'cache-control': 'no-store' });
+
 	if (apiError.retryAfter !== undefined) {
 		headers.set('retry-after', String(apiError.retryAfter));
 	}
@@ -39,6 +40,7 @@ export async function apiHandler(
 		if (!(error instanceof ApiError)) {
 			console.error('Unexpected API request failure', error);
 		}
+
 		return errorResponse(error);
 	}
 }

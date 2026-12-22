@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 	const requestedWeek = url.searchParams.get('week');
 	const creating = url.searchParams.get('new') === '1';
 	const currentWeek = isoWeek(new Date());
+
 	const selection = creating
 		? null
 		: requestedWeek
@@ -55,6 +56,7 @@ export const actions: Actions = {
 		const backdrops = form.getAll('backdrop');
 		const operation = form.get('operation');
 		const week = form.get('week');
+
 		if (
 			operation !== 'publish' &&
 			(operation !== 'update' ||
@@ -76,6 +78,7 @@ export const actions: Actions = {
 			if (error instanceof ApiError) {
 				return fail(error.status, { message: error.message });
 			}
+
 			throw error;
 		}
 

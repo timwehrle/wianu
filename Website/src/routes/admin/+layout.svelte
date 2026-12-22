@@ -8,6 +8,7 @@
 	import { sections } from './sections.js';
 
 	let { children, data }: LayoutProps = $props();
+
 	const navigation = [
 		{ title: 'Overview', path: '/admin' } as const,
 		...sections

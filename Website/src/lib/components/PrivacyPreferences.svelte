@@ -33,6 +33,7 @@
 	let announcement = $state('');
 	let initialNoticeAnnounced = false;
 	const inlineNotice = $derived(Boolean(page.params.service) && !settingsOpen);
+
 	const noticeVisible = $derived(
 		ready &&
 			(settingsOpen || (consent === null && !isAdminPath(page.url.pathname)))
@@ -48,8 +49,10 @@
 		) {
 			return;
 		}
+
 		const panel = preferences.getBoundingClientRect();
 		const focused = target.getBoundingClientRect();
+
 		if (preferences.contains(target)) {
 			if (
 				target !== preferences &&
@@ -61,11 +64,14 @@
 					behavior: 'instant'
 				});
 			}
+
 			return;
 		}
+
 		if (getComputedStyle(preferences).position !== 'fixed') {
 			return;
 		}
+
 		if (
 			focused.right > panel.left &&
 			focused.left < panel.right &&
@@ -89,15 +95,18 @@
 			noticeSpace = 0;
 		} else {
 			const panel = preferences.getBoundingClientRect();
+
 			noticeSpace = Math.ceil(
 				panel.height + window.innerHeight - panel.bottom + 12
 			);
 		}
+
 		document.documentElement.style.setProperty(
 			'--privacy-notice-space',
 			`${noticeSpace}px`
 		);
 		const focused = document.activeElement;
+
 		if (focused instanceof HTMLElement) {
 			requestAnimationFrame(() => revealFocusedElement(focused));
 		}
@@ -135,6 +144,7 @@
 	function trackDownload(event: MouseEvent) {
 		const link =
 			event.target instanceof Element ? event.target.closest('a') : null;
+
 		if (
 			link?.origin === window.location.origin &&
 			link.pathname === resolve('download')
@@ -151,14 +161,18 @@
 		if (!canTrack()) {
 			return;
 		}
+
 		const umami = (window as Window & { umami?: Tracker }).umami;
 		const path = window.location.pathname;
+
 		if (!umami || (!name && path === lastTrackedPath)) {
 			return;
 		}
+
 		if (!name) {
 			lastTrackedPath = path;
 		}
+
 		void umami.track({
 			...(name && { name }),
 			website: websiteId,
@@ -175,10 +189,13 @@
 		if (!canTrack()) {
 			return;
 		}
+
 		if (tracker) {
 			trackPage();
+
 			return;
 		}
+
 		tracker = document.createElement('script');
 		tracker.src = trackerUrl;
 		tracker.defer = true;
@@ -188,10 +205,12 @@
 		tracker.dataset.excludeSearch = 'true';
 		tracker.dataset.excludeHash = 'true';
 		tracker.onload = trackPage;
+
 		tracker.onerror = () => {
 			tracker?.remove();
 			tracker = undefined;
 		};
+
 		document.head.append(tracker);
 	}
 
@@ -200,9 +219,11 @@
 		const returnTarget = preferences?.contains(document.activeElement)
 			? settingsTrigger
 			: null;
+
 		settingsOpen = false;
 		settingsTrigger = null;
 		await tick();
+
 		if (returnTarget?.isConnected) {
 			returnTarget.focus();
 		}
@@ -212,6 +233,7 @@
 		consent = choice;
 		rejectedThisVisit = choice === 'denied';
 		lastTrackedPath = undefined;
+
 		try {
 			document.cookie = consentCookieValue(
 				choice,
@@ -221,9 +243,11 @@
 		} catch {
 			storageUnavailable = true;
 		}
+
 		if (choice === 'granted') {
 			startAnalytics();
 		}
+
 		announcement = storageUnavailable
 			? 'Your choice could not be saved. Analytics is off.'
 			: choice === 'granted'
@@ -240,6 +264,7 @@
 		const openSettings = async (event: Event) => {
 			const trigger = (event as CustomEvent<{ trigger?: HTMLElement }>).detail
 				?.trigger;
+
 			settingsTrigger = trigger?.isConnected
 				? trigger
 				: document.activeElement instanceof HTMLElement
@@ -247,9 +272,12 @@
 					: null;
 			settingsOpen = true;
 			await tick();
+
 			if (preferences) {
 				const floating = getComputedStyle(preferences).position === 'fixed';
+
 				preferences.focus({ preventScroll: floating });
+
 				if (!floating) {
 					preferences.scrollIntoView({ block: 'start', behavior: 'instant' });
 				}
@@ -258,6 +286,7 @@
 
 		const handleFocus = (event: FocusEvent) => {
 			const target = event.target;
+
 			if (target instanceof HTMLElement) {
 				requestAnimationFrame(() => revealFocusedElement(target));
 			}
@@ -295,6 +324,7 @@
 		if (!ready) {
 			return;
 		}
+
 		consent = rejectedThisVisit ? 'denied' : readConsent(document.cookie);
 		startAnalytics();
 	});
@@ -317,7 +347,7 @@
 		id="privacy-preferences"
 		class={inlineNotice
 			? 'page-container flex flex-col gap-3 border-y border-line py-3 text-ink sm:flex-row sm:items-center sm:justify-between'
-			: 'order-last fixed right-(--page-gutter) bottom-5 z-20 max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible'}
+			: 'fixed right-(--page-gutter) bottom-5 z-20 order-last max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible'}
 		transition:fly={{
 			y: 12,
 			duration: inlineNotice || prefersReducedMotion.current ? 0 : 220

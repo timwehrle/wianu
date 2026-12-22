@@ -25,6 +25,7 @@ export const POST: RequestHandler = ({ request, locals }) =>
 		}
 
 		const lookup = parseLookup(await request.json().catch(() => null));
+
 		if (!lookup) {
 			throw new ApiError(
 				400,
@@ -43,6 +44,7 @@ export const POST: RequestHandler = ({ request, locals }) =>
 			const missing = lookup.ids.filter(
 				(id) => !Object.hasOwn(result.matches, id)
 			);
+
 			try {
 				await recordMisses(database(), lookup.provider, missing);
 			} catch (error) {

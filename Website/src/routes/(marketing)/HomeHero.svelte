@@ -37,7 +37,7 @@
 		class="pointer-events-none absolute inset-0 -z-10 bg-[url(/textures/film-grain.svg)] opacity-35 mix-blend-soft-light"
 		aria-hidden="true"
 	></div>
-	<div class="w-full px-(--page-gutter) pb-8 pt-32 sm:pb-10 sm:pt-40">
+	<div class="w-full px-(--page-gutter) pt-32 pb-8 sm:pt-40 sm:pb-10">
 		<div class="grid items-end gap-10 lg:grid-cols-12 lg:gap-8">
 			<h1
 				id="home-title"
@@ -55,7 +55,7 @@
 				<DownloadButton light />
 			</div>
 		</div>
-		<Eyebrow class="mt-16 text-white/80 sm:mt-24 text-right">
+		<Eyebrow class="mt-16 text-right text-white/80 sm:mt-24">
 			{#if featured}
 				<a
 					class="text-inherit underline underline-offset-4"
@@ -85,7 +85,7 @@
 		><figure>
 			<div class="-mr-(--page-gutter) overflow-hidden md:mr-0">
 				<enhanced:img
-					class="block h-auto w-full min-w-[45rem] max-w-none md:min-w-0"
+					class="block h-auto w-full max-w-none min-w-[45rem] md:min-w-0"
 					src="#lib/assets/wianu-home.png"
 					alt="Wianu showing streaming services, Continue Watching, and a watchlist alongside Apple TV"
 					loading="lazy"

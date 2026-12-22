@@ -19,10 +19,12 @@ import {
 
 test('accepts distinct case-sensitive short IDs in first-seen order', () => {
 	const provider = 'letterboxd';
+
 	assert.deepEqual(parseLookup({ provider, ids: ['Ab', 'ab', 'Ab'] }), {
 		provider,
 		ids: ['Ab', 'ab']
 	});
+
 	for (const ids of [
 		null,
 		[],
@@ -34,13 +36,16 @@ test('accepts distinct case-sensitive short IDs in first-seen order', () => {
 	]) {
 		assert.equal(parseLookup({ provider, ids }), undefined);
 	}
+
 	assert.equal(parseLookup({ provider: 'unknown', ids: ['Ab'] }), undefined);
 });
 
 test('accepts six to eight digit Netflix IDs as strings only', () => {
 	const provider = 'netflix';
 	const ids = ['426589', '1040500', '80057281'];
+
 	assert.deepEqual(parseLookup({ provider, ids }), { provider, ids });
+
 	for (const id of [80057281, '12345', '123456789', '8005728x', ' 80057281']) {
 		assert.equal(parseLookup({ provider, ids: [...ids, id] }), undefined);
 	}
@@ -52,7 +57,9 @@ const hboShow = '4f6b4985-2dc9-4ab6-ac79-d60f0860b0ac';
 test('HBO Max accepts bare title UUIDs and rejects malformed batches', () => {
 	const provider = 'hbomax';
 	const ids = [hboMovie, hboShow];
+
 	assert.deepEqual(parseLookup({ provider, ids }), { provider, ids });
+
 	for (const id of [
 		hboMovie.slice(1),
 		hboShow.toUpperCase(),
@@ -69,10 +76,12 @@ const primeId = '0N0CS0LQQGWVRXWT1EI6LATOWB';
 
 test('Prime Video accepts only canonical detail IDs', () => {
 	const provider = 'primevideo';
+
 	assert.deepEqual(parseLookup({ provider, ids: [primeId] }), {
 		provider,
 		ids: [primeId]
 	});
+
 	for (const id of [
 		'B07QQQ52B3',
 		primeId.slice(1),
@@ -92,6 +101,7 @@ test('validates the entire batch against the selected provider', () => {
 		provider: 'appletv',
 		ids: [appleId]
 	});
+
 	for (const id of [
 		disneyId,
 		appleId.slice(8),
@@ -104,14 +114,18 @@ test('validates the entire batch against the selected provider', () => {
 			undefined
 		);
 	}
+
 	const provider = 'disneyplus';
+
 	assert.deepEqual(parseLookup({ provider, ids: [disneyId, disneyId] }), {
 		provider,
 		ids: [disneyId]
 	});
+
 	for (const id of ['Ab', disneyId.slice(7), disneyId + '/', null, 1]) {
 		assert.equal(parseLookup({ provider, ids: [disneyId, id] }), undefined);
 	}
+
 	assert.equal(
 		parseLookup({ provider: 'letterboxd', ids: [disneyId] }),
 		undefined
@@ -129,6 +143,7 @@ test('only registered streaming providers can request tracking', () => {
 });
 
 const url = process.env.TEST_DATABASE_URL;
+
 test(
 	'provider counts expire, stay bounded and separate movie and TV IDs',
 	{ skip: !url },
@@ -136,12 +151,15 @@ test(
 		if (!url) {
 			return;
 		}
+
 		const sql = postgres(url, { max: 1 });
 		const schema = sql('lookup_test_' + randomUUID());
+
 		try {
 			await sql`CREATE SCHEMA ${schema}`;
 			await sql`SET search_path TO ${schema}`;
 			const db = drizzle(sql);
+
 			await sql.file('migrations/0003_provider_lookups.sql');
 			await sql`GRANT USAGE ON SCHEMA ${schema} TO wianu_app`;
 			await sql`
@@ -156,11 +174,14 @@ test(
 
 			const [size] =
 				await sql`SELECT count(*)::int AS total FROM provider_lookups`;
+
 			assert.equal(size.total, 10000);
+
 			const rows = await sql`
 				SELECT media_type, requests::int, misses::int FROM provider_lookups
 				WHERE provider = 'disneyplus' ORDER BY media_type
 			`;
+
 			assert.deepEqual(
 				[...rows],
 				[
@@ -171,8 +192,10 @@ test(
 
 			await sql`UPDATE provider_lookups SET last_seen = now() - interval '91 days' WHERE provider = 'disneyplus'`;
 			await recordProviderLookup(db, 'disneyplus', 'movie', 1, true);
+
 			const counts =
 				await sql`SELECT requests::int, misses::int FROM provider_lookups WHERE provider='disneyplus'`;
+
 			assert.deepEqual([...counts], [{ requests: 1, misses: 0 }]);
 		} finally {
 			await sql`RESET ROLE`;
@@ -189,12 +212,15 @@ test(
 		if (!url) {
 			return;
 		}
+
 		const sql = postgres(url, { max: 1 });
 		const schema = sql('identifier_test_' + randomUUID());
+
 		try {
 			await sql`CREATE SCHEMA ${schema}`;
 			await sql`SET search_path TO ${schema}`;
 			const db = drizzle(sql);
+
 			await sql.file('migrations/0000_identifiers.sql');
 			await sql.file('migrations/0001_bound_identifier_misses.sql');
 			await sql`INSERT INTO media_identifiers (provider,external_id,tmdb_id,media_type,source)
@@ -252,6 +278,7 @@ test(
 				matches: { [primeId]: { mediaType: 'movie', tmdbId: 1 } }
 			});
 			const unknownHboId = '00000000-0000-0000-0000-000000000000';
+
 			assert.deepEqual(
 				await resolveIdentifiers(db, 'hbomax', [
 					hboMovie,
@@ -300,10 +327,12 @@ test(
 			await sql`INSERT INTO identifier_misses (provider,external_id,last_seen)
 				SELECT 'letterboxd','film' || n, now() - interval '1 day' FROM generate_series(1,9999) n`;
 			await recordMisses(db, 'letterboxd', ['film1', 'new']);
+
 			const [counts] = await sql`SELECT count(*)::int AS total,
 				count(*) FILTER (WHERE external_id = 'new')::int AS added,
 				count(*) FILTER (WHERE external_id = 'film1' AND requests = 2)::int AS refreshed
 				FROM identifier_misses`;
+
 			assert.deepEqual(counts, { total: 10000, added: 1, refreshed: 1 });
 		} finally {
 			await sql`DROP SCHEMA IF EXISTS ${schema} CASCADE`;
@@ -319,12 +348,15 @@ test(
 		if (!url) {
 			return;
 		}
+
 		const sql = postgres(url, { max: 1 });
 		const schema = sql('review_test_' + randomUUID());
+
 		try {
 			await sql`CREATE SCHEMA ${schema}`;
 			await sql`SET search_path TO ${schema}`;
 			const db = drizzle(sql);
+
 			await sql.file('migrations/0000_identifiers.sql');
 			await sql.file('migrations/0001_bound_identifier_misses.sql');
 			await sql.file('migrations/0002_identifier_review.sql');

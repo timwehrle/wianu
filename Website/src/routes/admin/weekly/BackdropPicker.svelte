@@ -15,6 +15,7 @@
 		value: string | null;
 		onchange: (path: string | null) => void;
 	} = $props();
+
 	let images = $state<string[] | null>(null);
 	let loading = $state(false);
 	let error = $state('');
@@ -23,22 +24,30 @@
 	async function loadImages() {
 		if (open) {
 			open = false;
+
 			return;
 		}
+
 		open = true;
+
 		if (images) {
 			return;
 		}
+
 		loading = true;
 		error = '';
+
 		try {
 			const response = await fetch(
 				resolve('/admin/weekly/images/[id]', { id: String(id) })
 			);
+
 			if (!response.ok) {
 				throw new Error('Could not load images. Please try again.');
 			}
+
 			const data = await response.json();
+
 			images = data.backdrops;
 		} catch {
 			open = false;

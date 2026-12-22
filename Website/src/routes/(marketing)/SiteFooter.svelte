@@ -7,6 +7,7 @@
 
 	const year = new Date().getFullYear();
 	let interactive = $state(false);
+
 	onMount(() => {
 		interactive = true;
 	});

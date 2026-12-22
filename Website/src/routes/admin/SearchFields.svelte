@@ -1,11 +1,13 @@
 <script lang="ts">
 	import Button from '#lib/components/Button.svelte';
 	import { SearchIcon } from '@lucide/svelte';
+
 	let {
 		label,
 		value = '',
 		searching = false
 	}: { label: string; value?: string; searching?: boolean } = $props();
+
 	const id = $props.id();
 </script>
 

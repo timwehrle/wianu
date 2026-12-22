@@ -31,11 +31,15 @@ export function parseLookup(input: unknown) {
 	if (!input || typeof input !== 'object') {
 		return;
 	}
+
 	const { provider, ids } = input as Record<string, unknown>;
+
 	if (typeof provider !== 'string') {
 		return;
 	}
+
 	const validId = providers.get(provider);
+
 	if (
 		!validId ||
 		!Array.isArray(ids) ||
@@ -67,6 +71,7 @@ export async function resolveIdentifiers(
 				inArray(mediaIdentifiers.externalId, ids)
 			)
 		);
+
 	return {
 		matches: Object.fromEntries(
 			rows.map(({ externalId, ...match }) => [externalId, match])
@@ -80,6 +85,7 @@ export async function identifiersForMedia(
 	tmdbId: number
 ) {
 	const { provider, externalId } = mediaIdentifiers;
+
 	const rows = await db
 		.select({ provider, externalId })
 		.from(mediaIdentifiers)
@@ -93,9 +99,11 @@ export async function identifiersForMedia(
 		.orderBy(provider, externalId);
 
 	const result: Record<string, string[]> = {};
+
 	for (const row of rows) {
 		(result[row.provider] ??= []).push(row.externalId);
 	}
+
 	return result;
 }
 
@@ -138,6 +146,7 @@ export async function recordMisses(
 				identifierMisses.externalId
 			)
 			.offset(10_000);
+
 		await tx
 			.delete(identifierMisses)
 			.where(
@@ -173,6 +182,7 @@ export async function recordProviderLookup(
 		WHERE provider = ${provider} AND media_type = ${mediaType} AND tmdb_id = ${tmdbId}
 		  AND last_seen >= now() - interval '90 days'
 	`);
+
 	if (updated.count) {
 		return;
 	}

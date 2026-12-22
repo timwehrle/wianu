@@ -8,6 +8,7 @@ export const GET: RequestHandler = ({ locals, url }) =>
 		const query = validate.query(url.searchParams.get('query'));
 		const page = validate.page(url.searchParams.get('page'));
 		const language = validate.language(url.searchParams.get('language'));
+
 		const parameters = new URLSearchParams({
 			query,
 			page: String(page),

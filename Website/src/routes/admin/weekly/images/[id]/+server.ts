@@ -9,10 +9,13 @@ export const GET: RequestHandler = ({ cookies, params, locals }) =>
 		if (!isAdmin(cookies)) {
 			throw new ApiError(401, 'unauthorized', 'Admin sign in required.');
 		}
+
 		const id = Number(params.id);
+
 		if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== params.id) {
 			throw new ApiError(400, 'invalid_movie', 'Invalid film ID.');
 		}
+
 		return jsonResponse({
 			backdrops: await getMovieBackdrops(id, locals.requestId)
 		});

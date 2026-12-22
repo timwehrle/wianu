@@ -9,6 +9,7 @@
 		class: className,
 		...attributes
 	}: HTMLAnchorAttributes & { children: Snippet; inline?: boolean } = $props();
+
 	const Arrow = $derived(
 		attributes.target === '_blank' ? ArrowUpRightIcon : ArrowRightIcon
 	);

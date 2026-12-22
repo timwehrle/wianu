@@ -65,6 +65,7 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 		});
 
 		const language = validate.language(url.searchParams.get('language'));
+
 		if (language) {
 			parameters.set('language', language);
 		}

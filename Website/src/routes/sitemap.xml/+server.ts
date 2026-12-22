@@ -18,6 +18,7 @@ export const prerender = false;
 
 export const GET: RequestHandler = async () => {
 	const archive = await readWeekly();
+
 	const paths = [
 		...publicPaths,
 		...services.map(({ slug }) => `/${slug}`),
@@ -25,6 +26,7 @@ export const GET: RequestHandler = async () => {
 			(entry) => `/weekly?week=${encodeURIComponent(entry.week)}`
 		)
 	];
+
 	const urls = paths.map(
 		(path) => `  <url><loc>${escapeXml(origin + path)}</loc></url>`
 	);

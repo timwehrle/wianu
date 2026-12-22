@@ -33,6 +33,7 @@ export async function checkPassword(
 	client: string
 ): Promise<boolean> {
 	const attempt = attempts.begin(client);
+
 	if (!attempt) {
 		return false;
 	}
@@ -40,14 +41,18 @@ export async function checkPassword(
 	const storedHash = WEEKLY_ADMIN_PASSWORD_HASH?.trim();
 	const secret = WEEKLY_SESSION_SECRET?.trim();
 	let valid = false;
+
 	try {
 		if (storedHash && secret) {
 			const parts = storedHash.split(':');
+
 			if (parts.length === 3 && parts[0] === 'scrypt') {
 				const salt = Buffer.from(parts[1], 'base64url');
 				const expected = Buffer.from(parts[2], 'base64url');
+
 				if (salt.length === 16 && expected.length === 32) {
 					const actual = (await scrypt(password, salt, 32)) as Buffer;
+
 					valid = timingSafeEqual(actual, expected);
 				}
 			}
@@ -93,6 +98,7 @@ export function isAdmin(cookies: Cookies): boolean {
 export function signIn(cookies: Cookies, secure: boolean): void {
 	const secret = WEEKLY_SESSION_SECRET?.trim();
 	const passwordHash = WEEKLY_ADMIN_PASSWORD_HASH?.trim();
+
 	if (!secret || !passwordHash) {
 		throw new Error('Weekly admin authentication is not configured');
 	}

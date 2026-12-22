@@ -10,11 +10,14 @@ export const GET: RequestHandler = ({ locals, url }) =>
 			page: String(validate.page(url.searchParams.get('page'))),
 			include_adult: 'false'
 		});
+
 		const language = validate.language(url.searchParams.get('language'));
 		const year = validate.releaseYear(url.searchParams.get('year'));
+
 		if (language) {
 			parameters.set('language', language);
 		}
+
 		if (year) {
 			parameters.set('primary_release_year', year);
 		}

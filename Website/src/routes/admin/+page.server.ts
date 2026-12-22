@@ -42,6 +42,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 export const actions: Actions = {
 	login: async ({ cookies, request, url, getClientAddress }) => {
 		const password = (await request.formData()).get('password');
+
 		if (
 			typeof password !== 'string' ||
 			!(await checkPassword(password, getClientAddress()))

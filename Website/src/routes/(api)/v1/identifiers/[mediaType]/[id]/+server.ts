@@ -13,6 +13,7 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 	apiHandler(async () => {
 		const mediaType = validate.mediaType(params.mediaType);
 		const id = Number(validate.mediaId(params.id));
+
 		if (id > 2147483647) {
 			throw new ApiError(
 				400,
@@ -22,6 +23,7 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 		}
 
 		const provider = url.searchParams.get('provider');
+
 		if (provider !== null && !isStreamingProvider(provider)) {
 			throw new ApiError(
 				400,
@@ -29,6 +31,7 @@ export const GET: RequestHandler = ({ locals, params, url }) =>
 				'Unsupported streaming provider.'
 			);
 		}
+
 		try {
 			const result = await identifiersForMedia(database(), mediaType, id);
 

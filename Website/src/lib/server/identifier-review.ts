@@ -12,6 +12,7 @@ export async function reviewCounts(db: PostgresJsDatabase) {
 		db.$count(pending),
 		db.$count(matches, eq(matches.provider, 'letterboxd'))
 	]);
+
 	return { pending: unresolved, verified };
 }
 
@@ -38,6 +39,7 @@ export async function reviewQueue(
 				.orderBy(desc(pending.requests), pending.externalId)
 				.limit(pageSize + 1)
 				.offset(page * pageSize);
+
 	return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 
@@ -49,6 +51,7 @@ export async function saveMatch(
 	previous: string
 ) {
 	const values = { mediaType, tmdbId, source: 'manual' };
+
 	// Stale forms must never replace a match approved in another tab.
 	const result = previous
 		? await db
@@ -68,5 +71,6 @@ export async function saveMatch(
         FROM ${pending} WHERE external_id = ${externalId}
         ON CONFLICT DO NOTHING RETURNING external_id
     `);
+
 	return result.length === 1;
 }

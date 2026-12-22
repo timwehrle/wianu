@@ -42,7 +42,7 @@
 							<li>
 								<a
 									href={`#movie-${movie.id}`}
-									class="inline-flex items-baseline gap-2 py-2 text-ink no-underline underline-offset-4 hover:underline focus-visible:outline-(--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
+									class="inline-flex items-baseline gap-2 py-2 text-ink no-underline underline-offset-4 hover:underline focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
 									><span class="font-mono text-small text-secondary"
 										>{String(index + 1).padStart(2, '0')}</span
 									>{movie.title}</a

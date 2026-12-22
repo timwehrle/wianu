@@ -8,6 +8,7 @@
 	import DownloadButton from '../DownloadButton.svelte';
 
 	let { service }: { service: StreamingService } = $props();
+
 	const steps = $derived([
 		{
 			title: 'Install Wianu',
@@ -26,6 +27,7 @@
 			text: `Open ${service.name} from the sidebar. Playback depends on the website, your plan and your region.`
 		}
 	]);
+
 	const canonical = $derived(`https://wianu.com/${service.slug}`);
 </script>
 
@@ -72,7 +74,7 @@
 <div class="space-y-(--space-section) pt-8 pb-20 lg:pt-16">
 	<section class="page-container grid items-end gap-6 lg:grid-cols-2 lg:gap-16">
 		<h1
-			class="min-w-0 wrap-break-word text-heading-display leading-[0.98] lg:text-[clamp(4rem,7.5vw,8rem)]"
+			class="min-w-0 text-heading-display leading-[0.98] wrap-break-word lg:text-[clamp(4rem,7.5vw,8rem)]"
 		>
 			{service.name}<br />on Mac.
 		</h1>
@@ -106,7 +108,7 @@
 		<ScrollReveal>
 			<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
 				<div class="lg:col-start-2">
-					<h2 class="min-w-0 max-w-xl text-heading-large wrap-break-word">
+					<h2 class="max-w-xl min-w-0 text-heading-large wrap-break-word">
 						{service.feature.heading}
 					</h2>
 					<p

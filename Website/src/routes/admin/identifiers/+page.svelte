@@ -9,6 +9,7 @@
 	let { data, form }: PageProps = $props();
 	const base = resolve('/admin/identifiers');
 	let view = $derived(data.verified ? 'verified' : 'pending');
+
 	function queue(index: number) {
 		return base + '?view=' + view + '&page=' + index;
 	}
@@ -56,7 +57,7 @@
 					: undefined}
 				class="flex justify-between gap-3 border-t border-line p-3 no-underline hover:bg-panel aria-[current=page]:bg-ink aria-[current=page]:text-paper"
 			>
-				<span class="break-all font-mono">{row.externalId}</span>
+				<span class="font-mono break-all">{row.externalId}</span>
 				<span class="shrink-0 text-small"
 					>{'requests' in row
 						? row.requests + ' requests'
@@ -78,7 +79,7 @@
 			{@const selected = data.selected}
 			{@const previous =
 				'tmdbId' in selected ? selected.mediaType + '/' + selected.tmdbId : ''}
-			<h2 class="mb-4 break-all text-heading-small">
+			<h2 class="mb-4 text-heading-small break-all">
 				<TextLink
 					inline
 					href={'https://boxd.it/' + selected.externalId}

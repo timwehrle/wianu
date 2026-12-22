@@ -5,11 +5,13 @@ import { allowRequest } from '#lib/server/rate-limit.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const startedAt = performance.now();
+
 	event.locals.requestId = crypto.randomUUID();
 	let response: Response | undefined;
 
 	if (event.url.pathname.startsWith('/v1/')) {
 		let client: string | undefined;
+
 		try {
 			client = event.getClientAddress();
 		} catch {
@@ -24,6 +26,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				)
 			);
 		}
+
 		if (client && !allowRequest(client)) {
 			response = errorResponse(
 				new ApiError(
@@ -35,6 +38,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			);
 		}
 	}
+
 	response ??= await resolve(event);
 
 	response.headers.set('x-content-type-options', 'nosniff');
@@ -47,5 +51,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		status: response.status,
 		duration_ms: Math.round(performance.now() - startedAt)
 	});
+
 	return response;
 };

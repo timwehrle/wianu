@@ -4,6 +4,7 @@ import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch, url }) => {
 	let archive;
+
 	try {
 		archive = await fetchWeeklyArchive(fetch);
 	} catch {
@@ -11,6 +12,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
 	}
 
 	const requestedWeek = url.searchParams.get('week');
+
 	const selection = requestedWeek
 		? archive.weeks.find((entry) => entry.week === requestedWeek)
 		: archive.weeks[0];
@@ -20,6 +22,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
 	}
 
 	let movies;
+
 	try {
 		movies = await fetchWeeklyMovies(fetch, selection);
 	} catch {

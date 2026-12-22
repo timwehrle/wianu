@@ -8,6 +8,7 @@
 	import SelectedFilms from './SelectedFilms.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
 	let selected = $state<WeeklySelectionMovie[]>(
 		untrack(() =>
 			data.movies.map((movie) => ({
@@ -25,10 +26,13 @@
 
 	function moveFilm(index: number, direction: number) {
 		const target = index + direction;
+
 		if (target < 0 || target >= selected.length) {
 			return;
 		}
+
 		const next = [...selected];
+
 		[next[index], next[target]] = [next[target], next[index]];
 		selected = next;
 	}
