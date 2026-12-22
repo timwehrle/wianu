@@ -10,7 +10,7 @@
 		"dev": "vite dev",
 		"db:up": "docker compose -f compose.dev.yaml up -d --wait",
 		"db:down": "docker compose -f compose.dev.yaml down",
-		"db:migrate": "drizzle-kit migrate",
+		"db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",

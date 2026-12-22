@@ -9,4 +9,4 @@
 !Website/static/**
 !Website/migrations/*.sql
 !Website/migrations/meta/*.json
-!Website/drizzle.config.ts
+!Website/scripts/migrate.mjs

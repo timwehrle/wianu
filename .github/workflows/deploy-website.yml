@@ -1,23 +1,36 @@
 name: Deploy Website
 
 on:
+  # Publish independently so app-only pushes cannot cancel a website build.
+  push:
+    branches: [main]
+    paths:
+      - 'Website/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/check-website/**'
+      - '.github/scripts/website-release.sh'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
     inputs:
-      deploy:
-        description: Activate on production after publishing images
-        type: boolean
-        default: false
+      action:
+        description: Release action
+        type: choice
+        options: [deploy, rebuild]
+        default: deploy
+        required: true
+
+env:
+  IMAGE: ghcr.io/timwehrle/wianu-website
 
 permissions:
   contents: read
 
-concurrency:
-  group: website-production
-  cancel-in-progress: false
-
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.action == 'rebuild')
     permissions:
       contents: read
       packages: write
@@ -28,20 +41,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: ./.github/actions/check-website
 
-      - name: Publish images
+      - name: Publish tested image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "ghcr.io/timwehrle/wianu-website:$GITHUB_SHA"
-          docker push "ghcr.io/timwehrle/wianu-migrate:$GITHUB_SHA"
+          release=$(bash .github/scripts/website-release.sh)
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:$release"
+          docker push "$IMAGE:$release"
 
   deploy:
-    needs: publish
-    if: inputs.deploy && github.ref == 'refs/heads/main'
+    concurrency: website-production
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && github.ref == 'refs/heads/main'
     environment: website-production
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -52,8 +67,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: Website/compose.yaml
+          fetch-depth: 0
+          sparse-checkout: |
+            Website/compose.yaml
+            .github/scripts/website-release.sh
           sparse-checkout-cone-mode: false
+
+      - name: Resolve tested image digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCKER_CONFIG: ${{ runner.temp }}/website-docker
+        run: |
+          release=$(bash .github/scripts/website-release.sh)
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          digest=$(docker buildx imagetools inspect "$IMAGE:$release" | awk '/^Digest:/ {print $2}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "Deploying $release at $digest"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
 
       - name: Activate production release
         working-directory: Website
@@ -76,10 +107,10 @@ jobs:
           options=(-i "$RUNNER_TEMP/website-key" -o UserKnownHostsFile="$RUNNER_TEMP/website-known-hosts"
             -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15)
 
-          # Pin both images without copying server-side secrets into the release file.
+          # Pin the shared image without copying server-side secrets into the release file.
           # Match the literal Compose placeholder and pass validated local values to SSH.
           # shellcheck disable=SC2016,SC2029
-          sed 's/${RELEASE:?Set RELEASE}/'"$GITHUB_SHA"'/g' compose.yaml |
+          sed 's/:${RELEASE:?Set RELEASE}/@'"$DIGEST"'/g' compose.yaml |
             ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && cat > compose.next.yaml"
           # Use the read-only job token only for the pull.
           # shellcheck disable=SC2029
@@ -117,6 +148,8 @@ jobs:
           fi
           DEPLOY
 
-      - name: Clean SSH credentials
+      - name: Clean deployment credentials
         if: always()
-        run: rm -f "$RUNNER_TEMP/website-key" "$RUNNER_TEMP/website-known-hosts"
+        run: |
+          rm -f "$RUNNER_TEMP/website-key" "$RUNNER_TEMP/website-known-hosts"
+          rm -f "$RUNNER_TEMP/website-docker/config.json"

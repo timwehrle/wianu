@@ -45,6 +45,7 @@ jobs:
               - '**'
               - '!Website/**'
               - '!.github/actions/check-website/**'
+              - '!.github/scripts/website-release.sh'
               - '!.github/workflows/deploy-website.yml'
               - '!.github/actionlint.yaml'
               - '!**/*.md'
@@ -52,8 +53,8 @@ jobs:
             website:
               - 'Website/**'
               - '.github/actions/check-website/**'
+              - '.github/scripts/website-release.sh'
               - '.github/workflows/deploy-website.yml'
-              - '!**/*.md'
             shared:
               - '.github/workflows/ci.yml'
               - 'package.json'
@@ -80,7 +81,7 @@ jobs:
   website:
     name: Website checks
     needs: changes
-    if: needs.changes.outputs.website == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
