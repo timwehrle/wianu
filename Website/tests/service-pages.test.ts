@@ -19,15 +19,6 @@ test(
 	'service pages are discoverable and rendered before hydration',
 	{ skip: !origin },
 	async () => {
-		const weeklyLinks = (html: string) =>
-			Array.from(
-				html.matchAll(/href="[^"]*weekly#movie-(\d+)"/g),
-				(match) => match[1]
-			);
-		const homepage = await (await fetch(new URL('/', origin))).text();
-		const latest = [
-			...new Set(weeklyLinks(homepage.split('id="weekly-title"').at(-1)!))
-		];
 		const sitemap = await (await fetch(new URL('/sitemap.xml', origin))).text();
 		for (const service of services) {
 			const path = '/' + service.slug;
@@ -51,19 +42,10 @@ test(
 			const main = html.split('<main')[1].split('</main>')[0];
 			const [hero, feature] = main.split('</section>');
 
-			assert.deepEqual(weeklyLinks(hero), latest);
-			for (const img of hero.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-				assert.match(img[1], /\/images\/tmdb\/(w1280|w500)\//);
-			}
-			assert.equal(hero.includes('aria-label="Next pick"'), latest.length > 0);
-			assert.equal(hero.includes('Add to Watchlist'), latest.length > 0);
-			const queues = hero.match(/<details\b[^>]*>[\s\S]*?<\/details>/g) ?? [];
-			const expanded = queues.filter((queue) =>
-				/^<details[^>]*\bopen\b/.test(queue)
-			);
-			assert.equal(expanded.length, 1);
-			assert.ok(expanded[0].includes(service.name));
-			assert.ok(expanded[0].includes(service.demo.queue[0].title));
+			assert.match(hero, /<img[^>]+alt="Wianu on Mac showing /);
+			assert.ok(hero.includes(`showing ${service.name} in the sidebar`));
+			assert.ok(hero.includes('Fictional titles and viewing progress'));
+			assert.doesNotMatch(hero, /images\/tmdb|weekly#movie-|Add to Watchlist/);
 			assert.ok(feature.includes(preview));
 			assert.equal(main.match(/<h1\b/g)?.length, 1);
 			assert.equal(main.match(/href="(?:\.\/|\/)download"/g)?.length, 2);

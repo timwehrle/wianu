@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Wianu
@@ -546,3 +547,55 @@ struct DevelopmentAPIConfigurationTests {
         }
     #endif
 }
+
+#if DEBUG
+    @MainActor
+    @Test func `demo weekly picks and watchlist use only local artwork`() async throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Assets/Demo")
+        let session = try DemoSession(root: root)
+        let client = TMDBClient(session: session)
+        let picks = try await client.weeklyMovies()
+        #expect(picks == session.movies.prefix(5).map(\.media))
+        let images = try await client.imageConfiguration()
+        let backdrop = try #require(images.backdropURL(path: picks.first?.backdropPath))
+        #expect(backdrop.isFileURL)
+        #expect(NSImage(contentsOf: backdrop) != nil)
+        for movie in session.movies {
+            let poster = try #require(images.posterURL(path: movie.posterPath))
+            #expect(poster.isFileURL)
+            #expect(NSImage(contentsOf: poster) != nil)
+        }
+    }
+
+    @MainActor
+    @Test func `demo opens Home with matching sites and fictional viewing progress`() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Assets/Demo")
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+
+        let model = try DemoLibrary.makeModel(root: root, directory: directory, defaults: defaults)
+        #expect(model.selection == .home)
+        #expect(model.destinationURL == nil)
+        let queues = model.sidebarContinueWatchingQueues
+        #expect(queues.map(\.adapter.name) == model.siteStore.sites.map(\.name))
+        #expect(!queues.isEmpty)
+        let titles = Set(model.watchlistStore.items.map(\.title))
+        for queue in queues {
+            #expect(!queue.entries.isEmpty)
+            #expect(queue.profileID == nil)
+            for entry in queue.entries {
+                #expect(titles.contains(entry.title))
+                #expect(queue.adapter.matches(entry.url))
+                let progress = try #require(entry.progress)
+                #expect(progress > 0 && progress < 1)
+            }
+        }
+    }
+#endif

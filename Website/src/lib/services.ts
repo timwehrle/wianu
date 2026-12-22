@@ -11,9 +11,6 @@ export type StreamingService = {
 	title: string;
 	description: string;
 	intro: string;
-	demo: {
-		queue: { title: string; episode?: string; progress: number }[];
-	};
 	feature: {
 		heading: string;
 		image: PreviewImage;
@@ -26,16 +23,6 @@ export type StreamingService = {
 export const services: StreamingService[] = [
 	{
 		slug: 'netflix',
-		demo: {
-			queue: [
-				{
-					title: 'A Signal from June',
-					episode: 'Season 2, Episode 4',
-					progress: 66
-				},
-				{ title: 'The Quiet Observatory', progress: 34 }
-			]
-		},
 		name: 'Netflix',
 		provider: 'Netflix',
 		domain: 'netflix.com',
@@ -70,16 +57,6 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'disney-plus',
-		demo: {
-			queue: [
-				{
-					title: 'The Lantern Atlas',
-					episode: 'Season 2, Episode 4',
-					progress: 42
-				},
-				{ title: 'Blue Hour in Bellwick', progress: 58 }
-			]
-		},
 		name: 'Disney+',
 		provider: 'Disney',
 		domain: 'disneyplus.com',
@@ -114,12 +91,6 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'prime-video',
-		demo: {
-			queue: [
-				{ title: 'Vela Station', episode: 'Season 2, Episode 4', progress: 77 },
-				{ title: 'Seven Roads to Vela', progress: 23 }
-			]
-		},
 		name: 'Prime Video',
 		provider: 'Amazon',
 		domain: 'primevideo.com',
@@ -154,16 +125,6 @@ export const services: StreamingService[] = [
 	},
 	{
 		slug: 'hbo-max',
-		demo: {
-			queue: [
-				{
-					title: 'The Last Matinee',
-					episode: 'Season 2, Episode 4',
-					progress: 33
-				},
-				{ title: 'North of Midnight', progress: 67 }
-			]
-		},
 		name: 'HBO Max',
 		provider: 'HBO Max',
 		domain: 'www.hbomax.com',

@@ -1,7 +1,5 @@
 <script lang="ts">
-	import type { WeeklySelectionMovie } from '#lib/weekly/types.js';
 	import { asset, resolve } from '$app/paths';
-	import HomePreview from './HomePreview.svelte';
 	import Eyebrow from '#lib/components/Eyebrow.svelte';
 	import Accordion from '#lib/components/Accordion.svelte';
 	import { ArrowRightIcon } from '@lucide/svelte';
@@ -9,10 +7,7 @@
 	import ScrollReveal from '#lib/components/ScrollReveal.svelte';
 	import DownloadButton from '../DownloadButton.svelte';
 
-	let {
-		service,
-		movies
-	}: { service: StreamingService; movies: WeeklySelectionMovie[] } = $props();
+	let { service }: { service: StreamingService } = $props();
 	const steps = $derived([
 		{
 			title: 'Install Wianu',
@@ -91,10 +86,20 @@
 				with {service.provider}.
 			</p>
 		</div>
-		{#key service.slug}<HomePreview
-				{service}
-				picks={movies}
-			/>{/key}
+		<figure class="min-w-0 lg:col-span-2">
+			<enhanced:img
+				src="#lib/assets/wianu-demo.png"
+				alt={`Wianu on Mac showing ${service.name} in the sidebar, Continue Watching progress and a movie watchlist.`}
+				class="block h-auto w-full rounded-xl shadow-xl max-sm:aspect-[4/5] max-sm:object-cover max-sm:object-left sm:rounded-2xl"
+				fetchpriority="high"
+			/>
+			<Eyebrow
+				as="figcaption"
+				class="mt-4 text-secondary"
+			>
+				Wianu for macOS · Fictional titles and viewing progress
+			</Eyebrow>
+		</figure>
 	</section>
 
 	<section class="page-container">

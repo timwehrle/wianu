@@ -52,11 +52,17 @@ struct FaviconView: View {
         image = nil
         guard let faviconURL else { return }
 
-        do {
-            let data = try await FaviconLoader.shared.data(for: faviconURL)
-            try Task.checkCancellation()
-            image = NSImage(data: data)
-        } catch {}
+        #if WIANU_DEMO && DEBUG
+            if let host = faviconURL.host(), let root = Bundle.main.resourceURL {
+                image = NSImage(contentsOf: root.appending(path: "Demo/icons").appending(path: "\(host).ico"))
+            }
+        #else
+            do {
+                let data = try await FaviconLoader.shared.data(for: faviconURL)
+                try Task.checkCancellation()
+                image = NSImage(data: data)
+            } catch {}
+        #endif
     }
 }
 

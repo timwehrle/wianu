@@ -70,6 +70,7 @@
 		D1B9726E3015341900B64B10 /* BrowserPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972463015341900B64B10 /* BrowserPaneView.swift */; };
 		D1B9726F3015341900B64B10 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972423015341900B64B10 /* ContentView.swift */; };
 		D1B972703015341900B64B10 /* SiteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972593015341900B64B10 /* SiteEditorView.swift */; };
+		AB1000060000000000000001 /* DemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000060000000000000002 /* DemoApp.swift */; };
 		D1B972713015341900B64B10 /* WianuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972433015341900B64B10 /* WianuApp.swift */; };
 		D1B972723015341900B64B10 /* JSONFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9725E3015341900B64B10 /* JSONFileStore.swift */; };
 		D1B972733015341900B64B10 /* SidebarSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972543015341900B64B10 /* SidebarSelection.swift */; };
@@ -218,6 +219,7 @@
 		D1B9723F3015325D00B64B10 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		D1B972413015341900B64B10 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		D1B972423015341900B64B10 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AB1000060000000000000002 /* DemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoApp.swift; sourceTree = "<group>"; };
 		D1B972433015341900B64B10 /* WianuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WianuApp.swift; sourceTree = "<group>"; };
 		D1B972453015341900B64B10 /* BrowserNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserNavigation.swift; sourceTree = "<group>"; };
 		D1B972463015341900B64B10 /* BrowserPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPaneView.swift; sourceTree = "<group>"; };
@@ -476,6 +478,7 @@
 				D1B972423015341900B64B10 /* ContentView.swift */,
 				AB0000020000000000000002 /* WelcomeView.swift */,
 				D1D000023020000000000002 /* SettingsView.swift */,
+				AB1000060000000000000002 /* DemoApp.swift */,
 				D1B972433015341900B64B10 /* WianuApp.swift */,
 			);
 			path = App;
@@ -851,6 +854,7 @@
 				D1D000013020000000000001 /* SettingsView.swift in Sources */,
 				D1B972703015341900B64B10 /* SiteEditorView.swift in Sources */,
 				AEBCD2000000000000000002 /* TMDBProviderPicker.swift in Sources */,
+				AB1000060000000000000001 /* DemoApp.swift in Sources */,
 				D1B972713015341900B64B10 /* WianuApp.swift in Sources */,
 				D1B972723015341900B64B10 /* JSONFileStore.swift in Sources */,
 				D1B972733015341900B64B10 /* SidebarSelection.swift in Sources */,
