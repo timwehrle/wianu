@@ -82,10 +82,10 @@
 </figure>
 
 <section
-	class="page-container relative pt-12 sm:pt-18 lg:pt-28"
+	class="page-container relative overflow-x-clip pt-12 sm:pt-18 md:overflow-visible lg:pt-28"
 	aria-labelledby="home-title"
 >
-	<div class="-mr-(--page-gutter) overflow-x-clip md:mr-0 md:overflow-visible">
+	<div class="-mr-(--page-gutter) md:mr-0">
 		<enhanced:img
 			class="block h-auto w-full max-w-none min-w-180 drop-shadow-app-window md:min-w-0"
 			src="#lib/assets/wianu-home.png"
@@ -147,6 +147,12 @@
 	[data-backdrop] {
 		--fade: clamp(10rem, 19vw, 22rem);
 		bottom: calc(-1 * var(--fade));
-		mask-image: linear-gradient(black calc(100% - var(--fade)), transparent);
+		mask-image: linear-gradient(
+			black calc(100% - var(--fade) - 1.5rem),
+			rgb(0 0 0 / 90%) calc(100% - var(--fade) * 0.85),
+			rgb(0 0 0 / 50%) calc(100% - var(--fade) * 0.55),
+			rgb(0 0 0 / 10%) calc(100% - var(--fade) * 0.25),
+			transparent
+		);
 	}
 </style>

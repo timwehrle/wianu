@@ -91,7 +91,6 @@
 	--link-icon-box-size: 1.75rem;
 	--radius-small: 0.1875rem;
 	--border-width: 1px;
-	--drop-shadow-app-window: 0 16px 36px rgb(0 0 0 / 0.11);
 	--focus-width: 2px;
 	--focus-offset: calc(var(--spacing) * 1);
 	--color-paper: #f7f6f2;
@@ -103,6 +102,11 @@
 	--color-muted: #e8e6e1;
 	--color-image-placeholder: #e5e3df;
 	--color-overlay: rgb(0 0 0 / 25%);
+}
+
+@utility drop-shadow-app-window {
+	filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.14))
+		drop-shadow(0 22px 28px rgb(0 0 0 / 0.2));
 }
 
 @layer components {
