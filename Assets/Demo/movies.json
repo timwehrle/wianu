@@ -1,0 +1,32 @@
+[
+  {
+    "id": -1, "title": "The Last Signal", "releaseDate": "2026-03-13",
+    "posterPath": "signal.jpg", "backdropPath": "signal-wide.jpg",
+    "overview": "On her final night at a desert observatory, an engineer picks up a transmission in her own voice."
+  },
+  {
+    "id": -2, "title": "Beyond the Pines", "releaseDate": "2024-10-04",
+    "posterPath": "pines.jpg",
+    "overview": "Two sisters return to a lakeside cabin that vanished from the maps decades ago."
+  },
+  {
+    "id": -3, "title": "Somewhere West", "releaseDate": "2025-07-18",
+    "posterPath": "west.jpg",
+    "overview": "A mechanic follows a glovebox full of postcards across the desert to find the owner of a turquoise sedan."
+  },
+  {
+    "id": -4, "title": "Velvet Transit", "releaseDate": "2023-02-10",
+    "posterPath": "velvet.jpg",
+    "overview": "Every Friday, the last train stops at a station only a night photographer can see."
+  },
+  {
+    "id": -5, "title": "Tidal Hours", "releaseDate": "2025-06-20",
+    "posterPath": "tidal.jpg",
+    "overview": "A boat builder and her grandson have one tide to bring a red skiff home."
+  },
+  {
+    "id": -6, "title": "Orchard of Moons", "releaseDate": "2022-09-16",
+    "posterPath": "orchard.jpg",
+    "overview": "An apprentice gardener must return six fallen moons to the sky before winter."
+  }
+]

@@ -54,9 +54,10 @@
 		</p>
 		<p>
 			With your consent, we use Umami to improve the website. It records page
-			paths and titles, referring pages, browser and language, operating system,
-			device type, screen size and approximate location. We exclude admin pages
-			and strip query strings and fragments from page and referrer URLs.
+			paths and titles, download clicks, referring pages, browser and language,
+			operating system, device type, screen size and approximate location. We
+			exclude admin pages and strip query strings and fragments from page and
+			referrer URLs.
 		</p>
 		<p>
 			Website analytics relies on consent under Article 6(1)(a) GDPR and § 25(1)
@@ -106,7 +107,7 @@
 		</p>
 		<p>
 			Depending on the request, we send TMDB search terms, titles, years, media
-			IDs, filters, language, region or image paths. TMDB receives our server’s
+			IDs, filters, language, region or image paths. TMDB receives our server's
 			IP address. We do not forward your IP address, cookies or browser headers.
 			Avoid including personal details in searches.
 		</p>

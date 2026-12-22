@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
 import { readWeekly } from '#lib/server/weekly.js';
+import { services } from '#lib/services.js';
 
 const origin = 'https://wianu.com';
 const publicPaths = ['/', '/weekly', '/privacy-policy', '/imprint'];
@@ -19,6 +20,7 @@ export const GET: RequestHandler = async () => {
 	const archive = await readWeekly();
 	const paths = [
 		...publicPaths,
+		...services.map(({ slug }) => `/${slug}`),
 		...archive.weeks.map(
 			(entry) => `/weekly?week=${encodeURIComponent(entry.week)}`
 		)

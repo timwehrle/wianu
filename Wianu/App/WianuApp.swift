@@ -1,6 +1,8 @@
 import SwiftUI
 
-@main
+#if !WIANU_DEMO || !DEBUG
+    @main
+#endif
 struct WianuApp: App {
     @Environment(\.openWindow) private var openWindow
     @StateObject private var updateService = UpdateService()

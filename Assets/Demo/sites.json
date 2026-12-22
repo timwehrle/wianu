@@ -1,0 +1,21 @@
+[
+  {
+    "host": "www.netflix.com",
+    "entries": [
+      { "movieID": -2, "progress": 0.68, "path": "watch/00000001" },
+      { "movieID": -4, "progress": 0.24, "path": "watch/00000002" }
+    ]
+  },
+  {
+    "host": "www.disneyplus.com",
+    "entries": [
+      { "movieID": -6, "progress": 0.42, "path": "play/demo-orchard" }
+    ]
+  },
+  {
+    "host": "tv.apple.com",
+    "entries": [
+      { "movieID": -3, "progress": 0.81, "path": "movie/demo-west" }
+    ]
+  }
+]

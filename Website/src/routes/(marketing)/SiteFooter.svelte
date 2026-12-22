@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { openPrivacySettings } from '#lib/privacy/analytics.js';
+	import { services } from '#lib/services.js';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 
 	const year = new Date().getFullYear();
@@ -33,6 +34,13 @@
 				target="_blank"
 				rel="noopener noreferrer">Support</a
 			>
+			{#each services as service (service.slug)}
+				<a
+					class="nav-link"
+					href={resolve('/(marketing)/[service]', { service: service.slug })}
+					>{service.name} on Mac</a
+				>
+			{/each}
 		</nav>
 	</div>
 	<div

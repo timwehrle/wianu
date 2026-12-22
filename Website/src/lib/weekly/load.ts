@@ -21,18 +21,30 @@ export async function fetchWeeklyMovies(
 	fetch: typeof globalThis.fetch,
 	selection: WeeklyEntry | undefined
 ): Promise<WeeklySelectionMovie[]> {
-	return Promise.all(
-		(selection?.movieIds ?? []).map(async (id) => {
-			const response = await fetch(resolve(`v1/movie/${id}`));
+	return loadWeeklyMovies(selection, async (id) => {
+		const response = await fetch(resolve(`v1/movie/${id}`));
 
-			if (!response.ok) {
-				throw new Error('Movie details are unavailable.');
-			}
-			const movie = (await response.json()) as WeeklyMovie;
+		if (!response.ok) {
+			throw new Error('Movie details are unavailable.');
+		}
+		return (await response.json()) as WeeklyMovie;
+	});
+}
+
+export function loadWeeklyMovies(
+	selection: WeeklyEntry | undefined,
+	loadMovie: (id: number) => Promise<WeeklyMovie>
+) {
+	if (!selection) {
+		return Promise.resolve([]);
+	}
+	return Promise.all(
+		selection.movieIds.map(async (id) => {
+			const movie = await loadMovie(id);
 			return {
 				...movie,
-				backdropPath: selection?.backdrops?.[id] ?? movie.backdropPath,
-				reason: selection?.reasons[id] ?? ''
+				backdropPath: selection.backdrops?.[id] ?? movie.backdropPath,
+				reason: selection.reasons[id] ?? ''
 			} satisfies WeeklySelectionMovie;
 		})
 	);
