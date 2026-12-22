@@ -20,10 +20,10 @@
 	selection={data.selection}
 />
 <section
-	class="page-container py-24 sm:py-36"
+	class="page-container py-(--space-section)"
 	aria-labelledby="download-title"
 >
-	<div class="grid border-t border-ink lg:grid-cols-12 lg:gap-6">
+	<div class="grid border-t border-ink lg:grid-cols-12 lg:gap-group">
 		<div class="lg:col-span-9 lg:col-start-4">
 			<h2
 				id="download-title"
@@ -31,7 +31,7 @@
 			>
 				Find your next<br />good watch.
 			</h2>
-			<div class="flex flex-wrap items-center justify-between gap-6">
+			<div class="flex flex-wrap items-center justify-between gap-group">
 				<p class="text-lg text-secondary">
 					A better home for everything you watch.
 				</p>

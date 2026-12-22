@@ -50,7 +50,7 @@
 					loading="lazy"
 				/>
 			{:else}<div class="aspect-video bg-white/10"></div>{/if}
-			<div class="mt-4 flex items-baseline justify-between gap-4">
+			<div class="mt-stack flex items-baseline justify-between gap-stack">
 				<h3 class="text-2xl">{movie.title}</h3>
 				{#if movie.releaseDate}<Eyebrow
 						as="span"
@@ -59,7 +59,7 @@
 			</div>
 		</a>
 		{#if lead && movie.reason}<p
-				class="mt-4 max-w-xl leading-relaxed text-white/75"
+				class="mt-stack max-w-xl leading-relaxed text-white/75"
 			>
 				{movie.reason}
 			</p>{/if}
@@ -67,26 +67,31 @@
 {/snippet}
 
 <section
-	class="bg-ink py-24 text-paper sm:py-36"
+	class="bg-ink py-(--space-section) text-paper"
 	aria-labelledby="weekly-title"
 >
 	<div class="page-container">
-		<div class="grid gap-8 lg:grid-cols-12 lg:gap-6">
+		<div class="grid gap-block lg:grid-cols-12 lg:gap-group">
 			<div class="lg:col-span-9 lg:col-start-4">
-				<div class="flex flex-wrap items-end justify-between gap-6">
+				<div class="flex flex-wrap items-end justify-between gap-group">
 					<h2
 						id="weekly-title"
-						class="flex flex-wrap items-baseline gap-x-[0.2em] text-[clamp(3.5rem,8vw,8rem)] leading-none"
+						class="flex flex-wrap items-baseline gap-x-[round(nearest,0.2em,var(--spacing))] text-[clamp(3.5rem,8vw,8rem)] leading-none"
 					>
-						<span class="inline-block w-[2.54em] shrink-0"><Wordmark /></span>
+						<span
+							class="shrink-0"
+							style="width: 2.54em"><Wordmark /></span
+						>
 						<span>weekly</span>
 					</h2>
 					{#if selection}<Eyebrow class="text-white/65">
 							{issueDate(selection.week)}
 						</Eyebrow>{/if}
 				</div>
-				<div class="mt-8 flex flex-wrap items-end justify-between gap-6">
-					<p class="max-w-md text-lg leading-relaxed text-white/75">
+				<div
+					class="mt-block flex flex-wrap items-end justify-between gap-group"
+				>
+					<p class="max-w-md text-lg/relaxed text-white/75">
 						Five films worth your time, picked each week.
 					</p>
 					<TextLink href={resolve('weekly')}>Read the latest issue</TextLink>
@@ -97,7 +102,7 @@
 			<div class="mt-16">
 				{@render filmCard(movies[0], true)}
 				{#if movies.length > 1}
-					<div class="mt-10 flex items-center justify-between gap-4">
+					<div class="mt-10 flex items-center justify-between gap-stack">
 						<Eyebrow class="text-white/65">More from this issue</Eyebrow>
 						{#if carousel}
 							<div class="flex items-center gap-1">
@@ -134,7 +139,9 @@
 					</div>
 					<div
 						id="weekly-film-row"
-						class={carousel ? 'mt-4 overflow-hidden' : 'mt-4 overflow-x-auto'}
+						class={carousel
+							? 'mt-stack overflow-hidden'
+							: 'mt-stack overflow-x-auto'}
 						use:emblaCarouselSvelte={{
 							plugins: [],
 							options: {
@@ -153,7 +160,7 @@
 						aria-label="More films from this issue"
 					>
 						<div
-							class="flex touch-pan-y touch-pinch-zoom gap-6 pb-4"
+							class="flex touch-pan-y touch-pinch-zoom gap-group pb-4"
 							class:cursor-grab={!!carousel}
 						>
 							{#each movies.slice(1) as movie (movie.id)}

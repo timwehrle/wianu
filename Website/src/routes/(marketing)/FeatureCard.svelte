@@ -21,7 +21,7 @@
 	<div class="relative aspect-square overflow-hidden bg-panel">
 		{@render image()}
 	</div>
-	<Eyebrow class="mt-8">{label}</Eyebrow>
-	<h3 class="mt-5 text-3xl">{title}</h3>
-	<p class="mt-4 max-w-sm leading-relaxed text-secondary">{description}</p>
+	<Eyebrow class="mt-block">{label}</Eyebrow>
+	<h3 class="mt-related text-3xl">{title}</h3>
+	<p class="mt-3 max-w-sm leading-relaxed text-secondary">{description}</p>
 </article>

@@ -4,9 +4,9 @@
 </script>
 
 <div class="max-w-(--measure-copy) border-t border-line pt-8">
-	<h2 class="mb-8 text-heading">Sign in</h2>
+	<h2 class="mb-block text-heading">Sign in</h2>
 	<form
-		class="grid gap-3"
+		class="grid gap-related"
 		method="POST"
 		action="?/login"
 	>
@@ -23,12 +23,12 @@
 			required
 		/>
 		<Button
-			class="mt-2 justify-self-start"
+			class="mt-stack justify-self-start"
 			type="submit">Sign in</Button
 		>
 	</form>
 	{#if message}<p
-			class="mt-4 text-ink"
+			class="mt-stack text-ink"
 			role="alert"
 		>
 			{message}

@@ -14,7 +14,7 @@
 </script>
 
 <header class="mx-auto max-w-(--content-width) pb-(--space-fluid-lg)">
-	<div class="grid gap-8 lg:grid-cols-12 lg:gap-6">
+	<div class="grid gap-block lg:grid-cols-12 lg:gap-group">
 		<p class="font-mono text-small text-secondary lg:col-span-3">
 			{selection ? issueNumber(selection, archive) : '—'} / {selection
 				? selection.week.slice(0, 4)
@@ -28,7 +28,7 @@
 				weekly
 			</h1>
 			<p
-				class="mt-6 max-w-(--measure-copy) text-lead leading-relaxed text-secondary"
+				class="mt-group max-w-(--measure-copy) text-lead/relaxed text-secondary"
 			>
 				Five films worth your time.
 			</p>
@@ -42,7 +42,7 @@
 							<li>
 								<a
 									href={`#movie-${movie.id}`}
-									class="inline-flex items-baseline gap-2 py-2 text-ink no-underline underline-offset-4 hover:underline focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
+									class="inline-flex items-baseline gap-related py-2 text-ink no-underline underline-offset-4 hover:underline focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink"
 									><span class="font-mono text-small text-secondary"
 										>{String(index + 1).padStart(2, '0')}</span
 									>{movie.title}</a

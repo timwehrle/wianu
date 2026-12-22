@@ -55,13 +55,13 @@
 
 <section aria-labelledby={titleId}>
 	<h2
-		class="mb-6 text-heading-small"
+		class="mb-group text-heading-small"
 		id={titleId}
 	>
 		Find a film
 	</h2>
 	<form
-		class="mb-6"
+		class="mb-group"
 		onsubmit={search}
 	>
 		<SearchFields
@@ -79,7 +79,9 @@
 			No films found. Try another title.
 		</p>{/if}
 	{#if results?.length}
-		<p class="mb-2 text-small font-semibold text-secondary">Search results</p>
+		<p class="mb-related text-small font-semibold text-secondary">
+			Search results
+		</p>
 		<ul
 			class="list-none"
 			aria-label="Search results"
@@ -106,9 +108,7 @@
 						></div>
 					{/if}
 					<div class="min-w-0">
-						<h3
-							class="font-sans text-body leading-(--leading-copy) font-semibold wrap-anywhere"
-						>
+						<h3 class="font-sans text-body/copy font-semibold wrap-anywhere">
 							{movie.title}
 						</h3>
 						{#if movie.releaseDate}<p class="mt-1 text-small text-secondary">

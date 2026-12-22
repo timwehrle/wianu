@@ -7,7 +7,7 @@
 
 <details class="group border-b border-line">
 	<summary
-		class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-xl [&::-webkit-details-marker]:hidden"
+		class="flex cursor-pointer list-none items-center justify-between gap-group py-5 text-xl [&::-webkit-details-marker]:hidden"
 	>
 		{title}
 		<ChevronDownIcon

@@ -17,14 +17,14 @@
 			? `${counts.pending} awaiting review · ${counts.verified} verified`
 			: 'Database unavailable'
 	}}
-	<h1 class="mb-8 text-heading">Overview</h1>
+	<h1 class="mb-block text-heading">Overview</h1>
 	<div class="grid gap-5 md:grid-cols-2">
 		{#each sections as { path, title } (path)}
 			<a
 				class="bg-surface p-8 no-underline hover:bg-panel"
 				href={resolve(path)}
 			>
-				<h2 class="mb-6 text-heading-small">
+				<h2 class="mb-group text-heading-small">
 					{title}
 					<ArrowRightIcon
 						class="inline-block align-middle"

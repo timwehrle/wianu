@@ -20,7 +20,7 @@
 	class={[
 		inline
 			? 'underline'
-			: 'inline-flex items-center gap-3 border-b border-current pb-1 text-sm leading-copy text-inherit no-underline hover:opacity-70 focus-visible:outline-current',
+			: 'inline-flex items-center gap-3 border-b border-current pb-1 text-sm/copy text-inherit no-underline hover:opacity-70 focus-visible:outline-current',
 		className
 	]}
 >

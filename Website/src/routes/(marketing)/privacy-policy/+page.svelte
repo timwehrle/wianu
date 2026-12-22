@@ -13,19 +13,19 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-8 text-sm text-secondary">Last updated 13 December 2026</p>
+	<p class="mb-block text-sm text-secondary">Last updated 13 December 2026</p>
 	<section>
 		<h2>Who handles your data</h2>
 		<p>
 			This notice covers the Wianu website, our API, app analytics and update
 			requests. Tim Wehrle is the data controller.
 		</p>
-		<address class="mt-4">
+		<address class="mt-stack">
 			Tim Wehrle<br />
 			Senefelderstraße 37A, 70176 Stuttgart, Germany<br />
 			<a href="mailto:hello@wianu.com">hello@wianu.com</a>
 		</address>
-		<p class="mt-4">
+		<p class="mt-stack">
 			Streaming services you open in Wianu handle your data under their own
 			privacy policies.
 		</p>

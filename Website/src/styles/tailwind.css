@@ -31,39 +31,55 @@
 	--leading-reading: 1.75;
 	--weight-regular: 400;
 	--weight-semibold: 600;
+	/* Keep related items closer than the groups that contain them. */
+	--spacing: 0.25rem;
+	--spacing-related: calc(var(--spacing) * 2);
+	--spacing-stack: calc(var(--spacing) * 4);
+	--spacing-group: calc(var(--spacing) * 6);
+	--spacing-block: calc(var(--spacing) * 8);
+
+	/* Snap fluid layout values to the same grid as numeric utilities. */
 	--space-fluid-sm: clamp(
 		calc(var(--spacing) * 6),
-		3vw,
+		round(nearest, 3vw, var(--spacing)),
 		calc(var(--spacing) * 12)
 	);
 	--space-fluid-md: clamp(
 		calc(var(--spacing) * 8),
-		4vw,
+		round(nearest, 4vw, var(--spacing)),
 		calc(var(--spacing) * 16)
 	);
 	--space-fluid-lg: clamp(
 		calc(var(--spacing) * 12),
-		6vw,
+		round(nearest, 6vw, var(--spacing)),
 		calc(var(--spacing) * 24)
 	);
 	--space-fluid-xl: clamp(
 		calc(var(--spacing) * 16),
-		8vw,
+		round(nearest, 8vw, var(--spacing)),
 		calc(var(--spacing) * 32)
 	);
 	--space-section: clamp(
 		calc(var(--spacing) * 20),
-		10vw,
+		round(nearest, 10vw, var(--spacing)),
 		calc(var(--spacing) * 40)
 	);
-	--grid-gap: clamp(calc(var(--spacing) * 2), 2vw, calc(var(--spacing) * 8));
-	--page-width: 100rem;
-	--page-gutter: clamp(calc(var(--spacing) * 3), 2vw, calc(var(--spacing) * 8));
+	--grid-gap: clamp(
+		calc(var(--spacing) * 2),
+		round(nearest, 2vw, var(--spacing)),
+		calc(var(--spacing) * 8)
+	);
+	--page-gutter: clamp(
+		calc(var(--spacing) * 3),
+		round(nearest, 2vw, var(--spacing)),
+		calc(var(--spacing) * 8)
+	);
 	--page-top: clamp(
-		calc(calc(var(--spacing) * 24) + calc(var(--spacing) * 4)),
-		8vw,
+		calc(var(--spacing) * 28),
+		round(nearest, 8vw, var(--spacing)),
 		calc(var(--spacing) * 32)
 	);
+	--page-width: 100rem;
 	--content-width: calc(var(--page-width) - 2 * var(--page-gutter));
 	--measure-prose: 50rem;
 	--measure-copy: 35rem;
@@ -75,6 +91,7 @@
 	--link-icon-box-size: 1.75rem;
 	--radius-small: 0.1875rem;
 	--border-width: 1px;
+	--drop-shadow-app-window: 0 16px 36px rgb(0 0 0 / 0.11);
 	--focus-width: 2px;
 	--focus-offset: calc(var(--spacing) * 1);
 	--color-paper: #f7f6f2;

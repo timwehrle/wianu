@@ -9,7 +9,7 @@
 			<h1 class="text-display">{title}</h1>
 		</header>
 		<div
-			class="max-w-(--measure-prose) pt-8 text-lg leading-reading [&_a]:underline [&_a]:underline-offset-[0.2em] [&_address]:not-italic [&_h2]:mb-5 [&_h2]:text-title [&_p+p]:mt-4 [&_section+section]:mt-12 [&_ul]:mt-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6"
+			class="max-w-(--measure-prose) pt-8 text-lg/reading [&_a]:underline [&_a]:underline-offset-[0.2em] [&_address]:not-italic [&_h2]:mb-5 [&_h2]:text-title [&_p+p]:mt-stack [&_section+section]:mt-12 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
 		>
 			{@render children()}
 		</div>

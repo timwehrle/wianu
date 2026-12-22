@@ -17,14 +17,14 @@
 
 	const artLayouts = [
 		'col-[2/7] row-start-2 md:col-[2/13]',
-		'col-[1/5] row-start-2 md:col-[1/6] md:row-[1/4] md:mt-8',
-		'col-[3/7] row-start-1 pt-[26vw] md:col-[3/9] md:row-[1/4] md:pt-[min(19vw,10rem)]',
+		'col-[1/5] row-start-2 md:col-[1/6] md:row-[1/4] md:mt-block',
+		'col-[3/7] row-start-1 pt-[round(nearest,26vw,var(--spacing))] md:col-[3/9] md:row-[1/4] md:pt-[round(nearest,min(19vw,10rem),var(--spacing))]',
 		'col-[1/6] row-start-2 md:col-[1/10]',
 		'col-[1/5] row-start-1 md:col-[2/7]'
 	];
 
 	const headingLayouts = [
-		'col-[1/7] row-start-3 min-[576px]:flex min-[576px]:items-baseline min-[576px]:justify-between min-[576px]:gap-8 md:col-[2/12]',
+		'col-[1/7] row-start-3 min-[576px]:flex min-[576px]:items-baseline min-[576px]:justify-between min-[576px]:gap-block md:col-[2/12]',
 		'col-[2/7] row-start-3 md:col-[7/13] md:row-start-2',
 		'col-[1/7] row-start-2 md:col-[9/13]',
 		'col-[3/7] row-start-1 text-right md:col-[5/13]',
@@ -45,11 +45,11 @@
 	class={`relative grid scroll-mt-28 grid-cols-6 gap-x-(--grid-gap) gap-y-(--space-fluid-sm) border-t border-ink py-20 md:grid-cols-12 md:py-(--space-fluid-xl) ${index === 0 ? 'pt-(--space-fluid-md) md:pt-(--space-fluid-md)' : ''}`}
 >
 	<span
-		class={`pointer-events-none z-0 font-sans text-number font-normal text-muted ${numberLayouts[index] ?? 'absolute top-16 left-0 md:top-(--space-fluid-lg)'} ${index === 0 ? '' : 'leading-(--leading-display)'}`}
+		class={`pointer-events-none z-0 font-sans text-number font-normal text-muted ${numberLayouts[index] ?? 'absolute top-16 left-0 md:top-(--space-fluid-lg)'} ${index === 0 ? '' : 'leading-display'}`}
 		aria-hidden="true">{String(index + 1).padStart(2, '0')}</span
 	>
 	<div
-		class={`relative z-1 min-w-0 self-start ${index === 0 ? '-mt-[calc(var(--text-number)*0.33+var(--space-fluid-sm))]' : ''} ${!movie.backdropPath && index === 0 ? 'col-[2/6] row-start-2 md:col-[3/9]' : !movie.backdropPath && index === 3 ? 'col-[2/6] row-start-2 md:col-[4/9]' : (artLayouts[index] ?? '')}`}
+		class={`relative z-1 min-w-0 self-start ${index === 0 ? '-mt-[round(nearest,calc(var(--text-number)*0.33+var(--space-fluid-sm)),var(--spacing))]' : ''} ${!movie.backdropPath && index === 0 ? 'col-[2/6] row-start-2 md:col-[3/9]' : !movie.backdropPath && index === 3 ? 'col-[2/6] row-start-2 md:col-[4/9]' : (artLayouts[index] ?? '')}`}
 	>
 		{#if movie.backdropPath || movie.posterPath}
 			<img
@@ -68,7 +68,7 @@
 			></div>
 		{/if}
 		<a
-			class="absolute right-5 bottom-5 hidden items-center gap-2 bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper md:inline-flex"
+			class="absolute right-5 bottom-5 hidden items-center gap-related bg-ink/75 px-3 py-2 text-sm text-paper no-underline hover:bg-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-paper md:inline-flex"
 			href={`wianu://movie/${movie.id}`}
 			aria-label={`Open ${movie.title} in Wianu`}
 			>Open in Wianu <ArrowUpRightIcon
@@ -85,7 +85,7 @@
 			{movie.title}
 		</h3>
 		{#if movie.releaseDate}<p
-				class={`font-sans text-editorial-meta leading-(--leading-heading) text-secondary ${index === 0 ? 'mt-2 text-right min-[576px]:mt-0 min-[576px]:text-left' : ''}`}
+				class={`font-sans text-editorial-meta/heading text-secondary ${index === 0 ? 'mt-related text-right min-[576px]:mt-0 min-[576px]:text-left' : ''}`}
 			>
 				{year(movie.releaseDate)}
 			</p>{/if}
@@ -94,13 +94,13 @@
 		{#if movie.reason}
 			<div>
 				<p class="mb-3 text-body font-semibold">Why this one</p>
-				<p class="font-sans text-editorial leading-(--leading-copy)">
+				<p class="font-sans text-editorial/copy">
 					{movie.reason}
 				</p>
 			</div>
 		{/if}
 		{#if movie.overview}<p
-				class="mt-5 max-w-[58ch] text-body leading-reading text-secondary"
+				class="mt-5 max-w-[58ch] text-body/reading text-secondary"
 			>
 				{movie.overview}
 			</p>{/if}

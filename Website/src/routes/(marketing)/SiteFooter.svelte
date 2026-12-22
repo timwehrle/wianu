@@ -14,7 +14,7 @@
 </script>
 
 <footer class="page-container">
-	<div class="flex flex-col items-start gap-6 py-10">
+	<div class="flex flex-col items-start gap-group py-10">
 		<nav
 			class="flex flex-wrap gap-x-8 gap-y-4 text-xl"
 			aria-label="Footer navigation"
@@ -45,7 +45,7 @@
 		</nav>
 	</div>
 	<div
-		class="flex flex-wrap justify-between gap-4 border-t border-line pt-5 text-sm text-secondary"
+		class="flex flex-wrap justify-between gap-stack border-t border-line pt-5 text-sm text-secondary"
 	>
 		<p>© {year} Wianu</p>
 		<nav

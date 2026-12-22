@@ -14,7 +14,7 @@
 
 <svelte:element
 	this={as}
-	class={['font-mono text-xs leading-normal uppercase', className]}
+	class={['font-mono text-xs/normal uppercase', className]}
 >
 	{@render children()}
 </svelte:element>

@@ -1,6 +1,6 @@
 import { TtlCache } from './cache.ts';
 
-const sizes = new Set(['w92', 'w500', 'w780', 'w1280']);
+const sizes = new Set(['w92', 'w300', 'w500', 'w780', 'w1280']);
 const maxImageBytes = 4 * 1024 * 1024;
 
 const images = new TtlCache<{ bytes: Uint8Array<ArrayBuffer>; type: string }>(

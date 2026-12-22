@@ -28,7 +28,7 @@
 	class="fixed top-0 z-30 w-full text-white mix-blend-difference [body:has(.hero-backdrop)_&]:top-1 sm:[body:has(.hero-backdrop)_&]:top-3"
 >
 	<nav
-		class="page-container flex min-h-20 max-w-none items-center justify-between gap-6 sm:[body:has(.hero-backdrop)_&]:w-[calc(100%-24px)]"
+		class="page-container flex min-h-20 max-w-none items-center justify-between gap-group sm:[body:has(.hero-backdrop)_&]:w-[calc(100%-24px)]"
 		aria-label="Site navigation"
 	>
 		<a

@@ -23,7 +23,7 @@
 >
 <div class="page-container max-w-7xl">
 	<header
-		class="flex flex-wrap items-center justify-between gap-6 border-b border-line py-6"
+		class="flex flex-wrap items-center justify-between gap-group border-b border-line py-6"
 	>
 		<a
 			class="font-semibold no-underline"

@@ -347,7 +347,7 @@
 		id="privacy-preferences"
 		class={inlineNotice
 			? 'page-container flex flex-col gap-3 border-y border-line py-3 text-ink sm:flex-row sm:items-center sm:justify-between'
-			: 'fixed right-(--page-gutter) bottom-5 z-20 order-last max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%_-_2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-6 [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible'}
+			: 'fixed right-(--page-gutter) bottom-5 z-20 order-last max-h-[calc(100dvh-var(--page-top))] w-[min(26rem,calc(100%-2*var(--page-gutter)))] scroll-my-(--page-top) scroll-py-3 overflow-y-auto border border-line bg-white p-6 text-ink focus-visible:outline-(length:--focus-width) focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ink [@media(max-height:480px)]:relative [@media(max-height:480px)]:right-auto [@media(max-height:480px)]:bottom-auto [@media(max-height:480px)]:mx-(--page-gutter) [@media(max-height:480px)]:mt-group [@media(max-height:480px)]:mb-(--page-top) [@media(max-height:480px)]:max-h-none [@media(max-height:480px)]:self-end [@media(max-height:480px)]:overflow-visible'}
 		transition:fly={{
 			y: 12,
 			duration: inlineNotice || prefersReducedMotion.current ? 0 : 220
@@ -360,7 +360,7 @@
 			<div
 				class={inlineNotice
 					? 'sr-only'
-					: 'mb-2 flex flex-wrap items-center gap-3'}
+					: 'mb-related flex flex-wrap items-center gap-3'}
 			>
 				<h2
 					id="privacy-title"
@@ -387,7 +387,7 @@
 			</div>
 			<p
 				id="privacy-description"
-				class="text-sm leading-body text-[#56544e]"
+				class="text-sm/body text-[#56544e]"
 			>
 				Optional, cookie-free analytics to understand visits and download
 				clicks.
@@ -398,7 +398,9 @@
 			</p>
 		</div>
 		<div
-			class={inlineNotice ? 'flex shrink-0 gap-2' : 'mt-5 flex flex-wrap gap-3'}
+			class={inlineNotice
+				? 'flex shrink-0 gap-related'
+				: 'mt-5 flex flex-wrap gap-3'}
 		>
 			<Button
 				class={inlineNotice ? 'flex-1 py-2! text-sm' : 'flex-1 text-sm'}

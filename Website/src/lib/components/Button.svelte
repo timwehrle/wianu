@@ -37,7 +37,7 @@
 	};
 
 	const classes = $derived([
-		'button inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 text-center no-underline disabled:cursor-not-allowed disabled:opacity-45',
+		'button inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-related text-center no-underline disabled:cursor-not-allowed disabled:opacity-45',
 		`button-${size}`,
 		`button-${variant}`,
 		variant !== 'link' &&

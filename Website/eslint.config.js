@@ -55,6 +55,7 @@ export default defineConfig(
 		},
 		rules: {
 			'better-tailwindcss/no-duplicate-classes': 'error',
+			'better-tailwindcss/enforce-canonical-classes': 'error',
 			'better-tailwindcss/enforce-consistent-class-order': 'error',
 			'better-tailwindcss/no-unknown-classes': [
 				'error',

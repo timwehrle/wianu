@@ -13,9 +13,9 @@
 
 <label
 	for={id}
-	class="mb-2 block font-semibold">{label}</label
+	class="mb-related block font-semibold">{label}</label
 >
-<div class="flex flex-wrap gap-2">
+<div class="flex flex-wrap gap-related">
 	<input
 		{id}
 		name="q"

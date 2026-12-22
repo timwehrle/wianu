@@ -14,7 +14,7 @@
 	let savedImage = $derived(
 		backdropPath
 			? resolve('/(api)/images/tmdb/[size]/[file]', {
-					size: 'w500',
+					size: 'w300',
 					file: backdropPath.slice(1)
 				})
 			: null
@@ -49,7 +49,7 @@
 
 					if (path) {
 						image = resolve('/(api)/images/tmdb/[size]/[file]', {
-							size: 'w500',
+							size: 'w300',
 							file: path.slice(1)
 						});
 					}
@@ -76,7 +76,7 @@
 >
 	{#if savedImage || image}
 		<img
-			class="block h-full w-full object-cover"
+			class="block size-full object-cover"
 			src={savedImage || image || ''}
 			alt=""
 			loading="lazy"

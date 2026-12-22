@@ -58,14 +58,14 @@
 	}
 </script>
 
-<div class="mt-6 ml-15 grid min-w-0 gap-3">
+<div class="mt-group ml-15 grid min-w-0 gap-related">
 	<input
 		type="hidden"
 		name="backdrop"
 		value={value ?? ''}
 	/>
 	<p class="font-semibold">Image</p>
-	<div class="flex flex-wrap items-center gap-4">
+	<div class="flex flex-wrap items-center gap-stack">
 		{#if value}
 			<img
 				class="aspect-video w-[min(100%,16rem)] object-cover"

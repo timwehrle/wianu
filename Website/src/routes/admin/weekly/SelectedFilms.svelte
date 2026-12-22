@@ -24,7 +24,7 @@
 </script>
 
 <section aria-labelledby="selected-films-title">
-	<div class="mb-8 flex flex-wrap items-baseline justify-between gap-4">
+	<div class="mb-block flex flex-wrap items-baseline justify-between gap-stack">
 		<div>
 			<h2
 				class="text-heading"
@@ -36,7 +36,7 @@
 				{selection ? 'Published' : 'Not published'}
 			</p>
 		</div>
-		<div class="flex flex-wrap items-center gap-4">
+		<div class="flex flex-wrap items-center gap-stack">
 			<span class="text-small text-secondary">{selected.length} of 5 films</span
 			>
 			<Button
@@ -82,7 +82,7 @@
 						class="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 min-[576px]:grid-cols-[3rem_minmax(0,1fr)_auto]"
 					>
 						<span
-							class="font-sans text-title leading-(--leading-heading) whitespace-nowrap text-secondary"
+							class="font-sans text-title/heading whitespace-nowrap text-secondary"
 							aria-hidden="true">{String(index + 1).padStart(2, '0')}</span
 						>
 						<div class="min-w-0">
@@ -140,7 +140,7 @@
 						value={movie.backdropPath}
 						onchange={(path) => onBackdropChange(movie.id, path)}
 					/>
-					<div class="mt-6 ml-15 grid min-w-0 gap-2">
+					<div class="mt-group ml-15 grid min-w-0 gap-related">
 						<label
 							class="font-semibold"
 							for={`reason-${movie.id}`}

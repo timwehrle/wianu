@@ -55,7 +55,7 @@
 </script>
 
 <svelte:head><title>Weekly · Wianu admin</title></svelte:head>
-<header class="flex flex-wrap items-center justify-between gap-6 pb-8">
+<header class="flex flex-wrap items-center justify-between gap-group pb-8">
 	<h1 class="text-heading">Weekly</h1>
 	<TextLink
 		href={resolve('/(marketing)/weekly')}
@@ -67,7 +67,7 @@
 	class="bg-surface p-6"
 	aria-label="Weekly issues"
 >
-	<div class="flex flex-wrap items-center justify-between gap-4">
+	<div class="flex flex-wrap items-center justify-between gap-stack">
 		<h2 class="font-sans text-body font-semibold">Issues</h2>
 		{#if data.canCreate}<a
 				class="font-semibold text-ink underline-offset-[0.2em]"
@@ -75,10 +75,10 @@
 				data-sveltekit-reload>New issue</a
 			>{/if}
 	</div>
-	<div class="mt-4 flex flex-wrap gap-2">
+	<div class="mt-stack flex flex-wrap gap-related">
 		{#each data.archive as entry (entry.week)}
 			<a
-				class="inline-flex min-h-(--control-size) items-center gap-2 border border-line bg-paper px-4 py-2 text-ink no-underline transition-colors hover:bg-panel aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:hover:bg-secondary motion-reduce:transition-none"
+				class="inline-flex min-h-(--control-size) items-center gap-related border border-line bg-paper px-4 py-2 text-ink no-underline transition-colors hover:bg-panel aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:hover:bg-secondary motion-reduce:transition-none"
 				href={`${resolve('/admin/weekly')}?week=${entry.week}`}
 				data-sveltekit-reload
 				aria-label={entry.week === data.currentWeek

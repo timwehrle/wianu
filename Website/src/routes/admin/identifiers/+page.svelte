@@ -16,9 +16,9 @@
 </script>
 
 <svelte:head><title>Identifiers · Wianu admin</title></svelte:head>
-<h1 class="mb-6 text-heading">Identifiers</h1>
+<h1 class="mb-group text-heading">Identifiers</h1>
 <nav
-	class="mb-8 flex gap-6"
+	class="mb-block flex gap-group"
 	aria-label="Letterboxd matches"
 >
 	<a
@@ -34,19 +34,19 @@
 </nav>
 {#if form?.message}<p
 		role="alert"
-		class="mb-4"
+		class="mb-stack"
 	>
 		{form.message}
 	</p>
 {:else if page.url.searchParams.has('saved')}<p
 		role="status"
-		class="mb-4"
+		class="mb-stack"
 	>
 		Match saved.
 	</p>{/if}
-<div class="grid items-start gap-8 md:grid-cols-[minmax(15rem,1fr)_2fr]">
+<div class="grid items-start gap-block md:grid-cols-[minmax(15rem,1fr)_2fr]">
 	<aside class="min-w-0">
-		<h2 class="mb-4 font-semibold">
+		<h2 class="mb-stack font-semibold">
 			{data.verified ? 'Recently verified' : 'Most requested'}
 		</h2>
 		{#each data.items as row (row.externalId)}
@@ -69,7 +69,7 @@
 					? 'No matches yet.'
 					: 'No identifiers waiting for review.'}
 			</p>{/each}
-		<div class="mt-4 flex gap-6">
+		<div class="mt-stack flex gap-group">
 			{#if data.index > 0}<a href={queue(data.index - 1)}>Previous</a>{/if}
 			{#if data.hasMore}<a href={queue(data.index + 1)}>Next</a>{/if}
 		</div>
@@ -79,7 +79,7 @@
 			{@const selected = data.selected}
 			{@const previous =
 				'tmdbId' in selected ? selected.mediaType + '/' + selected.tmdbId : ''}
-			<h2 class="mb-4 text-heading-small break-all">
+			<h2 class="mb-stack text-heading-small break-all">
 				<TextLink
 					inline
 					href={'https://boxd.it/' + selected.externalId}
@@ -87,7 +87,7 @@
 					rel="noreferrer">boxd.it/{selected.externalId}</TextLink
 				>
 			</h2>
-			{#if previous}<p class="mb-4">
+			{#if previous}<p class="mb-stack">
 					Current match · <TextLink
 						inline
 						href={'https://www.themoviedb.org/' + previous}
@@ -147,7 +147,7 @@
 					/>
 					{#each data.results as { key, title, year } (key)}
 						<div
-							class="flex flex-wrap items-center justify-between gap-4 border-t border-line py-4"
+							class="flex flex-wrap items-center justify-between gap-stack border-t border-line py-4"
 						>
 							<div>
 								<TextLink

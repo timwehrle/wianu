@@ -71,19 +71,21 @@
 	/>
 </svelte:head>
 
-<div class="space-y-(--space-section) pt-8 pb-20 lg:pt-16">
-	<section class="page-container grid items-end gap-6 lg:grid-cols-2 lg:gap-16">
+<div class="space-y-section pt-8 pb-20 lg:pt-16">
+	<section
+		class="page-container grid items-end gap-group lg:grid-cols-2 lg:gap-16"
+	>
 		<h1
 			class="min-w-0 text-heading-display leading-[0.98] wrap-break-word lg:text-[clamp(4rem,7.5vw,8rem)]"
 		>
 			{service.name}<br />on Mac.
 		</h1>
 		<div>
-			<p class="mb-6 max-w-(--measure-copy) text-lead leading-copy">
+			<p class="mb-group max-w-(--measure-copy) text-lead/copy">
 				{service.intro}
 			</p>
 			<DownloadButton />
-			<p class="mt-4 max-w-md text-sm text-secondary">
+			<p class="mt-stack max-w-md text-sm text-secondary">
 				Use your own {service.name} account. Wianu is independent and isn't affiliated
 				with {service.provider}.
 			</p>
@@ -92,12 +94,12 @@
 			<enhanced:img
 				src="#lib/assets/wianu-demo.png"
 				alt={`Wianu on Mac showing ${service.name} in the sidebar, Continue Watching progress and a movie watchlist.`}
-				class="block h-auto w-full rounded-xl shadow-xl max-sm:aspect-[4/5] max-sm:object-cover max-sm:object-left sm:rounded-2xl"
+				class="block h-auto w-full rounded-xl shadow-xl max-sm:aspect-4/5 max-sm:object-cover max-sm:object-left sm:rounded-2xl"
 				fetchpriority="high"
 			/>
 			<Eyebrow
 				as="figcaption"
-				class="mt-4 text-secondary"
+				class="mt-stack text-secondary"
 			>
 				Wianu for macOS · Fictional titles and viewing progress
 			</Eyebrow>
@@ -106,13 +108,13 @@
 
 	<section class="page-container">
 		<ScrollReveal>
-			<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+			<div class="grid items-center gap-block lg:grid-cols-2 lg:gap-16">
 				<div class="lg:col-start-2">
 					<h2 class="max-w-xl min-w-0 text-heading-large wrap-break-word">
 						{service.feature.heading}
 					</h2>
 					<p
-						class="mt-6 max-w-(--measure-copy) text-xl leading-relaxed text-secondary"
+						class="mt-group max-w-(--measure-copy) text-xl/relaxed text-secondary"
 					>
 						{service.feature.text}
 					</p>
@@ -121,11 +123,11 @@
 					<img
 						src={asset(service.feature.image)}
 						alt={service.feature.alt}
-						class="block aspect-[25/22] w-full"
+						class="block aspect-25/22 w-full"
 					/>
 					<Eyebrow
 						as="figcaption"
-						class="mt-4 text-secondary"
+						class="mt-stack text-secondary"
 						>Wianu preview with fictional titles</Eyebrow
 					>
 				</figure>
@@ -138,7 +140,7 @@
 			class="page-container grid items-start gap-12 lg:grid-cols-2 lg:gap-16"
 		>
 			<div>
-				<h2 class="mb-8 max-w-xl text-heading-large">Get started.</h2>
+				<h2 class="mb-block max-w-xl text-heading-large">Get started.</h2>
 				<DownloadButton light />
 			</div>
 			<ol
@@ -146,22 +148,22 @@
 				role="list"
 			>
 				{#each steps as step, index (step.title)}
-					<li class="flex items-start gap-6 py-6">
+					<li class="flex items-start gap-group py-6">
 						<span
 							aria-hidden="true"
-							class="text-lg leading-8 text-paper/70"
+							class="text-lg/8 text-paper/70"
 							>{String(index + 1).padStart(2, '0')}</span
 						>
 						<div>
-							<h3 class="text-2xl leading-8">{step.title}</h3>
+							<h3 class="text-2xl/8">{step.title}</h3>
 							<p
-								class="mt-2 max-w-(--measure-copy) text-base leading-relaxed text-paper/80"
+								class="mt-related max-w-(--measure-copy) text-base/relaxed text-paper/80"
 							>
 								{step.text}
 							</p>
 							{#if step.note}
 								<p
-									class="mt-2 max-w-(--measure-copy) text-base leading-relaxed text-paper/80"
+									class="mt-related max-w-(--measure-copy) text-base/relaxed text-paper/80"
 								>
 									{step.note}
 								</p>
@@ -173,8 +175,8 @@
 		</div>
 	</section>
 
-	<div class="page-container space-y-(--space-section)">
-		<section class="grid gap-8 border-t border-ink pt-8 lg:grid-cols-2">
+	<div class="page-container space-y-section">
+		<section class="grid gap-block border-t border-ink pt-8 lg:grid-cols-2">
 			<h2 class="text-heading">Frequently asked questions</h2>
 			<div>
 				{#each service.faq as item (item.question)}
@@ -189,7 +191,7 @@
 
 		<nav
 			aria-labelledby="more-services"
-			class="grid gap-8 border-t border-ink pt-8 lg:grid-cols-2"
+			class="grid gap-block border-t border-ink pt-8 lg:grid-cols-2"
 		>
 			<h2
 				id="more-services"
@@ -201,7 +203,7 @@
 				{#each services as other (other.slug)}
 					{#if other.slug !== service.slug}
 						<a
-							class="group flex items-center justify-between gap-6 py-6 text-heading-small no-underline hover:text-secondary active:text-ink"
+							class="group flex items-center justify-between gap-group py-6 text-heading-small no-underline hover:text-secondary active:text-ink"
 							href={resolve('/(marketing)/[service]', { service: other.slug })}
 						>
 							{other.name}
