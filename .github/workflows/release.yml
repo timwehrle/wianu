@@ -20,8 +20,8 @@ env:
   EXPORT_PATH: ${{ github.workspace }}/build/export
   APPCAST_PATH: ${{ github.workspace }}/build/appcast
   DISTRIBUTION_PATH: ${{ github.workspace }}/build/distribution
-  SPARKLE_VERSION: '2.9.4'
-  SPARKLE_ARCHIVE_SHA256: 'ce89daf967db1e1893ed3ebd67575ed82d3902563e3191ca92aaec9164fbdef9'
+  SPARKLE_VERSION: '2.11.0'
+  SPARKLE_ARCHIVE_SHA256: '34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e'
 
 jobs:
   release:
