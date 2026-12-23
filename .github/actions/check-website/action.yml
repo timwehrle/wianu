@@ -18,26 +18,13 @@ runs:
       working-directory: Website
       run: pnpm --filter website... install --frozen-lockfile
 
-    - name: Check website
-      shell: bash
-      working-directory: Website
-      run: pnpm run --parallel '/^(check|lint)$/'
-
-    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-    - name: Build website image
-      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+    - name: Cache optimized images
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        context: .
-        file: Website/Dockerfile
-        target: website
-        load: true
-        tags: ghcr.io/timwehrle/wianu-website:${{ github.sha }}
-        cache-from: type=gha,scope=wianu-website
-        # PRs can reuse main's cache, but their uploads only benefit the same PR.
-        cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=wianu-website,mode=max' || '' }}
+        path: Website/node_modules/.cache/imagetools
+        key: website-images-${{ hashFiles('pnpm-lock.yaml', 'Website/vite.config.ts', 'Website/src/lib/assets/**') }}
 
-    - name: Test release against disposable PostgreSQL
+    - name: Check, build and test the website
       env:
         RELEASE: ${{ github.sha }}
         COMPOSE_PROJECT_NAME: wianu-ci
@@ -51,8 +38,17 @@ runs:
       run: |
         echo 'services: {db: {ports: ["127.0.0.1:5432:5432"]}}' > "$RUNNER_TEMP/ports.yaml"
         export COMPOSE_FILE="compose.yaml:$RUNNER_TEMP/ports.yaml"
-        trap 'docker compose --profile tools down -v --timeout 1' EXIT
-        docker compose up -d --wait db
+        # If a check fails, let database startup finish before removing the test stack.
+        trap 'wait; docker compose --profile tools down -v --timeout 1' EXIT
+        docker compose up -d --wait db &
+        db_pid=$!
+
+        pnpm run --parallel '/^(check|lint|build)$/'
+        find build -name '*.map*' -delete
+        pnpm --filter website --prod --ignore-scripts deploy .svelte-kit/release
+        docker build -f Dockerfile --target ci -t "ghcr.io/timwehrle/wianu-website:$RELEASE" ..
+
+        wait "$db_pid"
         docker compose run --rm -T migrate
         docker compose run --rm -T migrate
         db() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d wianu "$@"; }

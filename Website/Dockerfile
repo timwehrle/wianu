@@ -14,12 +14,20 @@ COPY Website/static Website/static
 RUN pnpm --filter website exec svelte-kit sync && pnpm --filter website build && \
     find Website/build -name '*.map*' -delete
 
-FROM node:24-bookworm-slim AS website
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-COPY --from=production /release/ ./
 COPY Website/scripts/migrate.mjs ./
 COPY Website/migrations ./migrations
-COPY --from=build /workspace/Website/build ./build
 ENV NODE_ENV=production HOST=127.0.0.1 PORT=3001
 USER node
 CMD ["node", "build"]
+
+# CI packages the runner's pnpm deploy output without another install.
+FROM runtime AS ci
+COPY Website/.svelte-kit/release/node_modules ./node_modules
+COPY Website/.svelte-kit/release/package.json ./
+COPY Website/.svelte-kit/release/build ./build
+
+FROM runtime AS website
+COPY --from=production /release/ ./
+COPY --from=build /workspace/Website/build ./build

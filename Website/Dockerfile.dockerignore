@@ -7,6 +7,9 @@
 !Website/vite.config.ts
 !Website/src/**
 !Website/static/**
+!Website/.svelte-kit/release/node_modules/**
+!Website/.svelte-kit/release/package.json
+!Website/.svelte-kit/release/build/**
 !Website/migrations/*.sql
 !Website/migrations/meta/*.json
 !Website/scripts/migrate.mjs
