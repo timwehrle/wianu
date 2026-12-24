@@ -146,7 +146,6 @@
 							plugins: [],
 							options: {
 								align: 'start',
-								dragFree: true,
 								breakpoints: {
 									'(prefers-reduced-motion: reduce)': {
 										duration: 0,
