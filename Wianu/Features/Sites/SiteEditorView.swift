@@ -60,6 +60,20 @@ struct SiteEditorView: View {
             canSave: draft.validatedValues != nil && !hasSubscriptionConflict,
             save: save
         ) {
+            ViewThatFits(in: .vertical) {
+                fields.fixedSize(horizontal: false, vertical: true)
+                ScrollView {
+                    fields
+                }
+            }
+        }
+        .defaultFocus($nameFocused, true)
+        .task { await loadProviders() }
+        .onChange(of: draft.address) { applySuggestedSearchTemplate() }
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 18) {
             VStack(spacing: 11) {
                 LabeledContent("Name") {
                     TextField("Name", text: $draft.name, prompt: Text("Site name"))
@@ -99,9 +113,6 @@ struct SiteEditorView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .defaultFocus($nameFocused, true)
-        .task { await loadProviders() }
-        .onChange(of: draft.address) { applySuggestedSearchTemplate() }
     }
 
     private var searchSettings: some View {
