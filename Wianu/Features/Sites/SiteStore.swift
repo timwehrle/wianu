@@ -31,7 +31,8 @@ final class SiteStore {
                 name: values.name,
                 urlString: values.url.absoluteString,
                 searchURLTemplate: values.searchURLTemplate,
-                tmdbProviders: values.tmdbProviders
+                tmdbProviders: values.tmdbProviders,
+                subscription: values.subscription
             )
         )
         return persist(updatedSites)
@@ -44,11 +45,24 @@ final class SiteStore {
         else { return false }
 
         var updatedSites = sites
+        if values.subscription != draft.originalSubscription {
+            guard sites[index].subscription == draft.originalSubscription else { return false }
+
+            updatedSites[index].subscription = values.subscription
+        }
         updatedSites[index].name = values.name
         updatedSites[index].urlString = values.url.absoluteString
         updatedSites[index].searchURLTemplate = values.searchURLTemplate
         updatedSites[index].tmdbProviders = values.tmdbProviders
 
+        return persist(updatedSites)
+    }
+
+    func updateSubscription(for id: SavedSite.ID, to subscription: Subscription?) -> Bool {
+        guard let index = sites.firstIndex(where: { $0.id == id }) else { return false }
+
+        var updatedSites = sites
+        updatedSites[index].subscription = subscription
         return persist(updatedSites)
     }
 

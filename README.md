@@ -46,6 +46,15 @@ and drag Wianu into Applications.
 Choose a provider in the site editor. Type `netflix: Dune` to search Netflix
 or `mine: Dune` to search all your services. Type `netflix:` to browse.
 
+## Subscriptions
+
+Open **Subscriptions** and click **Add cost** next to a site. Choose a suggested
+plan or enter what you pay each month or year. You can edit any suggested price.
+Choose **Add date** to see when your next payment is due.
+
+Wianu shows monthly and yearly totals for each currency. Your costs stay on
+your Mac. Removing a cost or deleting a site won’t cancel your subscription.
+
 ## Continue Watching
 
 Continue Watching shows titles from supported services in the sidebar.

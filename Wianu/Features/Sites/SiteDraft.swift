@@ -1,6 +1,7 @@
 import Foundation
 
 struct ValidatedSiteDraft {
+    let subscription: Subscription?
     let name: String
     let url: URL
     let searchURLTemplate: String
@@ -8,6 +9,8 @@ struct ValidatedSiteDraft {
 }
 
 struct SiteDraft {
+    private(set) var originalSubscription: Subscription?
+    var subscription = SubscriptionDraft()
     var name: String
     var address: String
     var searchURLTemplate: String
@@ -26,6 +29,8 @@ struct SiteDraft {
     }
 
     init(site: SavedSite) {
+        originalSubscription = site.subscription
+        subscription = SubscriptionDraft(site.subscription)
         name = site.name
         address = site.urlString
         searchURLTemplate = site.resolvedSearchURLTemplate ?? ""
@@ -41,12 +46,14 @@ struct SiteDraft {
             in: .whitespacesAndNewlines
         )
 
-        guard !trimmedName.isEmpty, !trimmedAddress.isEmpty, let url = validatedSiteURL,
+        guard !subscription.isTracked || subscription.subscription != nil,
+              !trimmedName.isEmpty, !trimmedAddress.isEmpty, let url = validatedSiteURL,
               trimmedSearchTemplate.isEmpty
               || StreamingSearchURL.isValidTemplate(trimmedSearchTemplate)
         else { return nil }
 
         return ValidatedSiteDraft(
+            subscription: subscription.subscription,
             name: trimmedName,
             url: url,
             searchURLTemplate: trimmedSearchTemplate,
@@ -80,7 +87,7 @@ struct SiteDraft {
             : "https://\(trimmedAddress)"
     }
 
-    private var validatedSiteURL: URL? {
+    var validatedSiteURL: URL? {
         guard let normalizedAddress,
               let url = URL(string: normalizedAddress),
               let scheme = url.scheme,

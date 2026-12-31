@@ -24,6 +24,8 @@ enum SidebarDeletion {
 
     var message: String {
         switch self {
+        case let .site(site) where site.subscription != nil:
+            "This removes the site and its tracked cost from Wianu. Your subscription will continue."
         case .site:
             "This removes the site from Wianu."
         case let .watchlistItem(item):

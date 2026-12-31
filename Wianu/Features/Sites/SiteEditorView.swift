@@ -47,11 +47,17 @@ struct SiteEditorView: View {
         }
     }
 
+    private var hasSubscriptionConflict: Bool {
+        guard case let .edit(site) = mode, draft.subscription.subscription != site.subscription else { return false }
+
+        return !model.siteStore.sites.contains { $0.id == site.id && $0.subscription == site.subscription }
+    }
+
     var body: some View {
         EditorSheet(
             title: mode.title,
             actionTitle: mode.actionTitle,
-            canSave: draft.validatedValues != nil,
+            canSave: draft.validatedValues != nil && !hasSubscriptionConflict,
             save: save
         ) {
             VStack(spacing: 11) {
@@ -77,7 +83,13 @@ struct SiteEditorView: View {
 
             searchSettings
 
-            if let error = model.siteStore.persistenceError {
+            SubscriptionFields(
+                draft: $draft.subscription, url: draft.validatedSiteURL, region: model.tmdbSearch.selectedRegion
+            )
+
+            if hasSubscriptionConflict {
+                Text("The subscription changed in another window. Reopen the editor to see the latest cost.")
+            } else if let error = model.siteStore.persistenceError {
                 Text("Couldn't save this site. \(error)")
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)

@@ -79,6 +79,10 @@
 		D1B972763015341900B64B10 /* URLNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972623015341900B64B10 /* URLNormalizer.swift */; };
 		D1B972773015341900B64B10 /* WatchlistRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972513015341900B64B10 /* WatchlistRow.swift */; };
 		D1B972783015341900B64B10 /* SiteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9725B3015341900B64B10 /* SiteStore.swift */; };
+		AC1054000000000000000002 /* SubscriptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1054000000000000000001 /* SubscriptionsView.swift */; };
+		AC1053000000000000000002 /* SubscriptionFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1053000000000000000001 /* SubscriptionFields.swift */; };
+		AC1052000000000000000002 /* SubscriptionPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1052000000000000000001 /* SubscriptionPlan.swift */; };
+		AC1051000000000000000002 /* Subscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1051000000000000000001 /* Subscription.swift */; };
 		D1B9727A3015341900B64B10 /* LetterboxdWatchlistImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9724F3015341900B64B10 /* LetterboxdWatchlistImporter.swift */; };
 		D1B9727C3015341900B64B10 /* FaviconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972643015341900B64B10 /* FaviconView.swift */; };
 		D1B9727D3015341900B64B10 /* BrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972473015341900B64B10 /* BrowserView.swift */; };
@@ -121,6 +125,7 @@
 		E3413F35D82046E6A59EE2F2 /* BrowserGeolocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6E0D99A4EC42FEBACB1D07 /* BrowserGeolocation.swift */; };
 		E397569E96586D7858595AD4 /* LetterboxdTestSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EFF6F7118F05B89732A32C3 /* LetterboxdTestSession.swift */; };
 		E3C000013040000000000001 /* SiteStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C000023040000000000002 /* SiteStoreTests.swift */; };
+		AC1055000000000000000002 /* SubscriptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1055000000000000000001 /* SubscriptionTests.swift */; };
 		E6694C6DCC9B478991E6AEF8 /* Netflix.js in Resources */ = {isa = PBXBuildFile; fileRef = 9CEA64E175C84ACDA8BDF5B8 /* Netflix.js */; };
 		E697DF6F2C49D3896EDD34F6 /* MediaIdentificationQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D4A20E1E2F736F889213ABE /* MediaIdentificationQuery.swift */; };
 		E8246EA4A72F4AED8556DF41 /* VideoObserver.js in Resources */ = {isa = PBXBuildFile; fileRef = 39C8403A43C84AA3853F6A74 /* VideoObserver.js */; };
@@ -236,6 +241,10 @@
 		D1B972593015341900B64B10 /* SiteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteEditorView.swift; sourceTree = "<group>"; };
 		D1B9725A3015341900B64B10 /* SiteRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteRow.swift; sourceTree = "<group>"; };
 		D1B9725B3015341900B64B10 /* SiteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteStore.swift; sourceTree = "<group>"; };
+		AC1054000000000000000001 /* SubscriptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsView.swift; sourceTree = "<group>"; };
+		AC1053000000000000000001 /* SubscriptionFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionFields.swift; sourceTree = "<group>"; };
+		AC1052000000000000000001 /* SubscriptionPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionPlan.swift; sourceTree = "<group>"; };
+		AC1051000000000000000001 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subscription.swift; sourceTree = "<group>"; };
 		D1B9725E3015341900B64B10 /* JSONFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONFileStore.swift; sourceTree = "<group>"; };
 		D1B972613015341900B64B10 /* PageTitleCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageTitleCleaner.swift; sourceTree = "<group>"; };
 		D1B972623015341900B64B10 /* URLNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLNormalizer.swift; sourceTree = "<group>"; };
@@ -278,6 +287,7 @@
 		E2B100023040000000000002 /* BundledJavaScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledJavaScript.swift; sourceTree = "<group>"; };
 		E2B400023040000000000002 /* ContinueWatchingSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContinueWatchingSnapshotTests.swift; sourceTree = "<group>"; };
 		E3C000023040000000000002 /* SiteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteStoreTests.swift; sourceTree = "<group>"; };
+		AC1055000000000000000001 /* SubscriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionTests.swift; sourceTree = "<group>"; };
 		F1A000023040000000000002 /* PrimeContinueWatchingDOMTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimeContinueWatchingDOMTests.swift; sourceTree = "<group>"; };
 		F1A000023040000000000003 /* HBOMaxContinueWatchingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HBOMaxContinueWatchingTests.swift; sourceTree = "<group>"; };
 		F22FFC23CF024EE97DC8594E /* MediaMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaMatcher.swift; sourceTree = "<group>"; };
@@ -545,6 +555,17 @@
 			path = Sidebar;
 			sourceTree = "<group>";
 		};
+		AC1050000000000000000000 /* Subscriptions */ = {
+			isa = PBXGroup;
+			children = (
+				AC1051000000000000000001 /* Subscription.swift */,
+				AC1052000000000000000001 /* SubscriptionPlan.swift */,
+				AC1053000000000000000001 /* SubscriptionFields.swift */,
+				AC1054000000000000000001 /* SubscriptionsView.swift */,
+			);
+			path = Subscriptions;
+			sourceTree = "<group>";
+		};
 		D1B9725C3015341900B64B10 /* Sites */ = {
 			isa = PBXGroup;
 			children = (
@@ -577,6 +598,7 @@
 				D1B972533015341900B64B10 /* Watchlist */,
 				D1B972563015341900B64B10 /* Sidebar */,
 				D1B9725C3015341900B64B10 /* Sites */,
+				AC1050000000000000000000 /* Subscriptions */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -647,6 +669,7 @@
 			isa = PBXGroup;
 			children = (
 				E3C000023040000000000002 /* SiteStoreTests.swift */,
+				AC1055000000000000000001 /* SubscriptionTests.swift */,
 				AC7700000000000000000004 /* ReleaseNotesTests.swift */,
 				AB1040020000000000000002 /* UpdateReminderTests.swift */,
 				AF9900000000000000000003 /* SupportPromptTests.swift */,
@@ -867,6 +890,10 @@
 				D1B972863015341900B64B10 /* WatchlistItemEditorView.swift in Sources */,
 				D13E65ED3018F6B400E58017 /* UpdateService.swift in Sources */,
 				D1B972783015341900B64B10 /* SiteStore.swift in Sources */,
+				AC1054000000000000000002 /* SubscriptionsView.swift in Sources */,
+				AC1053000000000000000002 /* SubscriptionFields.swift in Sources */,
+				AC1052000000000000000002 /* SubscriptionPlan.swift in Sources */,
+				AC1051000000000000000002 /* Subscription.swift in Sources */,
 				D1B9727A3015341900B64B10 /* LetterboxdWatchlistImporter.swift in Sources */,
 				D1B9727C3015341900B64B10 /* FaviconView.swift in Sources */,
 				AEBCD1000000000000000002 /* EditorSheet.swift in Sources */,
@@ -904,6 +931,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E3C000013040000000000001 /* SiteStoreTests.swift in Sources */,
+				AC1055000000000000000002 /* SubscriptionTests.swift in Sources */,
 				AC7800000000000000000004 /* ReleaseNotesTests.swift in Sources */,
 				AB1040010000000000000002 /* UpdateReminderTests.swift in Sources */,
 				AF9800000000000000000003 /* SupportPromptTests.swift in Sources */,

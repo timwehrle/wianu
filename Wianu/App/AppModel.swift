@@ -178,7 +178,7 @@ extension AppModel {
             continueWatchingQueues.first { $0.id == service }?.entries.first { $0.id == itemID }?.url
         case let .watchlistItem(itemID):
             watchlistStore.item(id: itemID)?.url
-        case .home, nil, .whatToWatch:
+        case .home, nil, .subscriptions, .whatToWatch:
             nil
         }
     }
@@ -548,7 +548,7 @@ extension AppModel {
     }
 
     func activateSite(matching url: URL?) {
-        guard selection != .home,
+        guard selection?.showsBrowser == true,
               let url,
               let host = normalizedHost(for: url),
               let site = siteStore.sites.first(where: {
@@ -602,7 +602,7 @@ extension AppModel {
             continueWatchingSite(for: service)?.id
         case .watchlistItem:
             nil
-        case .home, nil, .whatToWatch:
+        case .home, nil, .subscriptions, .whatToWatch:
             nil
         }
     }

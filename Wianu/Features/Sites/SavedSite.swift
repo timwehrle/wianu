@@ -83,6 +83,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
     var urlString: String
     var searchURLTemplate: String?
     var tmdbProviders: [TMDBProviderReference]
+    var subscription: Subscription?
     var createdAt: Date
 
     init(
@@ -91,6 +92,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         urlString: String,
         searchURLTemplate: String? = nil,
         tmdbProviders: [TMDBProviderReference] = [],
+        subscription: Subscription? = nil,
         createdAt: Date = .now
     ) {
         self.id = id
@@ -98,6 +100,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         self.urlString = urlString
         self.searchURLTemplate = searchURLTemplate
         self.tmdbProviders = tmdbProviders
+        self.subscription = subscription
         self.createdAt = createdAt
     }
 
@@ -108,6 +111,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         case searchURLTemplate
         case tmdbProviders
         case tmdbProvider
+        case subscription
         case createdAt
     }
 
@@ -118,6 +122,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         urlString = try container.decode(String.self, forKey: .urlString)
         searchURLTemplate = try container.decodeIfPresent(String.self, forKey: .searchURLTemplate)
+        subscription = try container.decodeIfPresent(Subscription.self, forKey: .subscription)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
 
         if let providers = try container.decodeIfPresent([TMDBProviderReference].self, forKey: .tmdbProviders) {
@@ -136,6 +141,7 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         try container.encode(urlString, forKey: .urlString)
         try container.encodeIfPresent(searchURLTemplate, forKey: .searchURLTemplate)
         try container.encode(tmdbProviders, forKey: .tmdbProviders)
+        try container.encodeIfPresent(subscription, forKey: .subscription)
         try container.encode(createdAt, forKey: .createdAt)
     }
 
