@@ -83,7 +83,13 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
     var urlString: String
     var searchURLTemplate: String?
     var tmdbProviders: [TMDBProviderReference]
-    var subscription: Subscription?
+    var subscription: Subscription? {
+        didSet { unsupportedSubscription = nil }
+    }
+
+    private var unsupportedSubscription: SubscriptionJSON?
+    var hasUnsupportedSubscription: Bool { unsupportedSubscription != nil }
+
     var createdAt: Date
 
     init(
@@ -122,7 +128,12 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         urlString = try container.decode(String.self, forKey: .urlString)
         searchURLTemplate = try container.decodeIfPresent(String.self, forKey: .searchURLTemplate)
-        subscription = try container.decodeIfPresent(Subscription.self, forKey: .subscription)
+        do {
+            subscription = try container.decodeIfPresent(Subscription.self, forKey: .subscription)
+        } catch is DecodingError {
+            // Keep unknown billing formats intact when other sites or fields are edited.
+            unsupportedSubscription = try container.decode(SubscriptionJSON.self, forKey: .subscription)
+        }
         createdAt = try container.decode(Date.self, forKey: .createdAt)
 
         if let providers = try container.decodeIfPresent([TMDBProviderReference].self, forKey: .tmdbProviders) {
@@ -141,7 +152,11 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         try container.encode(urlString, forKey: .urlString)
         try container.encodeIfPresent(searchURLTemplate, forKey: .searchURLTemplate)
         try container.encode(tmdbProviders, forKey: .tmdbProviders)
-        try container.encodeIfPresent(subscription, forKey: .subscription)
+        if let unsupportedSubscription {
+            try container.encode(unsupportedSubscription, forKey: .subscription)
+        } else {
+            try container.encodeIfPresent(subscription, forKey: .subscription)
+        }
         try container.encode(createdAt, forKey: .createdAt)
     }
 
@@ -173,5 +188,43 @@ struct SavedSite: Identifiable, Codable, Hashable, Sendable {
         guard let url else { return nil }
 
         return ContinueWatchingAdapter.all.first { $0.matches(url) }?.id
+    }
+}
+
+private enum SubscriptionJSON: Codable, Hashable, Sendable {
+    case object([String: Self])
+    case array([Self])
+    case string(String)
+    case number(Decimal)
+    case boolean(Bool)
+    case null
+
+    init(from decoder: any Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() {
+            self = .null
+        } else if let flag = try? value.decode(Bool.self) {
+            self = .boolean(flag)
+        } else if let number = try? value.decode(Decimal.self) {
+            self = .number(number)
+        } else if let string = try? value.decode(String.self) {
+            self = .string(string)
+        } else if let array = try? value.decode([Self].self) {
+            self = .array(array)
+        } else {
+            self = try .object(value.decode([String: Self].self))
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var value = encoder.singleValueContainer()
+        switch self {
+        case let .object(object): try value.encode(object)
+        case let .array(array): try value.encode(array)
+        case let .string(string): try value.encode(string)
+        case let .number(number): try value.encode(number)
+        case let .boolean(flag): try value.encode(flag)
+        case .null: try value.encodeNil()
+        }
     }
 }

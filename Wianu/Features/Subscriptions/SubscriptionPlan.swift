@@ -1,6 +1,8 @@
 import Foundation
 
 struct SubscriptionPlan {
+    static let lastChecked = "Dec 31, 2026"
+
     let name: String
     let subscription: Subscription
     let pricingURL: URL?
@@ -10,7 +12,7 @@ struct SubscriptionPlan {
             && cost?.billingCycle == subscription.billingCycle
     }
 
-    /// Public base prices, December 2026. Suggestions only, never used to update saved costs.
+    /// Public base prices. Suggestions only, never used to update saved costs.
     static func suggestions(for url: URL?, region: String) -> [Self] {
         guard let host = url?.host()?.lowercased(), region == "DE" || region == "US" else { return [] }
 

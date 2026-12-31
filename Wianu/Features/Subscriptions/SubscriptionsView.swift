@@ -54,7 +54,11 @@ struct SubscriptionsView: View {
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(site.name).font(.headline).lineLimit(2)
-                                if let cost = site.subscription, cost.renewalAnchor != nil {
+                                if site.hasUnsupportedSubscription {
+                                    Text("Unreadable cost excluded from totals")
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                } else if let cost = site.subscription, cost.renewalAnchor != nil {
                                     TimelineView(.everyMinute) { context in
                                         if let date = cost.nextPayment(onOrAfter: context.date) {
                                             Text("Renews \(date, format: .dateTime.month().day().year())")
@@ -155,6 +159,9 @@ private struct SubscriptionEditor: View {
             save: save
         ) {
             SiteRow(site: site).font(.headline)
+            if site.hasUnsupportedSubscription {
+                Text("Saving a new cost replaces the unreadable subscription.")
+            }
             SubscriptionFields(
                 draft: $draft, url: site.url, region: model.tmdbSearch.selectedRegion,
                 showsTrackingToggle: site.subscription != nil

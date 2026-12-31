@@ -48,6 +48,19 @@ struct SubscriptionTests {
         #expect(try next(3, 1) == DateComponents(year: 2027, month: 3, day: 31))
     }
 
+    @Test func `clearing the price keeps the upcoming payment in the editor`() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let anchor = DateComponents(year: 2026, month: 2, day: 15)
+        var draft = SubscriptionDraft(
+            Subscription(price: 12, currencyCode: "USD", billingCycle: .monthly, renewalAnchor: anchor)
+        )
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31)))
+        let expected = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 15)))
+        draft.amount = ""
+        #expect(draft.subscription == nil)
+        #expect(draft.nextPayment(onOrAfter: today, calendar: calendar) == expected)
+    }
+
     @Test func `yearly renewals return to leap day`() throws {
         let calendar = Calendar(identifier: .gregorian)
         let plans = SubscriptionPlan.suggestions(for: URL(string: "https://disneyplus.com"), region: "DE")
@@ -65,6 +78,36 @@ struct SubscriptionTests {
         }
         draft.renewalAnchor = nil
         #expect(try #require(draft.subscription).nextPayment(onOrAfter: .now) == nil)
+    }
+
+    @Test func `unsupported subscriptions survive unrelated saves until explicitly replaced`() throws {
+        let cost = Subscription(price: 12, currencyCode: "USD", billingCycle: .monthly)
+        let sites = [
+            SavedSite(name: "First", urlString: "https://first.example", subscription: cost),
+            SavedSite(name: "Second", urlString: "https://second.example", subscription: cost)
+        ]
+        let data = try JSONEncoder().encode(sites)
+        var records = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        let unsupported: NSDictionary = [
+            "billingCycle": "quarterly", "price": 12.95, "currencyCode": "USD",
+            "details": ["trial": true, "months": [1, 4, 7, 10]]
+        ]
+        records[0]["subscription"] = unsupported
+        let input = try JSONSerialization.data(withJSONObject: records)
+        var loaded = try JSONDecoder().decode([SavedSite].self, from: input)
+        try #require(loaded.count == 2)
+        #expect(loaded[0].subscription == nil)
+        #expect(loaded[0].hasUnsupportedSubscription)
+        #expect(loaded[1].subscription == cost)
+
+        loaded[0].name = "Renamed"
+        let saved = try JSONEncoder().encode(loaded)
+        let result = try #require(JSONSerialization.jsonObject(with: saved) as? [[String: Any]])
+        #expect(result.first?["subscription"] as? NSDictionary == unsupported)
+
+        loaded[0].subscription = cost
+        let replaced = try JSONDecoder().decode([SavedSite].self, from: JSONEncoder().encode(loaded))
+        #expect(replaced.first?.subscription == cost)
     }
 
     @Test func `totals use original charges and keep currencies separate`() {

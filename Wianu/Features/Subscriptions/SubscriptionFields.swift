@@ -31,7 +31,7 @@ struct SubscriptionFields: View {
                     planMenu(plans)
                     if let source = plans.first?.pricingURL {
                         HStack {
-                            Text("Prices checked Dec 31, 2026").foregroundStyle(.secondary)
+                            Text("Prices checked \(SubscriptionPlan.lastChecked)").foregroundStyle(.secondary)
                             Spacer()
                             Link("Provider pricing", destination: source)
                         }
@@ -81,8 +81,7 @@ struct SubscriptionFields: View {
         let calendar = Calendar(identifier: .gregorian)
         let selection = Binding(
             get: {
-                draft.subscription?.nextPayment(onOrAfter: .now, calendar: calendar)
-                    ?? draft.renewalAnchor.flatMap(calendar.date(from:)) ?? .now
+                draft.nextPayment(onOrAfter: .now, calendar: calendar) ?? .now
             },
             set: { draft.renewalAnchor = calendar.dateComponents([.year, .month, .day], from: $0) }
         )

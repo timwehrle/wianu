@@ -4,6 +4,20 @@ import Foundation
 struct Subscription: Codable, Hashable, Sendable {
     enum BillingCycle: String, Codable, Sendable {
         case monthly, yearly
+
+        func nextPayment(from renewalAnchor: DateComponents?, onOrAfter date: Date, calendar: Calendar) -> Date? {
+            guard let renewalAnchor, let anchor = calendar.date(from: renewalAnchor) else { return nil }
+
+            let today = calendar.startOfDay(for: date)
+            guard anchor < today else { return anchor }
+
+            // Always advance from the original date so a short month never changes future billing days.
+            let unit: Calendar.Component = self == .monthly ? .month : .year
+            let elapsed = calendar.dateComponents([unit], from: anchor, to: today).value(for: unit) ?? 0
+            guard let candidate = calendar.date(byAdding: unit, value: elapsed, to: anchor) else { return nil }
+
+            return candidate >= today ? candidate : calendar.date(byAdding: unit, value: elapsed + 1, to: anchor)
+        }
     }
 
     let price: Decimal
@@ -14,17 +28,7 @@ struct Subscription: Codable, Hashable, Sendable {
     var renewalAnchor: DateComponents?
 
     func nextPayment(onOrAfter date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> Date? {
-        guard let renewalAnchor, let anchor = calendar.date(from: renewalAnchor) else { return nil }
-
-        let today = calendar.startOfDay(for: date)
-        guard anchor < today else { return anchor }
-
-        // Always advance from the original date so a short month never changes future billing days.
-        let unit: Calendar.Component = billingCycle == .monthly ? .month : .year
-        let elapsed = calendar.dateComponents([unit], from: anchor, to: today).value(for: unit) ?? 0
-        guard let candidate = calendar.date(byAdding: unit, value: elapsed, to: anchor) else { return nil }
-
-        return candidate >= today ? candidate : calendar.date(byAdding: unit, value: elapsed + 1, to: anchor)
+        billingCycle.nextPayment(from: renewalAnchor, onOrAfter: date, calendar: calendar)
     }
 
     var annualCost: Decimal {
@@ -52,6 +56,10 @@ struct SubscriptionDraft {
         amount = subscription?.price.description.replacingOccurrences(of: ".", with: separator) ?? ""
         currencyCode = subscription?.currencyCode ?? locale.currency?.identifier ?? "USD"
         billingCycle = subscription?.billingCycle ?? .monthly
+    }
+
+    func nextPayment(onOrAfter date: Date, calendar: Calendar) -> Date? {
+        billingCycle.nextPayment(from: renewalAnchor, onOrAfter: date, calendar: calendar)
     }
 
     mutating func applyPlan(_ plan: SubscriptionPlan) {

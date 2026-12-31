@@ -65,7 +65,7 @@ struct WhatToWatchView: View {
         .onChange(of: type) { _, _ in clearResults() }
         .onChange(of: runtime) { _, _ in clearResults() }
         .onChange(of: excludedProviders) { _, _ in clearResults() }
-        .onChange(of: model.siteStore.sites) { _, _ in clearResults() }
+        .onChange(of: providers) { _, _ in clearResults() }
         .onChange(of: model.tmdbSearch.selectedRegion) { _, _ in clearResults() }
         .task(id: request) {
             guard let request else { return }

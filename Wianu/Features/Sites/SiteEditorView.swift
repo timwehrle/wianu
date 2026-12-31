@@ -87,6 +87,10 @@ struct SiteEditorView: View {
                 draft: $draft.subscription, url: draft.validatedSiteURL, region: model.tmdbSearch.selectedRegion
             )
 
+            if case let .edit(site) = mode, site.hasUnsupportedSubscription, draft.subscription.isTracked {
+                Text("Saving a new cost replaces the unreadable subscription.")
+            }
+
             if hasSubscriptionConflict {
                 Text("The subscription changed in another window. Reopen the editor to see the latest cost.")
             } else if let error = model.siteStore.persistenceError {
