@@ -22,7 +22,7 @@ struct BrowserView: View {
                 )
             })
             .task(id: model.navigationRequest?.id) {
-                guard model.selection != .home, model.selection != .whatToWatch,
+                guard model.selection?.showsBrowser == true,
                       let request = model.navigationRequest
                 else {
                     sessions.pauseActive()
@@ -32,7 +32,7 @@ struct BrowserView: View {
                 sessions.open(request)
             }
             .onChange(of: model.selection) { _, selection in
-                if selection == .home || selection == .whatToWatch || selection == nil {
+                if selection?.showsBrowser != true {
                     sessions.pauseActive()
                 }
             }
@@ -60,7 +60,7 @@ struct BrowserView: View {
             }
             .toolbar {
                 if let session, !model.isCommandPalettePresented,
-                   model.selection != .home, model.selection != .whatToWatch
+                   model.selection?.showsBrowser == true
                 {
                     BrowserToolbar(
                         model: model,
@@ -86,7 +86,7 @@ private extension BrowserView {
 
     var navigationSession: BrowserSession? {
         guard model.navigationRequest != nil, !model.isCommandPalettePresented,
-              model.selection != .home, model.selection != .whatToWatch else { return nil }
+              model.selection?.showsBrowser == true else { return nil }
 
         return session
     }
@@ -97,6 +97,8 @@ private extension BrowserView {
             HomeView(model: model)
         } else if model.selection == .whatToWatch {
             WhatToWatchView(model: model)
+        } else if model.selection == .subscriptions {
+            SubscriptionsView(model: model)
         } else if model.navigationRequest != nil, let session {
             BrowserPaneView(
                 session: session,

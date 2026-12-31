@@ -191,6 +191,9 @@ private struct NavigationCommands: Commands {
             Button("Watchlist") { showWatchlist?() }
                 .disabled(showWatchlist == nil)
 
+            Button("Subscriptions") { goToDestination?(.subscriptions) }
+                .disabled(goToDestination == nil)
+
             Button("What to Watch") { goToDestination?(.whatToWatch) }
                 .disabled(goToDestination == nil)
         }

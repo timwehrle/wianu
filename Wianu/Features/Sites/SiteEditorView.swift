@@ -47,13 +47,33 @@ struct SiteEditorView: View {
         }
     }
 
+    private var hasSubscriptionConflict: Bool {
+        guard case let .edit(site) = mode, draft.subscription.subscription != site.subscription else { return false }
+
+        return !model.siteStore.sites.contains { $0.id == site.id && $0.subscription == site.subscription }
+    }
+
     var body: some View {
         EditorSheet(
             title: mode.title,
             actionTitle: mode.actionTitle,
-            canSave: draft.validatedValues != nil,
+            canSave: draft.validatedValues != nil && !hasSubscriptionConflict,
             save: save
         ) {
+            ViewThatFits(in: .vertical) {
+                fields.fixedSize(horizontal: false, vertical: true)
+                ScrollView {
+                    fields
+                }
+            }
+        }
+        .defaultFocus($nameFocused, true)
+        .task { await loadProviders() }
+        .onChange(of: draft.address) { applySuggestedSearchTemplate() }
+    }
+
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 18) {
             VStack(spacing: 11) {
                 LabeledContent("Name") {
                     TextField("Name", text: $draft.name, prompt: Text("Site name"))
@@ -77,15 +97,22 @@ struct SiteEditorView: View {
 
             searchSettings
 
-            if let error = model.siteStore.persistenceError {
+            SubscriptionFields(
+                draft: $draft.subscription, url: draft.validatedSiteURL, region: model.tmdbSearch.selectedRegion
+            )
+
+            if case let .edit(site) = mode, site.hasUnsupportedSubscription, draft.subscription.isTracked {
+                Text("Saving a new cost replaces the unreadable subscription.")
+            }
+
+            if hasSubscriptionConflict {
+                Text("The subscription changed in another window. Reopen the editor to see the latest cost.")
+            } else if let error = model.siteStore.persistenceError {
                 Text("Couldn't save this site. \(error)")
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .defaultFocus($nameFocused, true)
-        .task { await loadProviders() }
-        .onChange(of: draft.address) { applySuggestedSearchTemplate() }
     }
 
     private var searchSettings: some View {

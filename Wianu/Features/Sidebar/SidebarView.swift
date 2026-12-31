@@ -26,6 +26,8 @@ struct SidebarView: View {
                     .tag(SidebarSelection.home)
                 Label("What to Watch", systemImage: "popcorn")
                     .tag(SidebarSelection.whatToWatch)
+                Label("Subscriptions", systemImage: "creditcard")
+                    .tag(SidebarSelection.subscriptions)
                 sitesSection
                 ContinueWatchingSidebarSection(model: model)
                 watchlistSection
