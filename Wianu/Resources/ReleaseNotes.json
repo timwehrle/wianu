@@ -1,5 +1,25 @@
 [
 	{
+		"version": "1.11.0",
+		"changes": [
+			{
+				"title": "Track your streaming costs",
+				"description": "Open Subscriptions in the sidebar to see your monthly average and yearly total for each currency. Your costs stay on your Mac.",
+				"symbol": "creditcard"
+			},
+			{
+				"title": "Choose a plan or enter your own price",
+				"description": "Click Add cost next to a service. For select services in Germany and the US, you can start with a suggested plan and adjust the price to match your bill.",
+				"symbol": "tag"
+			},
+			{
+				"title": "See when subscriptions renew",
+				"description": "Add your next payment date once. Wianu updates it automatically each month or year.",
+				"symbol": "calendar"
+			}
+		]
+	},
+	{
 		"version": "1.10.3",
 		"changes": [
 			{

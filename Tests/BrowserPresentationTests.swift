@@ -292,7 +292,7 @@ extension WebKitIntegrationTests {
             }
         }
 
-        private final class TestLocationManager: CLLocationManager {
+        private final nonisolated class TestLocationManager: CLLocationManager {
             private let automaticallyDelivers: Bool
             private var cachedPosition: CLLocation?
             private(set) var updateCount = 0

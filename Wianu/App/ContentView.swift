@@ -20,6 +20,12 @@ struct ContentView: View {
             && (hasDismissedWelcome || !model.siteStore.sites.isEmpty)
     }
 
+    private var showWhatsNew: ShowWhatsNewKey.Value? {
+        guard canShowReleaseNotes, releaseNotes.hasNotes else { return nil }
+
+        return { releaseNotes.present(in: windowID, automatically: false) }
+    }
+
     private var showingReleaseNotes: Binding<Bool> {
         Binding(
             get: { releaseNotes.presentingWindowID == windowID },
@@ -154,9 +160,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: canShowReleaseNotes) { _, _ in presentReleaseNotesIfNeeded() }
-        .focusedSceneValue(\.showWhatsNew, canShowReleaseNotes && releaseNotes.hasNotes ? {
-            releaseNotes.present(in: windowID, automatically: false)
-        } : nil)
+        .focusedSceneValue(\.showWhatsNew, showWhatsNew)
         .sheet(isPresented: showingReleaseNotes, onDismiss: presentSupportPromptIfNeeded) {
             WhatsNewView(notes: releaseNotes.presentedNotes)
         }

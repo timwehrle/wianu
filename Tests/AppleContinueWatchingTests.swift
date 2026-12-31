@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WebKit
 @testable import Wianu
 
 extension WebKitIntegrationTests {
