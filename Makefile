@@ -24,8 +24,8 @@ build: ## Build the app without code signing
 TEST_ACTION ?= test
 WEBKIT_SUITE = WianuTests/WebKitIntegrationTests
 
-test: unit ## Run all tests
-	$(XCODEBUILD) test-without-building -only-testing:$(WEBKIT_SUITE)
+test: ## Run all tests
+	$(XCODEBUILD) $(TEST_ACTION) $(TEST_OPTIONS)
 
 unit: ## Run unit tests
 	$(XCODEBUILD) $(TEST_ACTION) $(TEST_OPTIONS) -skip-testing:$(WEBKIT_SUITE)

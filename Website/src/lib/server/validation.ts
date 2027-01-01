@@ -1,4 +1,4 @@
-import { ApiError } from './api';
+import { ApiError } from './api.ts';
 
 const MAX_QUERY_LENGTH = 200;
 

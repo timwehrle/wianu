@@ -1,3 +1,4 @@
+#!/bin/bash
 set -euo pipefail
 
 # Use the same mainline commit for a multi-commit push and a later manual deploy.
