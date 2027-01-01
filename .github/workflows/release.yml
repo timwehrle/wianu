@@ -128,6 +128,7 @@ jobs:
           set -euo pipefail
 
           mkdir -p "$(dirname "$ARCHIVE_PATH")"
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :teamID" Scripts/ExportOptions.plist)
 
           xcodebuild \
             archive \
@@ -138,6 +139,7 @@ jobs:
             -archivePath "$ARCHIVE_PATH" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Developer ID Application" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
             OTHER_CODE_SIGN_FLAGS="--timestamp" \
             ENABLE_HARDENED_RUNTIME=YES
 
