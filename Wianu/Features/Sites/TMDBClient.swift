@@ -324,10 +324,10 @@ struct TMDBClient: Sendable {
         query: [URLQueryItem] = [],
         body: Data? = nil
     ) async throws -> Response {
-        var components = URLComponents(
-            url: baseURL.appending(path: path),
-            resolvingAgainstBaseURL: false
-        )!
+        guard var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) else {
+            throw TMDBError.invalidResponse
+        }
+
         components.queryItems = query.isEmpty ? nil : query
 
         guard let url = components.url else { throw TMDBError.invalidResponse }

@@ -88,3 +88,41 @@ struct SiteStoreTests {
         #expect(store.persistenceError != nil)
     }
 }
+
+@Suite("URL normalization and page titles")
+struct URLAndTitleUtilitiesTests {
+    @Test
+    func `normalized page URL strips fragments and UTM query parameters`() throws {
+        let raw = try #require(URL(
+            string: "https://Example.COM/watch/123/?utm_source=x&id=42&UTM_MEDIUM=y#section"
+        ))
+        let normalized = URLNormalizer.normalizedPageURL(raw)
+
+        #expect(normalized.absoluteString == "https://Example.COM/watch/123/?id=42")
+        #expect(URLNormalizer.comparisonKey(for: raw) == "https://example.com/watch/123?id=42")
+    }
+
+    @Test
+    func `comparison key strips trailing slash except root`() throws {
+        let root = try #require(URL(string: "https://EXAMPLE.com/"))
+        let page = try #require(URL(string: "https://EXAMPLE.com/movies/"))
+
+        #expect(URLNormalizer.comparisonKey(for: root) == "https://example.com/")
+        #expect(URLNormalizer.comparisonKey(for: page) == "https://example.com/movies")
+    }
+
+    @Test(arguments: [
+        ("Dune | Netflix", "Netflix", "Dune"),
+        ("Dune — Netflix", "Netflix", "Dune"),
+        ("Dune – Netflix", "Netflix", "Dune"),
+        ("Dune - Netflix", "Netflix", "Dune"),
+        ("   ", "Netflix", "Netflix")
+    ])
+    func `page title cleaner removes provider suffix and falls back to site name`(
+        raw: String,
+        siteName: String,
+        expected: String
+    ) {
+        #expect(PageTitleCleaner.clean(raw, siteName: siteName) == expected)
+    }
+}

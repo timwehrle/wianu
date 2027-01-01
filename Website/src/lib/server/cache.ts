@@ -11,8 +11,11 @@ export interface CacheResult<T> {
 export class TtlCache<T> {
 	private readonly entries = new Map<string, Entry<T>>();
 	private readonly pending = new Map<string, Promise<T>>();
+	private readonly maximumEntries: number;
 
-	constructor(private readonly maximumEntries: number) {}
+	constructor(maximumEntries: number) {
+		this.maximumEntries = maximumEntries;
+	}
 
 	async getOrCreate(
 		key: string,

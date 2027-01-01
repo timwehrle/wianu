@@ -1,10 +1,36 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
-type Release = {
-	tag_name?: string;
-	assets?: { name: string }[];
-};
+function parseRelease(
+	value: unknown
+): { tag: string; assetNames: string[] } | null {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+		return null;
+	}
+
+	const record = value as Record<string, unknown>;
+	const tag = record.tag_name;
+
+	if (typeof tag !== 'string') {
+		return null;
+	}
+
+	const assets = Array.isArray(record.assets) ? record.assets : [];
+
+	const assetNames = assets.flatMap((asset) => {
+		if (typeof asset === 'object' && asset !== null && !Array.isArray(asset)) {
+			const name = (asset as Record<string, unknown>).name;
+
+			if (typeof name === 'string') {
+				return [name];
+			}
+		}
+
+		return [];
+	});
+
+	return { tag, assetNames };
+}
 
 export const GET: RequestHandler = async ({ fetch }) => {
 	let response: Response;
@@ -30,8 +56,8 @@ export const GET: RequestHandler = async ({ fetch }) => {
 		);
 	}
 
-	const release = (await response.json()) as Release;
-	const tag = release.tag_name;
+	const release = parseRelease(await response.json());
+	const tag = release?.tag;
 
 	if (!tag || !/^v\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?$/.test(tag)) {
 		throw error(502, 'The latest Wianu release has an unexpected version.');
@@ -39,7 +65,7 @@ export const GET: RequestHandler = async ({ fetch }) => {
 
 	const archiveName = ['dmg', 'zip']
 		.map((extension) => `Wianu-${tag.slice(1)}.${extension}`)
-		.find((name) => release.assets?.some((asset) => asset.name === name));
+		.find((name) => release.assetNames.includes(name));
 
 	if (!archiveName) {
 		throw error(404, 'The latest Wianu release has no download available.');

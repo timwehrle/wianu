@@ -10,7 +10,11 @@ enum ContinueWatchingScripts {
         .appleTV: BundledJavaScript.load("AppleTV")
     ]
 
-    static func source(for adapter: ContinueWatchingAdapter) -> String {
+    static func source(
+        for adapter: ContinueWatchingAdapter,
+        emptyConfirmationDelayMs: Int? = nil,
+        scanDelayMs: Int? = nil
+    ) -> String {
         guard let script = services[adapter.id] else {
             preconditionFailure("Missing JavaScript for \(adapter.name)")
         }
@@ -20,11 +24,18 @@ enum ContinueWatchingScripts {
         }
 
         do {
-            let data = try JSONSerialization.data(withJSONObject: [
+            var config: [String: Any] = [
                 "id": adapter.id.rawValue,
                 "name": adapter.name,
                 "hosts": adapter.hosts
-            ])
+            ]
+            if let emptyConfirmationDelayMs {
+                config["emptyConfirmationDelayMs"] = emptyConfirmationDelayMs
+            }
+            if let scanDelayMs {
+                config["scanDelayMs"] = scanDelayMs
+            }
+            let data = try JSONSerialization.data(withJSONObject: config)
             guard let configuration = String(data: data, encoding: .utf8) else {
                 preconditionFailure("Invalid UTF-8 JavaScript configuration for \(adapter.name)")
             }

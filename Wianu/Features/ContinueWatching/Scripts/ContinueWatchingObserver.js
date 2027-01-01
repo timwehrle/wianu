@@ -21,6 +21,15 @@ function observeContinueWatching(configuration, createReader) {
 		globalThis.webkit?.messageHandlers?.[
 			'continueWatching_' + configuration.id
 		];
+	const emptyConfirmationDelay =
+		Number.isFinite(configuration.emptyConfirmationDelayMs) &&
+		configuration.emptyConfirmationDelayMs >= 0
+			? configuration.emptyConfirmationDelayMs
+			: 2000;
+	const scanDelay =
+		Number.isFinite(configuration.scanDelayMs) && configuration.scanDelayMs >= 0
+			? configuration.scanDelayMs
+			: 500;
 	let previousSnapshot;
 	let previousDiagnostics;
 	let pending = false;
@@ -232,7 +241,7 @@ function observeContinueWatching(configuration, createReader) {
 					emptyTimer = setTimeout(() => {
 						emptyTimer = undefined;
 						scan();
-					}, 2000);
+					}, emptyConfirmationDelay);
 					diagnose('Waiting to confirm the missing Continue Watching section');
 
 					return;
@@ -276,7 +285,7 @@ function observeContinueWatching(configuration, createReader) {
 		}
 
 		pending = true;
-		setTimeout(scan, 500);
+		setTimeout(scan, scanDelay);
 	};
 	const readQueue = createReader(schedule, setProfileID, publishProfileQueue);
 

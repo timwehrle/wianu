@@ -2,31 +2,17 @@ import {
 	WEEKLY_ADMIN_PASSWORD_HASH,
 	WEEKLY_SESSION_SECRET
 } from '$app/env/private';
-import {
-	createHmac,
-	scrypt as scryptCallback,
-	timingSafeEqual
-} from 'node:crypto';
-import { promisify } from 'node:util';
 import type { Cookies } from '@sveltejs/kit';
+import {
+	ADMIN_SESSION_SECONDS,
+	createSessionToken,
+	verifyPasswordHash,
+	verifySessionToken
+} from './admin-session';
 import { LoginAttempts } from './login-attempts';
 
 const cookieName = 'wianu_admin';
-const sessionSeconds = 12 * 60 * 60;
 const attempts = new LoginAttempts();
-const scrypt = promisify(scryptCallback);
-
-function signature(
-	value: string,
-	secret: string,
-	passwordHash: string
-): string {
-	return createHmac('sha256', secret)
-		.update(value)
-		.update('\0')
-		.update(passwordHash)
-		.digest('hex');
-}
 
 export async function checkPassword(
 	password: string,
@@ -44,18 +30,7 @@ export async function checkPassword(
 
 	try {
 		if (storedHash && secret) {
-			const parts = storedHash.split(':');
-
-			if (parts.length === 3 && parts[0] === 'scrypt') {
-				const salt = Buffer.from(parts[1], 'base64url');
-				const expected = Buffer.from(parts[2], 'base64url');
-
-				if (salt.length === 16 && expected.length === 32) {
-					const actual = (await scrypt(password, salt, 32)) as Buffer;
-
-					valid = timingSafeEqual(actual, expected);
-				}
-			}
+			valid = await verifyPasswordHash(password, storedHash);
 		}
 
 		return valid;
@@ -73,26 +48,7 @@ export function isAdmin(cookies: Cookies): boolean {
 		return false;
 	}
 
-	const [expiry, mac] = token.split('.');
-
-	if (!/^\d+$/.test(expiry ?? '') || !/^[a-f0-9]{64}$/.test(mac ?? '')) {
-		return false;
-	}
-
-	const expiryTime = Number(expiry);
-
-	if (
-		!Number.isSafeInteger(expiryTime) ||
-		expiryTime < Date.now() ||
-		expiryTime > Date.now() + sessionSeconds * 1000
-	) {
-		return false;
-	}
-
-	return timingSafeEqual(
-		Buffer.from(mac, 'hex'),
-		Buffer.from(signature(expiry, secret, passwordHash), 'hex')
-	);
+	return verifySessionToken(token, secret, passwordHash);
 }
 
 export function signIn(cookies: Cookies, secure: boolean): void {
@@ -103,19 +59,13 @@ export function signIn(cookies: Cookies, secure: boolean): void {
 		throw new Error('Weekly admin authentication is not configured');
 	}
 
-	const expiry = String(Date.now() + sessionSeconds * 1000);
-
-	cookies.set(
-		cookieName,
-		`${expiry}.${signature(expiry, secret, passwordHash)}`,
-		{
-			path: '/',
-			httpOnly: true,
-			secure,
-			sameSite: 'strict',
-			maxAge: sessionSeconds
-		}
-	);
+	cookies.set(cookieName, createSessionToken(secret, passwordHash), {
+		path: '/',
+		httpOnly: true,
+		secure,
+		sameSite: 'strict',
+		maxAge: ADMIN_SESSION_SECONDS
+	});
 }
 
 export function signOut(cookies: Cookies): void {

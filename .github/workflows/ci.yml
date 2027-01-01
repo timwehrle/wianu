@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SCHEME: Wianu
@@ -25,16 +25,41 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
-      macos: ${{ steps.paths.outputs.macos == 'true' || steps.paths.outputs.shared == 'true' }}
-      website: ${{ steps.paths.outputs.website == 'true' || steps.paths.outputs.shared == 'true' }}
-      workflows: ${{ steps.paths.outputs.workflows }}
+      macos: ${{ steps.duplicate.outputs.skip != 'true' && (steps.paths.outputs.macos == 'true' || steps.paths.outputs.shared == 'true') }}
+      website: ${{ steps.duplicate.outputs.skip != 'true' && (steps.paths.outputs.website == 'true' || steps.paths.outputs.shared == 'true') }}
+      workflows: ${{ steps.duplicate.outputs.skip != 'true' && steps.paths.outputs.workflows == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: github.event_name == 'push'
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Check if PR already tested this tree
+        id: duplicate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree_sha=$(git rev-parse 'HEAD^{tree}')
+          pr_json=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" --jq '[.[] | select(.merged_at != null)] | .[0] // empty')
+          if [[ -n "$pr_json" ]]; then
+            pr_number=$(jq -r '.number' <<< "$pr_json")
+            pr_head=$(jq -r '.head.sha' <<< "$pr_json")
+            pr_tree=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${pr_head}" --jq '.commit.tree.sha' 2>/dev/null || true)
+            if [[ "$pr_tree" == "$tree_sha" ]]; then
+              passed=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${pr_head}&status=completed" \
+                --jq '[.workflow_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
+              if [[ "$passed" -gt 0 ]]; then
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "Skipping duplicate CI on main: tree \`${tree_sha:0:12}\` already passed CI on PR #${pr_number} (\`${pr_head:0:12}\`)." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: paths
@@ -64,7 +89,9 @@ jobs:
             workflows:
               - '.github/workflows/**'
               - '.github/actions/**'
+              - '.github/scripts/**'
               - '.github/actionlint.yaml'
+              - 'Scripts/*.sh'
 
   workflows:
     name: Workflow lint
@@ -77,6 +104,8 @@ jobs:
         with:
           persist-credentials: false
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
+      - name: Lint shell scripts
+        run: shellcheck Scripts/create-dmg.sh Scripts/demo.sh .github/scripts/website-release.sh .github/scripts/xcode-log.sh
 
   website:
     name: Website checks
@@ -138,9 +167,17 @@ jobs:
           xcodebuild -version
 
       - name: Install Swift tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          HOMEBREW_NO_ENV_HINTS: '1'
         run: |
-          brew update
-          brew install swiftformat swiftlint
+          missing=()
+          command -v swiftformat >/dev/null || missing+=(swiftformat)
+          command -v swiftlint >/dev/null || missing+=(swiftlint)
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            brew install "${missing[@]}"
+          fi
           swiftformat --version
           swiftlint version
 
@@ -178,13 +215,19 @@ jobs:
           path: .build/SourcePackages
           key: ${{ runner.os }}-${{ runner.arch }}-swift-packages-${{ hashFiles('Wianu.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
+      - name: Cache SDK explicit modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: DerivedData/SDKExplicitPrecompiledModules
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-sdk-modules-v1
+
       - name: Cache compilation results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: DerivedData/CompilationCache.noindex
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-compilation-v1-${{ github.sha }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-compilation-v2-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-compilation-v1-
+            ${{ runner.os }}-${{ runner.arch }}-xcode-${{ steps.xcode.outputs.build }}-compilation-v2-
 
       - name: Build for testing
         id: build
@@ -201,36 +244,31 @@ jobs:
             -showBuildTimingSummary \
             COMPILATION_CACHE_ENABLE_CACHING=YES \
             COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES \
+            SWIFT_ENABLE_BATCH_MODE=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=YES \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM=""
 
-      - name: Run unit tests
+      - name: Run tests
         run: |
-          bash .github/scripts/xcode-log.sh Unit make unit \
-            TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/Unit.xcresult"
-
-      - name: Run WebKit integration tests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          bash .github/scripts/xcode-log.sh WebKit make webkit \
-            TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/WebKit.xcresult"
+          bash .github/scripts/xcode-log.sh Tests make test \
+            TEST_OPTIONS="-clonedSourcePackagesDirPath .build/SourcePackages -resultBundlePath $RUNNER_TEMP/Tests.xcresult"
 
       - name: Summarize test results
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          for group in Unit WebKit; do
-            bundle="$RUNNER_TEMP/$group.xcresult"
-            test -d "$bundle"
-            xcrun xcresulttool get test-results summary --path "$bundle" |
-              jq -er --arg group "$group" '
-                if .totalTestCount == 0 then error("No tests ran for " + $group) else
-                "### \($group) — \(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped",
-                (.testFailures[] | "- \(.testName) — \(.failureText)")
-                end' >> "$GITHUB_STEP_SUMMARY"
-          done
+          bundle="$RUNNER_TEMP/Tests.xcresult"
+          test -d "$bundle"
+          xcrun xcresulttool get test-results summary --path "$bundle" |
+            jq -er '
+              if .totalTestCount == 0 then error("No tests ran") else
+              "### Tests — \(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped",
+              (.testFailures[] | "- \(.testName) — \(.failureText)")
+              end' >> "$GITHUB_STEP_SUMMARY"
+          xcrun xcresulttool get test-results tests --path "$bundle" |
+            jq -e 'any(.. | objects; .name? == "WebKitIntegrationTests")' >/dev/null
 
       - name: Upload test results
         if: always()
@@ -238,10 +276,8 @@ jobs:
         with:
           name: test-results
           path: |
-            ${{ runner.temp }}/Unit.xcresult
-            ${{ runner.temp }}/WebKit.xcresult
+            ${{ runner.temp }}/Tests.xcresult
             ${{ runner.temp }}/Build.log
-            ${{ runner.temp }}/Unit.log
-            ${{ runner.temp }}/WebKit.log
+            ${{ runner.temp }}/Tests.log
           if-no-files-found: ignore
           retention-days: 7

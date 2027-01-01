@@ -107,10 +107,10 @@ final class ContinueWatchingController: NSObject, WKScriptMessageHandler, Identi
         }
     }
 
-    func install(in controller: WKUserContentController) {
+    func install(in controller: WKUserContentController, script: String? = nil) {
         controller.add(self, contentWorld: .page, name: handlerName)
         controller.addUserScript(WKUserScript(
-            source: adapter.observerScript,
+            source: script ?? adapter.observerScript,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: .page

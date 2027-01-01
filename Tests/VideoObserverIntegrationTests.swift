@@ -4,7 +4,6 @@ import WebKit
 @testable import Wianu
 
 /// Keep simultaneous WebKit process launches from starving main-actor tests on CI.
-@Suite(.serialized)
 struct WebKitIntegrationTests {}
 
 extension WebKitIntegrationTests {
@@ -221,7 +220,7 @@ func waitForWebKit(
     let deadline = ContinuousClock.now + .seconds(20)
     while try await !condition() {
         try #require(ContinuousClock.now < deadline, "WebKit condition timed out", sourceLocation: sourceLocation)
-        try await Task.sleep(for: .milliseconds(20))
+        try await Task.sleep(for: .milliseconds(10))
     }
 }
 
@@ -237,10 +236,12 @@ final class VideoObserverFixture {
         pages: [String: String],
         host: String = "www.netflix.com",
         pageScript: String? = nil,
-        adapter: ContinueWatchingAdapter? = nil
+        adapter: ContinueWatchingAdapter? = nil,
+        emptyConfirmationDelayMs: Int = 250
     ) {
+        let resolvedAdapter = adapter ?? .hboMax
         self.host = host
-        continueWatchingQueue = ContinueWatchingController(adapter: adapter ?? .hboMax)
+        continueWatchingQueue = ContinueWatchingController(adapter: resolvedAdapter)
 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
@@ -261,7 +262,14 @@ final class VideoObserverFixture {
             ))
         }
 
-        continueWatchingQueue.install(in: configuration.userContentController)
+        continueWatchingQueue.install(
+            in: configuration.userContentController,
+            script: ContinueWatchingScripts.source(
+                for: resolvedAdapter,
+                emptyConfirmationDelayMs: emptyConfirmationDelayMs,
+                scanDelayMs: 30
+            )
+        )
         diagnostics.install(in: configuration.userContentController)
         configuration.setURLSchemeHandler(FixturePages(pages: pages), forURLScheme: "wianu-test")
 

@@ -356,7 +356,7 @@ extension WebKitIntegrationTests {
             let fixture = VideoObserverFixture(pages: ["/de-de/home": """
             <script>
             fetch('\(endpoint)').then(r => r.text()).then(() => {
-                setTimeout(() => document.title = 'Response processed', 750);
+                setTimeout(() => document.title = 'Response processed', 100);
             });
             </script>
             """], host: "www.disneyplus.com", pageScript: """
@@ -408,7 +408,7 @@ extension WebKitIntegrationTests {
             const newer = fetch('\(Self.endpoint)');
             releaseOlder();
             Promise.all([older, newer]).then(() => {
-                setTimeout(() => document.title = 'Responses processed', 750);
+                setTimeout(() => document.title = 'Responses processed', 100);
             });
             </script>
             """], host: "www.disneyplus.com", pageScript: """
@@ -439,7 +439,7 @@ extension WebKitIntegrationTests {
             let fixture = VideoObserverFixture(pages: ["/de-de/home": """
             <script>
             const pending = fetch('\(Self.endpoint)');
-            pending.then(() => setTimeout(() => document.title = 'Response processed', 750));
+            pending.then(() => setTimeout(() => document.title = 'Response processed', 100));
             </script>
             """], host: "www.disneyplus.com", pageScript: """
             const payload = \(Self.payload);
