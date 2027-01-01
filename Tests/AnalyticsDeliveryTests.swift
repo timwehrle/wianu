@@ -91,17 +91,31 @@ struct AnalyticsDeliveryTests {
     }
 
     @Test(arguments: [true, false, nil] as [Bool?])
-    func `legacy settings never imply consent and a decline suppresses the invitation`(legacy: Bool?) throws {
+    func `only users without a saved analytics choice receive the invitation`(legacy: Bool?) throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
         defaults.set(legacy, forKey: "anonymousUsageAnalyticsEnabled")
         defaults.set("previous installation", forKey: "anonymousUsageAnalyticsDistinctID")
-        #expect(AnalyticsPreference.prepare(in: defaults, existingUser: true) == (legacy != false))
-        #expect(!AnalyticsPreference.isEnabled(in: defaults))
+        #expect(AnalyticsPreference.prepare(in: defaults, existingUser: true) == (legacy == nil))
+        #expect(AnalyticsPreference.isEnabled(in: defaults) == (legacy == true))
+        #expect(defaults.object(forKey: "anonymousUsageAnalyticsEnabled") == nil)
         #expect(defaults.object(forKey: "anonymousUsageAnalyticsDistinctID") == nil)
         #expect(!AnalyticsPreference.prepare(in: defaults, existingUser: true))
+        #expect(AnalyticsPreference.isEnabled(in: defaults) == (legacy == true))
+    }
+
+    @Test(arguments: [true, false])
+    func `a newer analytics choice takes precedence over a legacy choice`(enabled: Bool) throws {
+        let fixture = try AnalyticsAppFixture()
+        defer { fixture.cleanup() }
+        fixture.model.setAnalyticsEnabled(enabled)
+        fixture.defaults.set(!enabled, forKey: "anonymousUsageAnalyticsEnabled")
+
+        #expect(!AnalyticsPreference.prepare(in: fixture.defaults, existingUser: true))
+        #expect(AnalyticsPreference.isEnabled(in: fixture.defaults) == enabled)
+        #expect(fixture.defaults.object(forKey: "anonymousUsageAnalyticsEnabled") == nil)
     }
 
     @Test func `only one window presents the invitation and dismissing it leaves sharing off`() throws {

@@ -11,14 +11,18 @@ struct AnalyticsInvitationView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 10) {
-                Text("Share usage analytics?")
+                Text("Help improve Wianu")
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
 
-                Text("Help improve Wianu by sharing which features and streaming services you use.")
+                Text(
+                    "Wianu is free and open source. Sharing which features and streaming services you use "
+                        + "helps me decide what to improve next."
+                )
 
                 Text(
-                    "Analytics exclude your searches, watchlist, and viewing history. You can change this in Settings."
+                    "Analytics never include your search terms, watchlist contents, or viewing history. "
+                        + "You can turn sharing off in Settings."
                 )
                 .foregroundStyle(.secondary)
 

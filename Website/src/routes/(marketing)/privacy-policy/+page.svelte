@@ -76,6 +76,11 @@
 			choice is separate.
 		</p>
 		<p>
+			If you turned on sharing yourself in an older version, Wianu keeps that
+			choice when switching to TelemetryDeck. The old default does not carry
+			over.
+		</p>
+		<p>
 			If you opt in, Wianu uses TelemetryDeck to see which features and
 			streaming services people use and where links or imports fail. This
 			includes choices you make during setup and whether you look for movies or
@@ -101,11 +106,11 @@
 			receives your IP address when you connect.
 		</p>
 		<p>
-			We host Umami at <code>analytics.timwehrle.de</code> in Germany for the website.
-			Older Mac app versions use this server with analytics on by default unless you
-			turn sharing off. Our server receives your IP address. Umami uses it to estimate
-			location and does not store the raw address in its analytics database. Server
-			logs may include it. Umami records remain until we delete them manually.
+			The website and older Mac app versions use Umami. In those app versions,
+			analytics are on by default unless you turn sharing off. Umami processes
+			your IP address in Germany to estimate your location. It does not store
+			the raw address in its analytics database, though server logs may include
+			it. Umami records remain until we delete them manually.
 		</p>
 	</section>
 	<section>

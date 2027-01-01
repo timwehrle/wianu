@@ -175,7 +175,8 @@ enum AnalyticsPreference {
 
     static func prepare(in defaults: UserDefaults, existingUser: Bool) -> Bool {
         let legacyKey = "anonymousUsageAnalyticsEnabled"
-        let declined = defaults.object(forKey: legacyKey) != nil && !defaults.bool(forKey: legacyKey)
+        // The old app defaulted to on without saving a value. Only migrate a saved choice.
+        let legacyChoice = defaults.object(forKey: legacyKey) as? Bool
         for key in [
             legacyKey,
             "anonymousUsageAnalyticsDistinctID",
@@ -187,9 +188,9 @@ enum AnalyticsPreference {
 
         guard defaults.object(forKey: enabledKey) == nil else { return false }
 
-        // Record that the invitation has been offered, even if the window closes.
-        defaults.set(false, forKey: enabledKey)
-        return existingUser && !declined
+        // Persist the default before presenting so closing the window won't trigger another invitation.
+        defaults.set(legacyChoice ?? false, forKey: enabledKey)
+        return existingUser && legacyChoice == nil
     }
 }
 
