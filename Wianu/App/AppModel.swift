@@ -56,7 +56,11 @@ final class AppModel {
     private(set) var navigationRequest: NavigationRequest?
     @ObservationIgnored private var providerTask: Task<Void, Never>?
     var providerLinkUnavailable = false
-    private var isSettingsOpen = false
+    enum AnalyticsInvitation: Equatable {
+        case none, pending, presented(UUID), dismissed
+    }
+
+    private(set) var analyticsInvitation = AnalyticsInvitation.none
     @ObservationIgnored
     private let userDefaults: UserDefaults
     @ObservationIgnored
@@ -108,11 +112,7 @@ final class AppModel {
         siteStore = SiteStore()
         watchlistStore = WatchlistStore()
         userDefaults = .standard
-        #if DEBUG
-            let analytics = DisabledAnalyticsTracker()
-        #else
-            let analytics = AnalyticsClient(userDefaults: userDefaults)
-        #endif
+        let analytics = AnalyticsClient()
         self.analytics = analytics
         let client = TMDBClient()
         mediaIdentification = MediaIdentificationCoordinator(
@@ -122,11 +122,12 @@ final class AppModel {
         tmdbClient = client
         tmdbSearch = TMDBSearchModel(
             client: client,
-            userDefaults: userDefaults
+            userDefaults: userDefaults,
+            analytics: analytics
         )
         restoreSelection()
-        analytics.track(.appLaunched)
-        trackSelectedPage()
+        prepareAnalyticsInvitation()
+        analytics.setEnabled(AnalyticsPreference.isEnabled(in: userDefaults))
     }
 
     init(
@@ -149,11 +150,10 @@ final class AppModel {
         self.tmdbClient = tmdbClient
         tmdbSearch = TMDBSearchModel(
             client: tmdbClient,
-            userDefaults: userDefaults
+            userDefaults: userDefaults,
+            analytics: analytics
         )
         restoreSelection()
-        analytics.track(.appLaunched)
-        trackSelectedPage()
     }
 }
 
@@ -186,61 +186,33 @@ extension AppModel {
     func search(_ query: String, in site: SavedSite) {
         guard let searchURL = site.searchURL(for: query) else { return }
 
-        select(.site(site.id))
+        select(.site(site.id), source: .search)
         navigate(to: searchURL)
     }
 
     func openDeepLink(_ url: URL) {
         guard let link = MediaDeepLink(url: url) else { return }
 
-        showCommandPalette(query: tmdbSearch.query)
+        showCommandPalette(query: tmdbSearch.query, source: .deepLink)
         tmdbSearch.openMedia(id: link.id, type: link.mediaType)
     }
 
-    func showCommandPalette(query: String? = nil) {
+    func showCommandPalette(query: String? = nil, source: DiscoverySource = .search) {
         providerTask?.cancel()
-        let wasPresented = isCommandPalettePresented
 
-        tmdbSearch.update(query: query ?? "", scope: nil)
+        tmdbSearch.update(query: query ?? "", source: source)
         isCommandPalettePresented = true
         tmdbSearch.requestFocus()
-        if !wasPresented {
-            analytics.pageview(.search)
-            analytics.track(.searchOpened)
-        }
-    }
-
-    func onboardingStarted(source: OnboardingSource) {
-        trackOnboarding(.onboardingStarted, source: source)
-    }
-
-    func onboardingServicesOpened(source: OnboardingSource) {
-        trackOnboarding(.onboardingServicesOpened, source: source)
     }
 
     func onboardingSkipped(source: OnboardingSource, step: OnboardingStep) {
-        trackOnboarding(.onboardingSkipped, source: source, properties: ["step": step.rawValue])
+        analytics.track(.onboardingSkipped(source, step))
     }
 
     func onboardingCompleted(source: OnboardingSource, servicesAddedCount: Int) {
         guard servicesAddedCount > 0, siteStore.persistenceError == nil else { return }
 
-        trackOnboarding(
-            .onboardingCompleted,
-            source: source,
-            properties: ["services_added_count": String(servicesAddedCount)]
-        )
-    }
-
-    private func trackOnboarding(
-        _ event: AnalyticsEvent,
-        source: OnboardingSource,
-        properties: [String: String] = [:]
-    ) {
-        analytics.track(event, properties: properties.merging([
-            "source": source.rawValue,
-            "onboarding_version": "1"
-        ]) { _, value in value })
+        analytics.track(.onboardingCompleted(source, servicesAddedCount))
     }
 
     func supportPromptShown() {
@@ -248,11 +220,11 @@ extension AppModel {
     }
 
     func supportPromptClicked() {
-        analytics.track(.supportPromptClicked)
+        analytics.track(.supportPromptResponded(.support))
     }
 
     func supportPromptDismissed(permanently: Bool) {
-        analytics.track(permanently ? .supportPromptDontAskAgain : .supportPromptDismissed)
+        analytics.track(.supportPromptResponded(permanently ? .neverAskAgain : .dismiss))
     }
 
     func dismissSupportPromptIfPresented(_ prompt: SupportPromptModel, in windowID: UUID) {
@@ -262,78 +234,56 @@ extension AppModel {
         prompt.dismiss(in: windowID)
     }
 
-    func settingsOpened() {
-        guard !isSettingsOpen else { return }
-
-        isSettingsOpen = true
-        analytics.pageview(.settings)
-        analytics.track(.settingsOpened)
+    func prepareAnalyticsInvitation() {
+        if AnalyticsPreference.prepare(
+            in: userDefaults, existingUser: userDefaults.bool(forKey: "hasDismissedWelcome") || !siteStore.sites.isEmpty
+        ) {
+            analyticsInvitation = .pending
+        }
     }
 
-    func settingsClosed() {
-        guard isSettingsOpen else { return }
+    func presentAnalyticsInvitation(in windowID: UUID) {
+        guard analyticsInvitation == .pending else { return }
 
-        isSettingsOpen = false
-        if isCommandPalettePresented {
-            analytics.pageview(.search)
-        } else {
-            trackSelectedPage()
-        }
+        analyticsInvitation = .presented(windowID)
+    }
+
+    func dismissAnalyticsInvitation(in windowID: UUID) {
+        guard analyticsInvitation == .presented(windowID) else { return }
+
+        analyticsInvitation = .dismissed
     }
 
     func setAnalyticsEnabled(_ enabled: Bool) {
+        if analyticsInvitation != .none {
+            analyticsInvitation = .dismissed
+        }
+        userDefaults.set(enabled, forKey: AnalyticsPreference.enabledKey)
         analytics.setEnabled(enabled)
     }
 
-    private func trackSelectedPage() {
-        switch selection {
-        case .home: analytics.pageview(.home)
-        case .whatToWatch: analytics.pageview(.whatToWatch)
-        case .site where navigationRequest != nil: analytics.pageview(.service)
-        case .continueWatching where navigationRequest != nil: analytics.pageview(.continueWatching)
-        case .watchlistItem: analytics.pageview(.watchlist)
-        default: break
-        }
-    }
-
-    func whatToWatchRecommendationsRequested(mood: WatchMood, type: TMDBMediaType) {
-        analytics.track(
-            .whatToWatchRecommendationsRequested,
-            properties: ["mood": mood.analyticsValue, "media_type": type.rawValue]
-        )
-    }
-
     func whatToWatchRecommendationsCompleted(
-        mood: WatchMood,
-        type: TMDBMediaType,
-        outcome: WhatToWatchRecommendationOutcome
+        kind: WatchSearchKind, type: TMDBMediaType, outcome: WhatToWatchRecommendationOutcome
     ) {
-        analytics.track(.whatToWatchRecommendationsCompleted, properties: [
-            "mood": mood.analyticsValue, "media_type": type.rawValue, "outcome": outcome.rawValue
-        ])
+        guard kind == .initial else { return }
+
+        analytics.track(.recommendations(type, outcome))
     }
 
-    func whatToWatchRefreshed() {
-        analytics.track(.whatToWatchRefreshed)
+    func whatToWatchRefreshed(type: TMDBMediaType) {
+        analytics.track(.refreshed(type))
     }
 
     func openWhatToWatchSuggestion(_ media: TMDBMediaResult) {
-        analytics.track(.whatToWatchSuggestionOpened, properties: ["media_type": media.mediaType.rawValue])
-        showCommandPalette(query: media.title)
+        showCommandPalette(query: media.title, source: .whatToWatch)
         tmdbSearch.select(media)
     }
 
-    func updateCheckStarted() {
-        analytics.track(.updateCheckStarted)
-    }
-
     @discardableResult
-    func addSite(_ draft: SiteDraft) -> Bool {
+    func addSite(_ draft: SiteDraft, onboarding: Bool = false) -> Bool {
         guard siteStore.addSite(draft) else { return false }
 
-        analytics.track(.siteAdded, properties: serviceProperties(
-            url: draft.validatedValues?.url, providers: draft.tmdbProviders
-        ))
+        analytics.track(.serviceAdded(AnalyticsService(draft.validatedValues?.url), onboarding ? .onboarding : .manual))
         return true
     }
 
@@ -345,22 +295,7 @@ extension AppModel {
             navigate(to: selectedSite?.url)
         }
 
-        analytics.track(.siteEdited, properties: serviceProperties(
-            url: draft.validatedValues?.url, providers: draft.tmdbProviders
-        ))
         return true
-    }
-
-    private func serviceProperties(url: URL?, providers: [TMDBProviderReference]) -> [String: String] {
-        // Recognize services locally; never send a saved name or hostname.
-        let service = AnalyticsService.name(for: url)
-        var properties = ["service": service]
-
-        if providers.count == 1, let provider = providers.first {
-            properties["provider_id"] = String(provider.id)
-        }
-
-        return properties
     }
 
     func dismissCommandPalette() {
@@ -369,24 +304,25 @@ extension AppModel {
 
         isCommandPalettePresented = false
         tmdbSearch.cancelSearch()
-        trackSelectedPage()
     }
 
     func openWeeklyPick(_ media: TMDBMediaResult) {
-        analytics.track(.weeklyPickOpened)
-        showCommandPalette(query: media.title)
+        showCommandPalette(query: media.title, source: .weeklyPick)
         tmdbSearch.select(media)
     }
 
     @discardableResult
-    func openProvider(_ provider: TMDBProvider, for media: TMDBMediaResult) -> Task<Void, Never>? {
+    func openProvider(
+        _ provider: TMDBProvider, for media: TMDBMediaResult, source: DiscoverySource? = nil
+    ) -> Task<Void, Never>? {
+        let source = source ?? tmdbSearch.selectionSource
         providerTask?.cancel()
         guard let site = site(for: provider) else {
-            analytics.track(.providerSelectionFailed, properties: ["provider_id": String(provider.id)])
+            analytics.track(.providerOpenRequested(AnalyticsService(nil), source, .unavailable))
             return nil
         }
         guard let service = site.titleService else {
-            openTitle(site.searchURL(for: media.title), in: site, provider: provider)
+            openTitle(site.searchURL(for: media.title), in: site, source: source, resolution: .searchOnly)
             return nil
         }
 
@@ -403,20 +339,26 @@ extension AppModel {
                   tmdbSearch.selectedRegion == region, tmdbSearch.selectedMedia?.mediaKey == selectedKey
             else { return }
 
-            openTitle(url ?? site.searchURL(for: media.title), in: site, provider: provider)
+            openTitle(
+                url ?? site.searchURL(for: media.title), in: site, source: source,
+                resolution: url == nil ? .searchFallback : .direct
+            )
         }
         return providerTask
     }
 
-    private func openTitle(_ url: URL?, in site: SavedSite, provider: TMDBProvider) {
+    private func openTitle(_ url: URL?, in site: SavedSite, source: DiscoverySource, resolution: ProviderResolution) {
+        analytics.track(.providerOpenRequested(
+            AnalyticsService(site.url),
+            source,
+            url == nil ? .unavailable : resolution
+        ))
         guard let url else {
-            analytics.track(.providerSelectionFailed, properties: ["provider_id": String(provider.id)])
             providerLinkUnavailable = true
             return
         }
 
-        analytics.track(.providerSelected, properties: ["provider_id": String(provider.id)])
-        select(.site(site.id))
+        select(.site(site.id), source: .provider)
         navigate(to: url)
     }
 
@@ -428,6 +370,10 @@ extension AppModel {
     }
 
     func select(_ newSelection: SidebarSelection?) {
+        select(newSelection, source: .navigation)
+    }
+
+    private func select(_ newSelection: SidebarSelection?, source: AnalyticsEvent.ServiceSource) {
         providerTask?.cancel()
         if isCommandPalettePresented { tmdbSearch.cancelSearch() }
         isCommandPalettePresented = false
@@ -439,22 +385,13 @@ extension AppModel {
         }
         navigate(to: destination(for: newSelection), intent: intent)
 
-        trackSelectedPage()
-
         switch newSelection {
-        case .home:
-            analytics.track(.homeOpened)
-        case .whatToWatch:
-            analytics.track(.whatToWatchOpened)
         case .site where navigationRequest != nil:
-            analytics.track(.siteOpened, properties: serviceProperties(
-                url: selectedSite?.url, providers: selectedSite?.tmdbProviders ?? []
-            ))
+            analytics.track(.serviceOpened(AnalyticsService(selectedSite?.url), source))
         case let .continueWatching(service, _) where navigationRequest != nil:
-            analytics.track(
-                .continueWatchingOpened,
-                properties: ["provider": service.rawValue, "status": "success"]
-            )
+            analytics.track(.continueWatchingOpened(service))
+        case .watchlistItem where navigationRequest != nil:
+            analytics.track(.watchlistItemOpened)
         default:
             break
         }
@@ -474,7 +411,9 @@ extension AppModel {
         }
 
         siteStore.deleteSite(id: site.id)
-        analytics.track(.siteDeleted)
+        if siteStore.persistenceError == nil {
+            analytics.track(.serviceRemoved(AnalyticsService(site.url)))
+        }
 
         if userDefaults.string(forKey: Self.lastSelectedSiteKey)
             == site.id.uuidString
@@ -503,8 +442,15 @@ extension AppModel {
         }
     }
 
-    func letterboxdImportSucceeded() {
-        analytics.track(.letterboxdImportSucceeded)
+    func letterboxdImportFailed(_ reason: AnalyticsEvent.ImportFailure) {
+        analytics.track(.importFailed(reason))
+    }
+
+    func importWatchlist(_ items: [WatchlistItem]) {
+        let previousCount = watchlistStore.items.count
+        watchlistStore.mergeImportedItems(items)
+        let added = watchlistStore.items.count - previousCount
+        analytics.track(watchlistStore.persistenceError == nil ? .importCompleted(added) : .importFailed(.save))
     }
 
     @discardableResult
@@ -513,14 +459,14 @@ extension AppModel {
         guard !watchlistStore.contains(media) else { return true }
         guard watchlistStore.add(media) else { return false }
 
-        analytics.track(.watchlistItemAdded)
+        analytics.track(.watchlistItemAdded(.media))
         return true
     }
 
     func addWatchlistItem(title: String, year: Int?, url: URL?) {
         let item = watchlistStore.add(title: title, year: year, url: url)
         mediaIdentification.identifyInBackground(.watchlist(item.id))
-        analytics.track(.watchlistItemAdded)
+        if watchlistStore.persistenceError == nil { analytics.track(.watchlistItemAdded(.manual)) }
     }
 
     func updateWatchlistItem(
@@ -544,7 +490,7 @@ extension AppModel {
         }
         mediaIdentification.cancel(.watchlist(item.id))
         watchlistStore.remove(id: item.id)
-        analytics.track(.watchlistItemRemoved)
+        if watchlistStore.persistenceError == nil { analytics.track(.watchlistItemRemoved) }
     }
 
     func activateSite(matching url: URL?) {
@@ -591,7 +537,7 @@ extension AppModel {
             url: url
         )
         mediaIdentification.identifyInBackground(.watchlist(item.id))
-        analytics.track(.watchlistItemAdded)
+        if watchlistStore.persistenceError == nil { analytics.track(.watchlistItemAdded(.browser)) }
     }
 
     private var selectedSiteID: SavedSite.ID? {

@@ -130,7 +130,7 @@ private struct ContinueWatchingGroup: View {
             .help(entry.episodeTitle ?? entry.title)
             .contextMenu {
                 Button("Show Details", systemImage: "info.circle") {
-                    model.showCommandPalette(query: entry.title)
+                    model.showCommandPalette(query: entry.title, source: .continueWatching)
                     model.tmdbSearch.identify(entry, service: queue.id)
                 }
             }

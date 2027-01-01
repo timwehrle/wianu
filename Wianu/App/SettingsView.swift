@@ -6,45 +6,50 @@ struct SettingsView: View {
     var body: some View {
         GeneralSettingsView(model: model)
             .frame(width: 560, height: 340)
-            .onAppear {
-                model.settingsOpened()
+    }
+}
+
+struct AnalyticsToggle: View {
+    let model: AppModel
+    @AppStorage(AnalyticsPreference.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Share usage analytics", isOn: Binding(
+                get: { enabled },
+                set: model.setAnalyticsEnabled
+            ))
+            AnalyticsExplanation()
+        }
+    }
+}
+
+struct AnalyticsExplanation: View {
+    static let privacyURL = URL(string: "https://wianu.com/privacy-policy#app-analytics")
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(
+                "Help improve Wianu by sharing which features and services you use. "
+                    + "Analytics exclude titles, search terms, playback history and URLs."
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            if let url = Self.privacyURL {
+                Link("Privacy Policy", destination: url)
+                    .font(.callout)
             }
-            .onDisappear { model.settingsClosed() }
+        }
     }
 }
 
 private struct GeneralSettingsView: View {
     let model: AppModel
 
-    @AppStorage(AnalyticsPreference.enabledKey)
-    private var analyticsEnabled = true
-
     var body: some View {
         Form {
-            Section {
-                Toggle(
-                    "Share usage analytics",
-                    isOn: Binding(
-                        get: { analyticsEnabled },
-                        set: { enabled in
-                            analyticsEnabled = enabled
-                            model.setAnalyticsEnabled(enabled)
-                        }
-                    )
-                )
-
-                Text(
-                    "On by default. Share feature usage and service choices with Wianu's "
-                        + "self-hosted analytics to help improve the app. "
-                        + "Titles, searches, playback history and streaming URLs stay private."
-                )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-
-                if let privacyURL = URL(string: "https://wianu.com/privacy-policy#app-analytics") {
-                    Link("Privacy Policy", destination: privacyURL)
-                }
-            }
+            AnalyticsToggle(model: model)
         }
         .formStyle(.grouped)
         .padding()

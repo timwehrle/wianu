@@ -194,7 +194,7 @@ struct HomeView: View {
     }
 
     private func showProviders(for media: TMDBMediaResult) {
-        model.showCommandPalette(query: media.title)
+        model.showCommandPalette(query: media.title, source: .watchlist)
         model.tmdbSearch.select(media)
     }
 

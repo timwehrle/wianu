@@ -13,7 +13,7 @@
 </svelte:head>
 
 <LegalPage title="Privacy policy">
-	<p class="mb-block text-sm text-secondary">Last updated 13 December 2026</p>
+	<p class="mb-block text-sm text-secondary">Last updated 1 January 2027</p>
 	<section>
 		<h2>Who handles your data</h2>
 		<p>
@@ -71,29 +71,41 @@
 	>
 		<h2>Mac app analytics</h2>
 		<p>
-			<strong>App analytics is on by default.</strong> To turn it off, open Settings
-			→ General and disable “Share usage analytics”. Your website choice has no effect
-			on the app.
+			<strong>App analytics are off by default.</strong> You can opt in during setup
+			or change “Share usage analytics” in Settings → General at any time. Your website
+			choice is separate.
 		</p>
 		<p>
-			To understand which features people use, we use Umami to record screens
-			visited, features used, onboarding progress, service and provider choices,
-			recommendation moods, media types and app, build and macOS versions. A
-			random ID stored on your Mac links events from the same installation.
+			If you opt in, Wianu uses TelemetryDeck to see which features and
+			streaming services people use and where links or imports fail. This
+			includes choices you make during setup and whether you look for movies or
+			TV shows.
 		</p>
 		<p>
-			Analytics events exclude titles, searches, playback history and streaming
-			URLs. Turning analytics off stops collection and clears queued events on
-			your Mac. It does not erase events already received.
+			TelemetryDeck also collects basic details about your Mac, time zone, macOS
+			version and Wianu version. It uses a random ID to count how often you use
+			the app.
+		</p>
+		<p>
+			TelemetryDeck events exclude titles, search text, watchlist contents,
+			playback history, recommendation moods and streaming URLs. Turning sharing
+			off stops collection and discards unsent events on your Mac. It does not
+			erase events already received.
 		</p>
 	</section>
 	<section>
 		<h2>Where analytics data goes</h2>
 		<p>
-			We host Umami at <code>analytics.timwehrle.de</code> in Germany for both the
-			website and the app. Our server receives your IP address. Umami uses it to estimate
+			The app sends events directly to
+			<a href="https://telemetrydeck.com/privacy/">TelemetryDeck</a>, which
+			receives your IP address when you connect.
+		</p>
+		<p>
+			We host Umami at <code>analytics.timwehrle.de</code> in Germany for the website.
+			Older Mac app versions use this server with analytics on by default unless you
+			turn sharing off. Our server receives your IP address. Umami uses it to estimate
 			location and does not store the raw address in its analytics database. Server
-			logs may include it. Analytics records remain until we delete them manually.
+			logs may include it. Umami records remain until we delete them manually.
 		</p>
 	</section>
 	<section>
