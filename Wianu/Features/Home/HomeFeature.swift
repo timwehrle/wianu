@@ -204,7 +204,7 @@ private struct HomeFeatureAvailability: View {
 
         if model.site(for: provider) != nil {
             Button {
-                model.openProvider(provider, for: media)
+                model.openProvider(provider, for: media, source: .weeklyPick)
             } label: {
                 logo
             }

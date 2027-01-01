@@ -4,6 +4,13 @@ enum WhatToWatchRecommendationOutcome: String {
     case results, empty, failure
 }
 
+enum WatchSearchKind {
+    case initial, replace, append
+
+    var replacesResults: Bool { self != .append }
+    var retry: Self { replacesResults ? .replace : .append }
+}
+
 struct WhatToWatchView: View {
     let model: AppModel
     @State private var mood: WatchMood = .any
@@ -23,8 +30,7 @@ struct WhatToWatchView: View {
         let providers: [Int]
         let filters: TMDBDiscoverFilters
         let page: Int
-        let replacesResults: Bool
-        let initialMood: WatchMood?
+        let kind: WatchSearchKind
     }
 
     private var providers: [TMDBProviderReference] {
@@ -41,19 +47,18 @@ struct WhatToWatchView: View {
                     isSearching: isLoading && results.isEmpty
                 ) {
                     clearResults()
-                    model.whatToWatchRecommendationsRequested(mood: mood, type: type)
-                    search(page: 1, initialMood: mood)
+                    search(page: 1, kind: .initial)
                 }
                 WhatToWatchResultsView(
                     model: model, results: results, page: pagination.currentPage, totalPages: pagination.totalPages,
                     isLoading: isLoading,
-                    isRefreshing: isLoading && request?.replacesResults == true && !results.isEmpty,
-                    isLoadingMore: isLoading && request?.replacesResults == false,
+                    isRefreshing: isLoading && request?.kind.replacesResults == true && !results.isEmpty,
+                    isLoadingMore: isLoading && request?.kind.replacesResults == false,
                     error: error,
                     selectedProviders: providers.filter { !excludedProviders.contains($0.id) },
                     surpriseAgain: surpriseAgain,
                     retry: retry
-                ) { search(page: $0, replacingResults: false) }
+                ) { search(page: $0, kind: .append) }
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 32)
@@ -79,26 +84,22 @@ struct WhatToWatchView: View {
                 )
                 try Task.checkCancellation()
 
-                if request.replacesResults {
+                if request.kind.replacesResults {
                     results = page.results
                 } else {
                     let existing = Set(results.map(\.id))
                     results.append(contentsOf: page.results.filter { !existing.contains($0.id) })
                 }
 
-                if let mood = request.initialMood {
-                    model.whatToWatchRecommendationsCompleted(
-                        mood: mood, type: request.type, outcome: page.results.isEmpty ? .empty : .results
-                    )
-                }
+                model.whatToWatchRecommendationsCompleted(
+                    kind: request.kind, type: request.type, outcome: page.results.isEmpty ? .empty : .results
+                )
                 pagination.record(page: page.page, totalPages: page.totalPages)
                 isLoading = false
             } catch {
                 guard !Task.isCancelled else { return }
 
-                if let mood = request.initialMood {
-                    model.whatToWatchRecommendationsCompleted(mood: mood, type: request.type, outcome: .failure)
-                }
+                model.whatToWatchRecommendationsCompleted(kind: request.kind, type: request.type, outcome: .failure)
                 self.error = error.localizedDescription
                 isLoading = false
             }
@@ -108,14 +109,14 @@ struct WhatToWatchView: View {
     private func surpriseAgain() {
         guard let nextPage = pagination.nextPage else { return }
 
-        model.whatToWatchRefreshed()
-        search(page: nextPage, replacingResults: true)
+        model.whatToWatchRefreshed(type: type)
+        search(page: nextPage, kind: .replace)
     }
 
     private func retry() {
         guard let request else { return }
 
-        search(page: request.page, replacingResults: request.replacesResults)
+        search(page: request.page, kind: request.kind.retry)
     }
 
     private func clearResults() {
@@ -126,12 +127,12 @@ struct WhatToWatchView: View {
         isLoading = false
     }
 
-    private func search(page: Int, replacingResults: Bool = true, initialMood: WatchMood? = nil) {
+    private func search(page: Int, kind: WatchSearchKind) {
         request = SearchRequest(
             type: type, region: model.tmdbSearch.selectedRegion,
             providers: providers.filter { !excludedProviders.contains($0.id) }.map(\.id).sorted(),
             filters: mood.filters(for: type, runtime: type == .movie && runtime > 0 ? runtime : nil),
-            page: page, replacesResults: replacingResults, initialMood: initialMood
+            page: page, kind: kind
         )
     }
 }

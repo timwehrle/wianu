@@ -9,6 +9,7 @@ final class TMDBSearchModel {
     private(set) var providerNames: [TMDBMediaResult.MediaKey: String] = [:]
     private(set) var results: [TMDBMediaResult] = []
     private(set) var mediaLink: MediaDeepLink?
+    private(set) var selectionSource: DiscoverySource = .search
     private(set) var selectedMedia: TMDBMediaResult?
     private(set) var availability: TMDBWatchAvailability?
     private(set) var regions: [TMDBRegion] = []
@@ -21,6 +22,7 @@ final class TMDBSearchModel {
     private(set) var focusRequest = 0
     private(set) var selectedRegion: String
 
+    @ObservationIgnored private let analytics: any AnalyticsTracking
     @ObservationIgnored private let client: TMDBClient
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private var searchTask: Task<Void, Never>?
@@ -37,7 +39,12 @@ final class TMDBSearchModel {
     private static let regionKey = "tmdbRegion"
     private static let hasSelectedRegionKey = "hasSelectedTMDBRegion"
 
-    init(client: TMDBClient, userDefaults: UserDefaults) {
+    init(
+        client: TMDBClient,
+        userDefaults: UserDefaults,
+        analytics: any AnalyticsTracking = DisabledAnalyticsTracker()
+    ) {
+        self.analytics = analytics
         self.client = client
         self.userDefaults = userDefaults
         let systemRegion = Locale.current.region?.identifier ?? "US"
@@ -91,7 +98,8 @@ final class TMDBSearchModel {
         }
     }
 
-    func update(query: String, scope: ProviderScope? = nil) {
+    func update(query: String, scope: ProviderScope? = nil, source: DiscoverySource = .search) {
+        selectionSource = source
         self.scope = scope
         self.query = query
         restartSearch()
@@ -162,6 +170,7 @@ final class TMDBSearchModel {
     }
 
     func select(_ media: TMDBMediaResult) {
+        analytics.track(.detailsOpened(selectionSource, media.mediaType))
         mediaLink = nil
         selectedMedia = media
         loadAvailability()
@@ -181,6 +190,7 @@ final class TMDBSearchModel {
     func identify(_ entry: ContinueWatchingEntry, service: ContinueWatchingService) {
         guard let id = service.titleID(for: entry) else { return }
 
+        selectionSource = .continueWatching
         cancelRequests()
         isSearching = true
         searchTask = Task {
@@ -245,6 +255,9 @@ final class TMDBSearchModel {
 
         guard !Task.isCancelled else { return }
 
+        if page == 1, !query.isEmpty, selectedMedia == nil, selectionSource == .search {
+            analytics.track(.searchPerformed(count: results.count, failed: searchError != nil))
+        }
         isSearching = false
         isLoadingMore = false
     }

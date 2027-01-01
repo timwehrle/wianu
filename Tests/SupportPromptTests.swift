@@ -43,7 +43,7 @@ struct SupportPromptTests {
         fixture.model.dismissSupportPromptIfPresented(prompt, in: window)
 
         #expect(prompt.presentingWindowID == nil)
-        #expect(fixture.tracker.events == [.appLaunched, .supportPromptDismissed])
+        #expect(fixture.tracker.events == [.supportPromptResponded(.dismiss)])
     }
 
     @Test

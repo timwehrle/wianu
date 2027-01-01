@@ -8,9 +8,11 @@ final class LetterboxdImportModel {
     private(set) var currentTitle = ""
     private(set) var entries: [ImportReviewEntry] = []
     private(set) var skippedCount = 0
+    private(set) var failed = false
     private(set) var message: String?
 
     func load(from url: URL, existingItems: [WatchlistItem], client: TMDBClient) async {
+        failed = false
         let hasAccess = url.startAccessingSecurityScopedResource()
 
         defer {
@@ -56,6 +58,7 @@ final class LetterboxdImportModel {
             entries = []
 
             if !LetterboxdMatcher.isCancellation(error) {
+                failed = true
                 message = error.localizedDescription
             }
         }

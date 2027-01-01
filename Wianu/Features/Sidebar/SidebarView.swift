@@ -75,6 +75,7 @@ struct SidebarView: View {
                     client: model.tmdbClient
                 ) { result in
                     if result.entries.isEmpty {
+                        if result.failed { model.letterboxdImportFailed(.processing) }
                         importMessage = result.message
                     } else {
                         pendingReview = result
@@ -214,7 +215,7 @@ struct SidebarView: View {
         }
         Divider()
         Button("Find Providers") {
-            model.showCommandPalette(query: item.title)
+            model.showCommandPalette(query: item.title, source: .watchlist)
         }
 
         Divider()
@@ -245,14 +246,14 @@ struct SidebarView: View {
 
         case let .failure(error):
             if (error as? CocoaError)?.code != .userCancelled {
+                model.letterboxdImportFailed(.read)
                 importMessage = error.localizedDescription
             }
         }
     }
 
     private func completeImport(_ items: [WatchlistItem]) {
-        model.watchlistStore.mergeImportedItems(items)
-        model.letterboxdImportSucceeded()
+        model.importWatchlist(items)
         importMessage = model.watchlistStore.persistenceError
             ?? "Imported \(items.count) films. \(items.filter { $0.tmdbID != nil }.count) matched to TMDB."
     }

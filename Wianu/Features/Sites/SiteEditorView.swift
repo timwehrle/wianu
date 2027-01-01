@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SiteEditorView: View {
     enum Mode {
-        case add
+        case add(onboarding: Bool)
         case edit(SavedSite)
 
         var title: LocalizedStringKey {
@@ -149,8 +149,8 @@ struct SiteEditorView: View {
 
     private func save() {
         switch mode {
-        case .add:
-            guard model.addSite(draft) else { return }
+        case let .add(onboarding):
+            guard model.addSite(draft, onboarding: onboarding) else { return }
 
         case let .edit(site):
             guard model.updateSite(site, with: draft) else { return }

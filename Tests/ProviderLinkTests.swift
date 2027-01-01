@@ -34,7 +34,8 @@ struct ProviderLinkTests {
     private let netflix = TMDBProvider(id: 8, name: "Netflix", logoPath: nil)
 
     private func withModel(
-        session: ProviderSession, perform: (AppModel, UserDefaults) async -> Void
+        session: ProviderSession, tracker: RecordingAnalyticsTracker? = nil,
+        perform: (AppModel, UserDefaults) async -> Void
     ) async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let suite = UUID().uuidString
@@ -54,7 +55,7 @@ struct ProviderLinkTests {
             watchlistStore: WatchlistStore(fileStore: JSONFileStore(
                 fileName: "watchlist.json", folderName: "Tests", baseDirectory: directory
             )),
-            userDefaults: defaults, tmdbClient: TMDBClient(session: session)
+            userDefaults: defaults, tmdbClient: TMDBClient(session: session), analytics: tracker
         )
         await perform(model, defaults)
     }
@@ -65,22 +66,42 @@ struct ProviderLinkTests {
         ("{}", "search?q=Test")
     ])
     func `provider selection opens a valid title or searches by name`(json: String, path: String) async throws {
-        try await withModel(session: ProviderSession(json)) { model, _ in
-            await model.openProvider(netflix, for: movie)?.value
+        let tracker = RecordingAnalyticsTracker()
+        try await withModel(session: ProviderSession(json), tracker: tracker) { model, _ in
+            await model.openProvider(netflix, for: movie, source: .weeklyPick)?.value
+            #expect(tracker.events.first?.signal.name == "Provider.openRequested")
+            #expect(tracker.properties.first == [
+                "source": "weeklyPick", "service": "netflix",
+                "resolution": path.hasPrefix("title/") ? "direct" : "searchFallback"
+            ])
             #expect(model.destinationURL?.absoluteString == "https://www.netflix.com/" + path)
+        }
+    }
+
+    @Test func `completed searches exclude text and ignore prefilled discovery queries`() async throws {
+        let tracker = RecordingAnalyticsTracker()
+        try await withModel(session: ProviderSession("{}"), tracker: tracker) { model, _ in
+            model.openWeeklyPick(movie)
+            await model.tmdbSearch.waitForCurrentSearch()
+            model.tmdbSearch.update(query: "Private search")
+            await model.tmdbSearch.waitForCurrentSearch()
+            #expect(tracker.events == [.detailsOpened(.weeklyPick, .movie), .searchPerformed(count: 0, failed: false)])
+            #expect(tracker.properties.last == ["outcome": "empty", "resultCount": "0"])
         }
     }
 
     @Test func `analytics opt-out omits the provider and still opens the title`() async throws {
         let session = ProviderSession(#"{"netflix":["80057281"]}"#)
-        try await withModel(session: session) { model, defaults in
+        try await withModel(session: session) { model, _ in
             await model.openProvider(netflix, for: movie)?.value
-            defaults.set(false, forKey: AnalyticsPreference.enabledKey)
+            model.setAnalyticsEnabled(true)
+            await model.openProvider(netflix, for: movie)?.value
+            model.setAnalyticsEnabled(false)
             model.select(.home)
             await model.openProvider(netflix, for: movie)?.value
 
             let lookups = await session.requests.compactMap(\.url).filter { $0.path == "/v1/identifiers/movie/42" }
-            #expect(lookups.map(\.query) == ["provider=netflix", nil])
+            #expect(lookups.map(\.query) == [nil, "provider=netflix", nil])
             #expect(model.destinationURL?.path == "/title/80057281")
         }
     }

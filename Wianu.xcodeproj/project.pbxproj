@@ -64,6 +64,7 @@
 		C6C68C6ACD477659C8AB02C6 /* LetterboxdImportReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4ABD7CF583F976CCA50316E /* LetterboxdImportReviewView.swift */; };
 		D10EF48E3015F2800070703E /* WianuLogo.icon in Resources */ = {isa = PBXBuildFile; fileRef = D10EF48D3015F2800070703E /* WianuLogo.icon */; };
 		D11E823430177C800092ECC8 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D11E823330177C800092ECC8 /* Sparkle */; };
+		D16DE09D30E7FDAE008A32BF /* TelemetryDeck in Frameworks */ = {isa = PBXBuildFile; productRef = D16DE09C30E7FDAE008A32BF /* TelemetryDeck */; };
 		D13E65ED3018F6B400E58017 /* UpdateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13E65EB3018F6B400E58017 /* UpdateService.swift */; };
 		D15E00013040000000000001 /* DisneyContinueWatchingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15E00023040000000000002 /* DisneyContinueWatchingTests.swift */; };
 		D1802E5330A8A46E0078DAA1 /* SupportPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1802E5130A8A46E0078DAA1 /* SupportPromptView.swift */; };
@@ -99,6 +100,7 @@
 		D1C000023020000000000002 /* TMDBModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C000013020000000000001 /* TMDBModels.swift */; };
 		D1C100013020000000000101 /* TMDBClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C100023020000000000102 /* TMDBClientTests.swift */; };
 		D1C1000D302000000000010D /* BrowserNavigationRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C1000C302000000000010C /* BrowserNavigationRouterTests.swift */; };
+		A1D200013020000000000001 /* AnalyticsInvitationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D200023020000000000002 /* AnalyticsInvitationView.swift */; };
 		D1D000013020000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D000023020000000000002 /* SettingsView.swift */; };
 		D1E100013030000000000001 /* CommandPaletteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E100023030000000000002 /* CommandPaletteCommand.swift */; };
 		D1E300013030000000000001 /* CommandCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E300033030000000000003 /* CommandCatalogTests.swift */; };
@@ -260,6 +262,7 @@
 		D1C1000C302000000000010C /* BrowserNavigationRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserNavigationRouterTests.swift; sourceTree = "<group>"; };
 		D1C5DAB330A272BB00D7633D /* create-dmg.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "create-dmg.sh"; sourceTree = "<group>"; };
 		D1C8DFAE30DAE4E70052A22A /* demo.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = demo.sh; sourceTree = "<group>"; };
+		A1D200023020000000000002 /* AnalyticsInvitationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsInvitationView.swift; sourceTree = "<group>"; };
 		D1D000023020000000000002 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		D1E100023030000000000002 /* CommandPaletteCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPaletteCommand.swift; sourceTree = "<group>"; };
 		D1E300033030000000000003 /* CommandCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandCatalogTests.swift; sourceTree = "<group>"; };
@@ -309,6 +312,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D11E823430177C800092ECC8 /* Sparkle in Frameworks */,
+				D16DE09D30E7FDAE008A32BF /* TelemetryDeck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -500,6 +504,7 @@
 				D1B972413015341900B64B10 /* AppModel.swift */,
 				D1B972423015341900B64B10 /* ContentView.swift */,
 				AB0000020000000000000002 /* WelcomeView.swift */,
+				A1D200023020000000000002 /* AnalyticsInvitationView.swift */,
 				D1D000023020000000000002 /* SettingsView.swift */,
 				AB1000060000000000000002 /* DemoApp.swift */,
 				D1B972433015341900B64B10 /* WianuApp.swift */,
@@ -748,6 +753,7 @@
 			name = Wianu;
 			packageProductDependencies = (
 				D11E823330177C800092ECC8 /* Sparkle */,
+				D16DE09C30E7FDAE008A32BF /* TelemetryDeck */,
 			);
 			productName = Wianu;
 			productReference = D14338A33013E5B800BA847C /* Wianu.app */;
@@ -799,6 +805,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				D11E823230177C800092ECC8 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				D16DE09B30E7FDAE008A32BF /* XCRemoteSwiftPackageReference "SwiftSDK" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D14338A43013E5B800BA847C /* Products */;
@@ -876,6 +883,7 @@
 				AB2000010000000000000005 /* WhatToWatchFiltersView.swift in Sources */,
 				AB2000010000000000000004 /* WatchMood.swift in Sources */,
 				AB0000020000000000000001 /* WelcomeView.swift in Sources */,
+				A1D200013020000000000001 /* AnalyticsInvitationView.swift in Sources */,
 				D1D000013020000000000001 /* SettingsView.swift in Sources */,
 				D1B972703015341900B64B10 /* SiteEditorView.swift in Sources */,
 				AEBCD2000000000000000002 /* TMDBProviderPicker.swift in Sources */,
@@ -1145,8 +1153,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = timwehrle.Wianu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				UMAMI_BASE_URL = "";
-				UMAMI_WEBSITE_ID = "";
+				TELEMETRYDECK_APP_ID = "B6E4D7D1-2278-4030-BEBC-5D1EC7310F46";
+				TELEMETRYDECK_NAMESPACE = de.timwehrle;
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
@@ -1190,8 +1198,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = timwehrle.Wianu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				UMAMI_BASE_URL = "https://analytics.timwehrle.de/";
-				UMAMI_WEBSITE_ID = "d46c3af2-4739-4c9f-aa28-4cd428edab6c";
+				TELEMETRYDECK_APP_ID = "B6E4D7D1-2278-4030-BEBC-5D1EC7310F46";
+				TELEMETRYDECK_NAMESPACE = de.timwehrle;
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
@@ -1261,6 +1269,14 @@
 				minimumVersion = 2.11.0;
 			};
 		};
+		D16DE09B30E7FDAE008A32BF /* XCRemoteSwiftPackageReference "SwiftSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/TelemetryDeck/SwiftSDK";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.0.2;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1268,6 +1284,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D11E823230177C800092ECC8 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		D16DE09C30E7FDAE008A32BF /* TelemetryDeck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D16DE09B30E7FDAE008A32BF /* XCRemoteSwiftPackageReference "SwiftSDK" */;
+			productName = TelemetryDeck;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

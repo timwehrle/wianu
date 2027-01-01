@@ -46,7 +46,7 @@ struct WelcomeView: View {
     }
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: 22) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .frame(width: 80, height: 80)
@@ -61,6 +61,9 @@ struct WelcomeView: View {
                 serviceSelection
             } else {
                 introduction
+                if source == .firstLaunch {
+                    AnalyticsToggle(model: model)
+                }
             }
 
             VStack(spacing: 12) {
@@ -69,7 +72,6 @@ struct WelcomeView: View {
                         addServices()
                     } else {
                         choosingServices = true
-                        model.onboardingServicesOpened(source: source)
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -89,17 +91,16 @@ struct WelcomeView: View {
         }
         .frame(maxWidth: 420)
         .padding(.horizontal, 40)
-        .padding(.vertical, 48)
+        .padding(.vertical, 28)
         .frame(maxWidth: .infinity, minHeight: 620)
         .onAppear {
             guard !hasStarted else { return }
 
             hasStarted = true
             initialSiteIDs = Set(model.siteStore.sites.map(\.id))
-            model.onboardingStarted(source: source)
         }
         .sheet(isPresented: $showingAddSite) {
-            SiteEditorView(model: model, mode: .add)
+            SiteEditorView(model: model, mode: .add(onboarding: true))
         }
     }
 
@@ -212,7 +213,7 @@ struct WelcomeView: View {
             var draft = service
             draft.searchURLTemplate = draft.suggestedSearchURLTemplate ?? ""
 
-            guard model.addSite(draft) else { return }
+            guard model.addSite(draft, onboarding: true) else { return }
         }
 
         complete()

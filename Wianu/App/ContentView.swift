@@ -42,6 +42,13 @@ struct ContentView: View {
             && releaseNotes.presentingWindowID == nil
     }
 
+    private var showingAnalyticsInvitation: Binding<Bool> {
+        Binding(
+            get: { model.analyticsInvitation == .presented(windowID) },
+            set: { if !$0 { model.dismissAnalyticsInvitation(in: windowID) } }
+        )
+    }
+
     private var showingSupportPrompt: Binding<Bool> {
         Binding(
             get: { supportPrompt.presentingWindowID == windowID },
@@ -120,6 +127,9 @@ struct ContentView: View {
                     }
                 }
         }
+        .sheet(isPresented: showingAnalyticsInvitation) {
+            AnalyticsInvitationView(choose: model.setAnalyticsEnabled)
+        }
         .focusedSceneValue(\.showWatchlist) {
             columnVisibility = .all
             watchlistRevealRequest = UUID()
@@ -129,11 +139,13 @@ struct ContentView: View {
         }
         .onOpenURL { model.openDeepLink($0) }
         .task {
+            model.presentAnalyticsInvitation(in: windowID)
             releaseNotes.prepare(isExistingUser: hasDismissedWelcome || !model.siteStore.sites.isEmpty)
             presentReleaseNotesIfNeeded()
             presentSupportPromptIfNeeded()
         }
         .onDisappear {
+            model.dismissAnalyticsInvitation(in: windowID)
             releaseNotes.dismiss(in: windowID)
             model.dismissSupportPromptIfPresented(supportPrompt, in: windowID)
         }
@@ -171,7 +183,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingAddSite, onDismiss: presentSupportPromptIfNeeded) {
             SiteEditorView(
                 model: model,
-                mode: .add
+                mode: .add(onboarding: false)
             )
         }
     }
@@ -180,13 +192,13 @@ struct ContentView: View {
         guard scenePhase == .active else { return }
 
         supportPrompt.recordSession()
-        guard canShowSupportPrompt else { return }
+        guard model.analyticsInvitation == .none, canShowSupportPrompt else { return }
 
         supportPrompt.presentIfNeeded(in: windowID)
     }
 
     private func presentReleaseNotesIfNeeded() {
-        guard canShowReleaseNotes else { return }
+        guard model.analyticsInvitation == .none, canShowReleaseNotes else { return }
 
         releaseNotes.present(in: windowID, automatically: true)
     }

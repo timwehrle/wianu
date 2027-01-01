@@ -2,240 +2,29 @@ import Foundation
 import Testing
 @testable import Wianu
 
-@Suite("Analytics client")
-struct AnalyticsClientTests {
-    @Test(arguments: [
-        AnalyticsEvent.searchOpened,
-        .siteOpened,
-        .homeOpened,
-        .whatToWatchOpened,
-        .whatToWatchRecommendationsRequested,
-        .whatToWatchRecommendationsCompleted,
-        .whatToWatchRefreshed,
-        .whatToWatchSuggestionOpened,
-        .weeklyPickOpened,
-        .supportPromptShown,
-        .supportPromptClicked,
-        .supportPromptDismissed,
-        .supportPromptDontAskAgain,
-        .continueWatchingOpened,
-        .providerSelected,
-        .providerSelectionFailed,
-        .onboardingStarted,
-        .onboardingServicesOpened,
-        .onboardingCompleted,
-        .onboardingSkipped
-    ])
-    func `sends privacy minimal Umami event`(event: AnalyticsEvent) async throws {
-        let defaults = try #require(UserDefaults(
-            suiteName: "AnalyticsClientTests.send.\(UUID().uuidString)"
-        ))
-        let session = AnalyticsFixtureSession()
-        let client = AnalyticsClient(
-            session: session,
-            endpoint: URL(string: "https://analytics.example/api/send"),
-            websiteID: "website-id",
-            userDefaults: defaults,
-            appVersion: "1.5.0",
-            build: "16"
-        )
-
-        let properties = ["source": "getting-started", "onboarding_version": "1"]
-        client.track(event, properties: properties)
-        try await waitForRequest(in: session)
-
-        let request = try #require(await session.capturedRequests().first)
-        #expect(request.httpMethod == "POST")
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(request.value(forHTTPHeaderField: "User-Agent") == "Wianu/1.5.0 (macOS)")
-
-        let body = try #require(request.httpBody)
-        let json = try #require(
-            JSONSerialization.jsonObject(with: body) as? [String: Any]
-        )
-
-        let payload = try #require(json["payload"] as? [String: Any])
-        let data = try #require(payload["data"] as? [String: String])
-
-        #expect(json["type"] as? String == "event")
-        #expect(payload["website"] as? String == "website-id")
-        #expect(payload["name"] as? String == event.rawValue)
-        #expect(payload["url"] as? String == "/app")
-        #expect(payload["hostname"] as? String == "wianu.com")
-        #expect(Set(payload.keys) == ["id", "hostname", "url", "website", "name", "data"])
-
-        let id = try #require(payload["id"] as? String)
-        #expect(UUID(uuidString: id) != nil)
-        #expect(defaults.string(forKey: AnalyticsPreference.distinctIDKey) == id)
-        var expectedData = [
-            "app_version": "1.5.0",
-            "build": "16",
-            "macos_version": ProcessInfo.processInfo.operatingSystemVersionString,
-            "source": "getting-started",
-            "onboarding_version": "1"
-        ]
-        if [.providerSelected, .onboardingCompleted].contains(event) {
-            expectedData["status"] = "success"
-        }
-        if event == .providerSelectionFailed {
-            expectedData["status"] = "failure"
-        }
-        #expect(data == expectedData)
-
-        let bodyString = try #require(String(bytes: body, encoding: .utf8))
-        #expect(!bodyString.contains("query"))
-    }
-
-    @Test func `distinct ID persists across clients and differs between installations`() async throws {
-        let suiteName = "AnalyticsClientTests.identity.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        let otherDefaults = try #require(UserDefaults(
-            suiteName: "AnalyticsClientTests.other.\(UUID().uuidString)"
-        ))
-        var ids: [String] = []
-        for store in try [defaults, #require(UserDefaults(suiteName: suiteName)), otherDefaults] {
-            let session = AnalyticsFixtureSession()
-            let client = AnalyticsClient(
-                session: session,
-                endpoint: URL(string: "https://analytics.example/api/send"),
-                websiteID: "website-id",
-                userDefaults: store,
-                appVersion: "1",
-                build: "1"
-            )
-            client.track(.appLaunched)
-            try await waitForRequest(in: session)
-            let request = try #require(await session.capturedRequests().first)
-            let body = try #require(request.httpBody)
-            let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-            let payload = try #require(json["payload"] as? [String: Any])
-            try ids.append(#require(payload["id"] as? String))
-        }
-        #expect(ids[0] == ids[1])
-        #expect(ids[0] != ids[2])
-    }
-
-    @Test(arguments: [AnalyticsEvent.siteOpened, .onboardingStarted])
-    func `opt out and missing configuration send nothing`(event: AnalyticsEvent) async throws {
-        let defaults = try #require(UserDefaults(
-            suiteName: "AnalyticsClientTests.disabled.\(UUID().uuidString)"
-        ))
-        let session = AnalyticsFixtureSession()
-        let client = AnalyticsClient(
-            session: session,
-            endpoint: URL(string: "https://analytics.example/api/send"),
-            websiteID: "website-id",
-            userDefaults: defaults,
-            appVersion: "1",
-            build: "1"
-        )
-
-        #expect(client.isEnabled)
-        defaults.set(false, forKey: AnalyticsPreference.enabledKey)
-        client.track(event, properties: ["source": "first-launch"])
-        await client.waitForDelivery()
-        #expect(await session.capturedRequests().isEmpty)
-        #expect(defaults.object(forKey: AnalyticsPreference.distinctIDKey) == nil)
-
-        defaults.set(true, forKey: AnalyticsPreference.enabledKey)
-        let unconfigured = AnalyticsClient(
-            session: session,
-            endpoint: nil,
-            websiteID: "",
-            userDefaults: defaults,
-            appVersion: "1",
-            build: "1"
-        )
-        unconfigured.track(event)
-        await unconfigured.waitForDelivery()
-        #expect(await session.capturedRequests().isEmpty)
-        #expect(defaults.object(forKey: AnalyticsPreference.distinctIDKey) == nil)
-    }
-
-    @Test @MainActor func `pageviews omit event metadata and deduplicate navigation`() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "Analytics.pages.\(UUID().uuidString)"))
-        let session = AnalyticsFixtureSession()
-        let client = AnalyticsClient(
-            session: session, endpoint: URL(string: "https://analytics.example/api/send"),
-            websiteID: "website-id", userDefaults: defaults, appVersion: "1", build: "1"
-        )
-
-        client.pageview(.home)
-        client.pageview(.home)
-        client.pageview(.search)
-        client.track(.searchOpened, properties: [
-            "query": "Private Search", "title": "Private Title", "url": "https://private.example",
-            "provider_id": "8", "service": "netflix", "status": "success", "source": "Private Source"
-        ])
-        client.pageview(.home)
-
-        let completions = await session.completionStream()
-        let completed = try await waitForTestEvent(in: completions, timeout: .seconds(5)) { $0 >= 4 }
-        try #require(completed, "Expected 4 completed analytics requests")
-
-        let payloads = try await session.capturedRequests().map { request in
-            let body = try #require(request.httpBody)
-            let bodyString = try #require(String(bytes: body, encoding: .utf8))
-            #expect(!bodyString.contains("Private"))
-            let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-            return try #require(json["payload"] as? [String: Any])
-        }
-        #expect(payloads.compactMap { $0["url"] as? String } == [
-            "/app/home", "/app/search", "/app/search", "/app/home"
-        ])
-        for index in [0, 1, 3] {
-            #expect(payloads[index]["name"] == nil)
-            #expect(payloads[index]["data"] == nil)
-        }
-        #expect(payloads[2]["name"] as? String == "search-opened")
-        #expect((payloads[2]["data"] as? [String: String])?["provider_id"] == "8")
-        #expect((payloads[2]["data"] as? [String: String])?["service"] == "netflix")
-    }
-
-    private func waitForRequest(
-        in session: AnalyticsFixtureSession
-    ) async throws {
-        let requests = await session.requestStream()
-        let started = try await waitForTestEvent(in: requests, timeout: .seconds(5)) { $0 >= 1 }
-        try #require(started, "Expected an analytics request")
-    }
-}
-
 @MainActor
 final class RecordingAnalyticsTracker: AnalyticsTracking {
     func setEnabled(_ enabled: Bool) {}
 
     private(set) var events: [AnalyticsEvent] = []
-    private(set) var pages: [AnalyticsPage] = []
+    var properties: [[String: String]] { events.map(\.signal.parameters) }
 
-    func pageview(_ page: AnalyticsPage) {
-        pages.append(page)
-    }
-
-    private(set) var properties: [[String: String]] = []
-
-    func track(_ event: AnalyticsEvent, properties: [String: String]) {
+    func track(_ event: AnalyticsEvent) {
         events.append(event)
-        self.properties.append(properties)
     }
 }
 
 @MainActor
 @Suite("Site opening analytics")
 struct SiteOpeningAnalyticsTests {
-    @Test func `navigation records fixed pages and ignores repeated search and settings presentation`() throws {
+    @Test func `opening and closing the palette does not count as a search`() throws {
         let fixture = try AnalyticsAppFixture(hasSites: false)
         defer { fixture.cleanup() }
 
         fixture.model.showCommandPalette()
         fixture.model.showCommandPalette(query: "Private Search")
         fixture.model.dismissCommandPalette()
-        fixture.model.settingsOpened()
-        fixture.model.settingsOpened()
-        fixture.model.settingsClosed()
-
-        #expect(fixture.tracker.pages == [.home, .search, .home, .settings, .home])
-        #expect(fixture.tracker.events == [.appLaunched, .searchOpened, .settingsOpened])
+        #expect(fixture.tracker.events.isEmpty)
     }
 
     @Test func `service additions edits and opens identify the service without saved names or URLs`() throws {
@@ -247,27 +36,27 @@ struct SiteOpeningAnalyticsTests {
             tmdbProviders: [TMDBProviderReference(id: 8, name: "Private Provider Name")]
         )
         #expect(fixture.model.addSite(draft))
-        #expect(fixture.tracker.properties.last == ["service": "netflix", "provider_id": "8"])
+        #expect(fixture.tracker.properties.last == ["service": "netflix", "source": "manual"])
         let site = try #require(fixture.model.siteStore.sites.last)
         fixture.model.select(.site(site.id))
-        #expect(fixture.tracker.properties.last == ["service": "netflix", "provider_id": "8"])
+        #expect(fixture.tracker.properties.last == ["service": "netflix", "source": "navigation"])
 
         draft.address = "https://private.example/my/history"
         draft.tmdbProviders = []
         #expect(fixture.model.updateSite(site, with: draft))
-        #expect(fixture.tracker.properties.last == ["service": "other"])
+        #expect(fixture.tracker.events.count == 2)
         fixture.model.select(.site(site.id))
-        #expect(fixture.tracker.properties.last == ["service": "other"])
+        #expect(fixture.tracker.properties.last == ["service": "other", "source": "navigation"])
     }
 
-    @Test func `search navigation does not insert an intermediate pageview`() throws {
+    @Test func `service search excludes query text`() throws {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
 
         fixture.model.showCommandPalette(query: "Private Search")
         fixture.model.search("Private Search", in: fixture.site)
 
-        #expect(fixture.tracker.pages == [.service, .search, .service])
+        #expect(fixture.tracker.properties == [["service": "other", "source": "search"]])
     }
 
     @Test(arguments: [false, true])
@@ -293,7 +82,7 @@ struct SiteOpeningAnalyticsTests {
         #expect(model.siteStore.sites == originalSites)
         #expect(model.siteStore.persistenceError != nil)
         model.onboardingCompleted(source: .firstLaunch, servicesAddedCount: 1)
-        #expect(fixture.tracker.events == [.appLaunched])
+        #expect(fixture.tracker.events.isEmpty)
 
         try FileManager.default.removeItem(at: fileURL)
         try savedData.write(to: fileURL)
@@ -306,7 +95,7 @@ struct SiteOpeningAnalyticsTests {
         #expect(model.siteStore.persistenceError == nil)
         #expect(model.siteStore.sites.count == (isEditing ? 1 : 2))
         #expect(model.siteStore.sites.last?.name == "Updated Service")
-        #expect(fixture.tracker.events == [.appLaunched, isEditing ? .siteEdited : .siteAdded])
+        #expect(fixture.tracker.events == (isEditing ? [] : [.serviceAdded(AnalyticsService(nil), .manual)]))
 
         let restored = SiteStore(fileStore: JSONFileStore(
             fileName: "sites.json",
@@ -326,7 +115,7 @@ struct SiteOpeningAnalyticsTests {
         #expect(fixture.model.addWatchlistItem(media))
         #expect(fixture.model.addWatchlistItem(media))
         #expect(fixture.model.watchlistStore.items.count == 1)
-        #expect(fixture.tracker.events == [.appLaunched, .watchlistItemAdded])
+        #expect(fixture.tracker.events == [.watchlistItemAdded(.media)])
 
         let reopened = WatchlistStore(fileStore: JSONFileStore(
             fileName: "watchlist.json",
@@ -354,7 +143,7 @@ struct SiteOpeningAnalyticsTests {
         #expect(!fixture.model.addWatchlistItem(watchlistMedia(mediaType: .tv)))
         #expect(fixture.model.addWatchlistItem(watchlistMedia()))
         #expect(store.items.count == 2)
-        #expect(fixture.tracker.events == [.appLaunched, .watchlistItemAdded])
+        #expect(fixture.tracker.events == [.watchlistItemAdded(.media)])
     }
 
     @Test func `failed movie result saves can be retried without success analytics`() throws {
@@ -367,14 +156,14 @@ struct SiteOpeningAnalyticsTests {
         #expect(!fixture.model.addWatchlistItem(watchlistMedia()))
         #expect(fixture.model.watchlistStore.items.isEmpty)
         #expect(fixture.model.watchlistStore.persistenceError != nil)
-        #expect(fixture.tracker.events == [.appLaunched])
+        #expect(fixture.tracker.events.isEmpty)
 
         try FileManager.default.removeItem(at: destination)
 
         #expect(fixture.model.addWatchlistItem(watchlistMedia()))
         #expect(fixture.model.watchlistStore.items.count == 1)
         #expect(fixture.model.watchlistStore.persistenceError == nil)
-        #expect(fixture.tracker.events == [.appLaunched, .watchlistItemAdded])
+        #expect(fixture.tracker.events == [.watchlistItemAdded(.media)])
     }
 
     private func watchlistMedia(mediaType: TMDBMediaType = .movie) -> TMDBMediaResult {
@@ -392,28 +181,14 @@ struct SiteOpeningAnalyticsTests {
         let fixture = try AnalyticsAppFixture(hasSites: false)
         defer { fixture.cleanup() }
 
-        fixture.model.onboardingStarted(source: .firstLaunch)
-        fixture.model.onboardingServicesOpened(source: .firstLaunch)
         fixture.model.onboardingCompleted(source: .firstLaunch, servicesAddedCount: 0)
-        fixture.model.addSite(SiteDraft(name: "Private", address: "https://private.example"))
+        fixture.model.addSite(SiteDraft(name: "Private", address: "https://private.example"), onboarding: true)
         fixture.model.onboardingCompleted(source: .firstLaunch, servicesAddedCount: 1)
 
         #expect(fixture.tracker.events == [
-            .appLaunched,
-            .onboardingStarted,
-            .onboardingServicesOpened,
-            .siteAdded,
-            .onboardingCompleted
+            .serviceAdded(AnalyticsService(nil), .onboarding), .onboardingCompleted(.firstLaunch, 1)
         ])
-        #expect(fixture.tracker.properties[1] == [
-            "source": "first-launch",
-            "onboarding_version": "1"
-        ])
-        #expect(fixture.tracker.properties.last == [
-            "source": "first-launch",
-            "onboarding_version": "1",
-            "services_added_count": "1"
-        ])
+        #expect(fixture.tracker.properties.last == ["source": "firstLaunch", "serviceCount": "1"])
     }
 
     @Test(arguments: [OnboardingStep.welcome, .services])
@@ -421,15 +196,9 @@ struct SiteOpeningAnalyticsTests {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
 
-        fixture.model.onboardingStarted(source: .gettingStarted)
         fixture.model.onboardingSkipped(source: .gettingStarted, step: step)
 
-        #expect(fixture.tracker.events == [.appLaunched, .onboardingStarted, .onboardingSkipped])
-        #expect(fixture.tracker.properties.last == [
-            "source": "getting-started",
-            "onboarding_version": "1",
-            "step": step.rawValue
-        ])
+        #expect(fixture.tracker.events == [.onboardingSkipped(.gettingStarted, step)])
     }
 
     @Test(arguments: [false, true])
@@ -439,7 +208,7 @@ struct SiteOpeningAnalyticsTests {
 
         #expect(fixture.model.selection == .home)
         #expect(fixture.model.navigationRequest == nil)
-        #expect(fixture.tracker.events == [.appLaunched])
+        #expect(fixture.tracker.events.isEmpty)
     }
 
     @Test func `additional selected provider routes through the saved site`() throws {
@@ -457,19 +226,22 @@ struct SiteOpeningAnalyticsTests {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
         #expect(fixture.model.selection == .site(fixture.site.id))
-        #expect(fixture.tracker.events == [.appLaunched])
+        #expect(fixture.tracker.events.isEmpty)
 
         fixture.model.select(.site(fixture.site.id))
-        #expect(fixture.tracker.events == [.appLaunched, .siteOpened])
+        #expect(fixture.tracker.events == [.serviceOpened(AnalyticsService(nil), .navigation)])
         fixture.model.select(.site(fixture.site.id))
-        #expect(fixture.tracker.events == [.appLaunched, .siteOpened, .siteOpened])
+        #expect(fixture.tracker.events == [
+            .serviceOpened(AnalyticsService(nil), .navigation),
+            .serviceOpened(AnalyticsService(nil), .navigation)
+        ])
     }
 
     @Test func `search and provider actions each record one site open`() throws {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
         fixture.model.search("Private Search", in: fixture.site)
-        #expect(fixture.tracker.events == [.appLaunched, .siteOpened])
+        #expect(fixture.tracker.events == [.serviceOpened(AnalyticsService(nil), .search)])
         #expect(fixture.model.destinationURL?.path == "/search")
 
         let media = TMDBMediaResult(
@@ -481,7 +253,11 @@ struct SiteOpeningAnalyticsTests {
             releaseDate: nil
         )
         fixture.model.openProvider(TMDBProvider(id: 1, name: "Private Provider", logoPath: nil), for: media)
-        #expect(fixture.tracker.events == [.appLaunched, .siteOpened, .providerSelected, .siteOpened])
+        #expect(fixture.tracker.events == [
+            .serviceOpened(AnalyticsService(nil), .search),
+            .providerOpenRequested(AnalyticsService(nil), .search, .searchOnly),
+            .serviceOpened(AnalyticsService(nil), .provider)
+        ])
     }
 
     @Test func `home missing sites and automatic URL matching do not record site opens`() throws {
@@ -491,16 +267,16 @@ struct SiteOpeningAnalyticsTests {
         fixture.model.select(nil)
         fixture.model.select(.site(UUID()))
         fixture.model.activateSite(matching: fixture.site.url)
-        #expect(fixture.tracker.events == [.appLaunched, .homeOpened])
+        #expect(fixture.tracker.events.isEmpty)
     }
 
-    @Test func `home selections count once per action`() throws {
+    @Test func `home selections are not service opens`() throws {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
         fixture.model.select(.home)
         fixture.model.select(.site(fixture.site.id))
         fixture.model.select(.home)
-        #expect(fixture.tracker.events == [.appLaunched, .homeOpened, .siteOpened, .homeOpened])
+        #expect(fixture.tracker.events == [.serviceOpened(AnalyticsService(nil), .navigation)])
     }
 
     @Test func `only valid saved Continue Watching pages record opens`() throws {
@@ -514,13 +290,12 @@ struct SiteOpeningAnalyticsTests {
 
         fixture.model.select(.continueWatching(.netflix, "123"))
 
-        #expect(fixture.tracker.pages.last == .continueWatching)
         #expect(fixture.model.destinationURL?.absoluteString == "https://www.netflix.com/watch/123")
-        #expect(fixture.tracker.events == [.appLaunched, .continueWatchingOpened])
+        #expect(fixture.tracker.events == [.continueWatchingOpened(.netflix)])
 
         fixture.model.select(.continueWatching(.netflix, "missing"))
 
-        #expect(fixture.tracker.events == [.appLaunched, .continueWatchingOpened])
+        #expect(fixture.tracker.events == [.continueWatchingOpened(.netflix)])
     }
 
     @Test func `weekly picks record opening details without recording a site open`() throws {
@@ -535,7 +310,7 @@ struct SiteOpeningAnalyticsTests {
             releaseDate: nil
         )
         fixture.model.openWeeklyPick(media)
-        #expect(fixture.tracker.events == [.appLaunched, .weeklyPickOpened, .searchOpened])
+        #expect(fixture.tracker.events == [.detailsOpened(.weeklyPick, .movie)])
         #expect(fixture.model.isCommandPalettePresented)
         #expect(fixture.model.tmdbSearch.selectedMedia == media)
     }
@@ -552,8 +327,7 @@ struct SiteOpeningAnalyticsTests {
             releaseDate: nil
         )
         fixture.model.openProvider(TMDBProvider(id: 999, name: "Unconfigured Provider", logoPath: nil), for: media)
-        #expect(fixture.tracker.events == [.appLaunched, .providerSelectionFailed])
-        #expect(fixture.tracker.properties.last == ["provider_id": "999"])
+        #expect(fixture.tracker.events == [.providerOpenRequested(AnalyticsService(nil), .search, .unavailable)])
     }
 }
 

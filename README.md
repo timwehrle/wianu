@@ -109,9 +109,9 @@ Your sites, Continue Watching lists, and watchlist stay on your Mac.
 Sign-in and playback happen in the embedded browser.
 Movie and TV metadata comes from Wianu's backend.
 
-Wianu sends usage events to self-hosted Umami by default. Turn analytics off in
-**Settings → General**. See the [privacy policy](https://wianu.com/privacy-policy#app-analytics)
-for details about the data collected.
+App analytics are off by default. Opt in under **Settings → General**.
+The app uses TelemetryDeck and the website uses Umami.
+See the [privacy policy](https://wianu.com/privacy-policy#app-analytics).
 
 ## Feature requests
 

@@ -1,50 +1,115 @@
 import Foundation
 import OSLog
+import TelemetryDeck
 
-enum AnalyticsEvent: String, Sendable {
-    case onboardingStarted = "onboarding-started"
-    case onboardingServicesOpened = "onboarding-services-opened"
-    case onboardingCompleted = "onboarding-completed"
-    case onboardingSkipped = "onboarding-skipped"
-    case appLaunched = "app-launched"
-    case searchOpened = "search-opened"
-    case homeOpened = "home-opened"
-    case whatToWatchOpened = "what-to-watch-opened"
-    case whatToWatchRecommendationsRequested = "what-to-watch-recommendations-requested"
-    case whatToWatchRecommendationsCompleted = "what-to-watch-recommendations-completed"
-    case whatToWatchRefreshed = "what-to-watch-refreshed"
-    case whatToWatchSuggestionOpened = "what-to-watch-suggestion-opened"
-    case weeklyPickOpened = "weekly-pick-opened"
-    case continueWatchingOpened = "continue-watching-opened"
-    case providerSelected = "provider-selected"
-    case providerSelectionFailed = "provider-selection-failed"
-    case letterboxdImportSucceeded = "letterboxd-import-succeeded"
-    case watchlistItemAdded = "watchlist-item-added"
-    case watchlistItemRemoved = "watchlist-item-removed"
-    case siteAdded = "site-added"
-    case siteOpened = "site-opened"
-    case siteEdited = "site-edited"
-    case siteDeleted = "site-deleted"
-    case settingsOpened = "settings-opened"
-    case updateCheckStarted = "update-check-started"
-    case supportPromptShown = "support-prompt-shown"
-    case supportPromptClicked = "support-prompt-clicked"
-    case supportPromptDismissed = "support-prompt-dismissed"
-    case supportPromptDontAskAgain = "support-prompt-dont-ask-again"
+enum OnboardingSource: String {
+    case firstLaunch, gettingStarted
 }
 
-enum AnalyticsPage: String, Sendable {
-    case home, search, watchlist, settings
-    case whatToWatch = "what-to-watch"
-    case continueWatching = "continue-watching"
-    case service
+enum OnboardingStep: String {
+    case welcome, services
+}
 
-    var path: String {
-        "/app/" + rawValue
+enum DiscoverySource: String {
+    case search, weeklyPick, whatToWatch, watchlist, deepLink, continueWatching
+}
+
+enum ProviderResolution: String {
+    case direct, searchFallback, searchOnly, unavailable
+}
+
+enum AnalyticsEvent: Equatable {
+    enum ServiceSource: String { case onboarding, manual, navigation, search, provider }
+    enum AdditionSource: String { case manual, browser, media }
+    enum ImportFailure: String { case read, processing, save }
+    enum Response: String { case support, dismiss, neverAskAgain }
+
+    case onboardingCompleted(OnboardingSource, Int)
+    case onboardingSkipped(OnboardingSource, OnboardingStep)
+    case serviceAdded(AnalyticsService, ServiceSource)
+    case serviceRemoved(AnalyticsService)
+    case serviceOpened(AnalyticsService, ServiceSource)
+    case searchPerformed(count: Int, failed: Bool)
+    case detailsOpened(DiscoverySource, TMDBMediaType)
+    case providerOpenRequested(AnalyticsService, DiscoverySource, ProviderResolution)
+    case recommendations(TMDBMediaType, WhatToWatchRecommendationOutcome)
+    case refreshed(TMDBMediaType)
+    case watchlistItemAdded(AdditionSource)
+    case watchlistItemRemoved
+    case watchlistItemOpened
+    case importCompleted(Int)
+    case importFailed(ImportFailure)
+    case continueWatchingOpened(ContinueWatchingService)
+    case supportPromptShown
+    case supportPromptResponded(Response)
+
+    var signal: (name: String, parameters: [String: String]) {
+        switch self {
+        case let .onboardingCompleted(source, count):
+            ("Onboarding.completed", ["source": source.rawValue, "serviceCount": Self.bucket(count)])
+        case let .onboardingSkipped(source, step):
+            ("Onboarding.skipped", ["source": source.rawValue, "step": step.rawValue])
+        case let .serviceAdded(service, source):
+            ("Service.added", ["service": service.name, "source": source.rawValue])
+        case let .serviceRemoved(service):
+            ("Service.removed", ["service": service.name])
+        case let .serviceOpened(service, source):
+            ("Service.opened", ["service": service.name, "source": source.rawValue])
+        case let .searchPerformed(count, failed):
+            ("Search.performed", [
+                "resultCount": Self.bucket(count),
+                "outcome": failed ? "failure" : (count == 0 ? "empty" : "results")
+            ])
+        case let .detailsOpened(source, type):
+            ("Media.detailsOpened", ["source": source.rawValue, "mediaType": type.rawValue])
+        case let .providerOpenRequested(service, source, resolution):
+            ("Provider.openRequested", [
+                "service": service.name,
+                "source": source.rawValue,
+                "resolution": resolution.rawValue
+            ])
+        case let .recommendations(type, outcome):
+            ("WhatToWatch.generated", ["mediaType": type.rawValue, "outcome": outcome.rawValue])
+        case let .refreshed(type):
+            ("WhatToWatch.refreshed", ["mediaType": type.rawValue])
+        case let .watchlistItemAdded(source):
+            ("Watchlist.itemAdded", ["source": source.rawValue])
+        case .watchlistItemRemoved:
+            ("Watchlist.itemRemoved", [:])
+        case .watchlistItemOpened:
+            ("Watchlist.itemOpened", ["destination": "browser"])
+        case let .importCompleted(count):
+            ("Watchlist.importCompleted", ["source": "letterboxd", "countBucket": Self.bucket(count)])
+        case let .importFailed(reason):
+            ("Watchlist.importFailed", ["source": "letterboxd", "reason": reason.rawValue])
+        case let .continueWatchingOpened(service):
+            ("ContinueWatching.opened", ["service": service.rawValue])
+        case .supportPromptShown:
+            ("Support.promptShown", [:])
+        case let .supportPromptResponded(action):
+            ("Support.promptResponded", ["action": action.rawValue])
+        }
+    }
+
+    private static func bucket(_ count: Int) -> String {
+        switch count {
+        case ...0: "0"
+        case 1: "1"
+        case 2 ... 5: "2-5"
+        case 6 ... 20: "6-20"
+        case 21 ... 100: "21-100"
+        default: "101+"
+        }
     }
 }
 
-enum AnalyticsService {
+struct AnalyticsService: Equatable {
+    let name: String
+
+    init(_ url: URL?) {
+        name = Self.name(for: url)
+    }
+
     private static let services: [(name: String, domains: [String])] = [
         ("netflix", ["netflix.com"]),
         ("primeVideo", [
@@ -92,416 +157,149 @@ enum AnalyticsService {
         ("osnPlus", ["osnplus.com"])
     ]
 
-    static func name(for url: URL?) -> String {
+    private static func name(for url: URL?) -> String {
         guard let host = url?.host()?.lowercased() else { return "other" }
 
         return services.first { service in
             service.domains.contains { host == $0 || host.hasSuffix("." + $0) }
         }?.name ?? "other"
     }
-
-    static func isKnown(_ name: String) -> Bool {
-        name == "other" || services.contains { $0.name == name }
-    }
 }
 
 enum AnalyticsPreference {
-    static let enabledKey = "anonymousUsageAnalyticsEnabled"
-    static let distinctIDKey = "anonymousUsageAnalyticsDistinctID"
-    static let onboardingStartPendingKey = "onboardingStartPending"
-    static let onboardingStartDeliveredKey = "onboardingStartDelivered"
+    static let enabledKey = "telemetryDeckOptIn"
 
     static func isEnabled(in defaults: UserDefaults) -> Bool {
-        defaults.object(forKey: enabledKey) == nil || defaults.bool(forKey: enabledKey)
+        defaults.bool(forKey: enabledKey)
+    }
+
+    static func prepare(in defaults: UserDefaults, existingUser: Bool) -> Bool {
+        let legacyKey = "anonymousUsageAnalyticsEnabled"
+        let declined = defaults.object(forKey: legacyKey) != nil && !defaults.bool(forKey: legacyKey)
+        for key in [
+            legacyKey,
+            "anonymousUsageAnalyticsDistinctID",
+            "onboardingStartPending",
+            "onboardingStartDelivered"
+        ] {
+            defaults.removeObject(forKey: key)
+        }
+
+        guard defaults.object(forKey: enabledKey) == nil else { return false }
+
+        // Record that the invitation has been offered, even if the window closes.
+        defaults.set(false, forKey: enabledKey)
+        return existingUser && !declined
     }
 }
 
 @MainActor
 protocol AnalyticsTracking {
-    func track(_ event: AnalyticsEvent, properties: [String: String])
-    func pageview(_ page: AnalyticsPage)
+    func track(_ event: AnalyticsEvent)
     func setEnabled(_ enabled: Bool)
 }
 
-extension AnalyticsTracking {
-    func track(_ event: AnalyticsEvent) {
-        track(event, properties: [:])
-    }
-}
-
-enum OnboardingSource: String {
-    case firstLaunch = "first-launch"
-    case gettingStarted = "getting-started"
-}
-
-enum OnboardingStep: String {
-    case welcome
-    case services
-}
-
-nonisolated protocol AnalyticsSession: Sendable {
-    func data(for request: URLRequest) async throws -> (Data, URLResponse)
-}
-
-extension URLSession: AnalyticsSession {}
-
 @MainActor
 final class AnalyticsClient: AnalyticsTracking {
-    private let session: any AnalyticsSession
-    private let endpoint: URL?
-    private let websiteID: String
-    private let userDefaults: UserDefaults
-    private let appVersion: String
-    private let build: String
-    private var deliveryTask: Task<Void, Never>?
-    private var pending: [(request: URLRequest, event: AnalyticsEvent?, isFirstLaunchOnboarding: Bool)] = []
-    private var currentPage: AnalyticsPage?
-    private var cache: String?
-    private let now: () -> Date
-    private let sleep: @MainActor (TimeInterval) async throws -> Void
-    private var retryNotBefore: Date?
+    private var enabled = false
+    private var initialized = false
     private var generation = 0
-    private let macOSVersion = ProcessInfo.processInfo.operatingSystemVersionString
+    private var pending: Task<Void, Never>?
+    private let initialize: () async throws -> Void
+    private let disable: (Bool) async -> Void
+    private let send: (AnalyticsEvent) async -> Void
 
-    private static let maximumPendingEvents = 100
+    nonisolated static func configurationValue(_ value: Any?, key: String) throws -> String {
+        guard let string = value as? String,
+              !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !string.contains("$(")
+        else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [
+                NSLocalizedDescriptionKey: "Missing or invalid Info.plist value for \(key)."
+            ])
+        }
 
-    private static let onboardingProperties = [
-        "source": OnboardingSource.firstLaunch.rawValue,
-        "onboarding_version": "1"
-    ]
-
-    private static let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "Wianu",
-        category: "Analytics"
-    )
-
-    var isEnabled: Bool {
-        AnalyticsPreference.isEnabled(in: userDefaults)
+        return string
     }
 
-    convenience init(
-        bundle: Bundle = .main,
-        userDefaults: UserDefaults = .standard
-    ) {
-        let baseURL = (bundle.object(
-            forInfoDictionaryKey: "UmamiBaseURL"
-        ) as? String).flatMap(Self.validConfigurationValue)
-            .flatMap(URL.init(string:))
+    convenience init(bundle: Bundle = .main) {
+        self.init(initialize: {
+            func value(_ key: String) throws -> String {
+                try Self.configurationValue(bundle.object(forInfoDictionaryKey: key), key: key)
+            }
 
-        let websiteID = (bundle.object(
-            forInfoDictionaryKey: "UmamiWebsiteID"
-        ) as? String).flatMap(Self.validConfigurationValue) ?? ""
+            let appID = try value("TelemetryDeckAppID")
+            let namespace = try value("TelemetryDeckNamespace")
 
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 10
-
-        self.init(
-            session: URLSession(configuration: configuration),
-            endpoint: baseURL?.appending(path: "api/send"),
-            websiteID: websiteID,
-            userDefaults: userDefaults,
-            appVersion: bundle.object(
-                forInfoDictionaryKey: "CFBundleShortVersionString"
-            ) as? String ?? "unknown",
-            build: bundle.object(
-                forInfoDictionaryKey: "CFBundleVersion"
-            ) as? String ?? "unknown"
-        )
+            // Keep session and version metrics without collecting display or accessibility preferences.
+            let processors = TelemetryDeck.defaultProcessors().filter {
+                !($0 is AccessibilityProcessor || $0 is DisplayProcessor || $0 is LocaleProcessor ||
+                    $0 is CalendarProcessor)
+            }
+            try await TelemetryDeck.initialize(
+                configuration: .init(appID: appID, namespace: namespace),
+                processors: processors
+            )
+        }, disable: { await TelemetryDeck.setAnalyticsDisabled($0) }, send: { event in
+            let signal = event.signal
+            await TelemetryDeck.event(signal.name, parameters: EventParameters(signal.parameters))
+        })
     }
 
     init(
-        session: any AnalyticsSession,
-        endpoint: URL?,
-        websiteID: String,
-        userDefaults: UserDefaults,
-        appVersion: String,
-        build: String,
-        now: @escaping () -> Date = { .now },
-        sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+        initialize: @escaping () async throws -> Void,
+        disable: @escaping (Bool) async -> Void,
+        send: @escaping (AnalyticsEvent) async -> Void
     ) {
-        self.now = now
-        self.sleep = sleep
-        self.session = session
-        self.endpoint = endpoint
-        self.websiteID = websiteID
-        self.userDefaults = userDefaults
-        self.appVersion = appVersion
-        self.build = build
-
-        if !isEnabled {
-            userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
-        } else if userDefaults.bool(forKey: AnalyticsPreference.onboardingStartPendingKey) {
-            track(.onboardingStarted, properties: Self.onboardingProperties)
-        }
-    }
-
-    func track(_ event: AnalyticsEvent, properties: [String: String]) {
-        guard isEnabled else {
-            userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
-            return
-        }
-
-        var properties = properties
-        switch event {
-        case .letterboxdImportSucceeded, .onboardingCompleted, .providerSelected, .siteAdded, .siteEdited:
-            properties["status"] = "success"
-        case .providerSelectionFailed:
-            properties["status"] = "failure"
-        default:
-            break
-        }
-
-        guard let request = makeRequest(event, properties: properties) else { return }
-
-        let isFirstLaunchOnboarding = properties["source"] == OnboardingSource.firstLaunch.rawValue
-            && [.onboardingStarted, .onboardingServicesOpened, .onboardingCompleted, .onboardingSkipped].contains(event)
-
-        if isFirstLaunchOnboarding, !userDefaults.bool(forKey: AnalyticsPreference.onboardingStartDeliveredKey) {
-            userDefaults.set(true, forKey: AnalyticsPreference.onboardingStartPendingKey)
-        }
-
-        enqueue(request, event: event, isFirstLaunchOnboarding: isFirstLaunchOnboarding)
-    }
-
-    func pageview(_ page: AnalyticsPage) {
-        guard isEnabled, pending.count < Self.maximumPendingEvents, currentPage != page,
-              let request = makeRequest(nil, properties: [:], page: page)
-        else { return }
-
-        currentPage = page
-        enqueue(request, event: nil, isFirstLaunchOnboarding: false)
+        self.initialize = initialize
+        self.disable = disable
+        self.send = send
     }
 
     func setEnabled(_ enabled: Bool) {
-        userDefaults.set(enabled, forKey: AnalyticsPreference.enabledKey)
+        guard self.enabled != enabled else { return }
 
-        guard !enabled else { return }
-
+        self.enabled = enabled
         generation += 1
-        deliveryTask?.cancel()
-        deliveryTask = nil
-        pending.removeAll()
-        currentPage = nil
-        cache = nil
-        retryNotBefore = nil
-        userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
-    }
-
-    func waitForDelivery() async {
-        await deliveryTask?.value
-    }
-
-    private func enqueue(_ request: URLRequest, event: AnalyticsEvent?, isFirstLaunchOnboarding: Bool) {
-        // Bound memory when offline. Delivery stays serial to preserve funnel ordering.
-        guard pending.count < Self.maximumPendingEvents else { return }
-
-        pending.append((request, event, isFirstLaunchOnboarding))
-        guard deliveryTask == nil else { return }
-
-        let deliveryGeneration = generation
-        deliveryTask = Task { [weak self] in
-            guard let self else { return }
-
-            while !pending.isEmpty, isEnabled, !Task.isCancelled {
-                let (request, event, isFirstLaunchOnboarding) = pending.removeFirst()
-
-                if isFirstLaunchOnboarding {
-                    guard await deliverOnboardingStart() else { continue }
-
-                    if event == .onboardingStarted {
-                        continue
-                    }
-                }
-
-                _ = await send(request)
+        pending = Task { [pending, generation] in
+            await pending?.value
+            guard enabled else {
+                await disable(true)
+                return
             }
+            guard generation == self.generation else { return }
 
-            guard generation == deliveryGeneration else { return }
-
-            pending.removeAll()
-            if !isEnabled {
-                userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
-            }
-            deliveryTask = nil
-        }
-    }
-
-    private func deliverOnboardingStart() async -> Bool {
-        if userDefaults.bool(forKey: AnalyticsPreference.onboardingStartDeliveredKey) {
-            return true
-        }
-
-        guard let request = makeRequest(.onboardingStarted, properties: Self.onboardingProperties),
-              await send(request),
-              isEnabled, !Task.isCancelled else { return false }
-
-        userDefaults.set(true, forKey: AnalyticsPreference.onboardingStartDeliveredKey)
-        userDefaults.removeObject(forKey: AnalyticsPreference.onboardingStartPendingKey)
-        return true
-    }
-
-    private func makeRequest(
-        _ event: AnalyticsEvent?, properties: [String: String], page: AnalyticsPage? = nil
-    ) -> URLRequest? {
-        guard let endpoint, !websiteID.isEmpty else { return nil }
-
-        let payload = RequestBody(
-            payload: Payload(
-                id: distinctID,
-                hostname: "wianu.com",
-                url: (page ?? currentPage)?.path ?? "/app",
-                website: websiteID,
-                name: event?.rawValue,
-                data: event == nil ? nil : safeProperties(properties).merging([
-                    "app_version": appVersion,
-                    "build": build,
-                    "macos_version": macOSVersion
-                ]) { _, value in value }
-            )
-        )
-
-        guard let data = try? JSONEncoder().encode(payload) else { return nil }
-
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-        request.httpBody = data
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(
-            "Wianu/\(appVersion) (macOS)",
-            forHTTPHeaderField: "User-Agent"
-        )
-
-        return request
-    }
-
-    private func safeProperties(_ properties: [String: String]) -> [String: String] {
-        // Only bounded, structured metadata may cross this boundary.
-        properties.filter { key, value in
-            switch key {
-            case "source": ["first-launch", "getting-started"].contains(value)
-            case "onboarding_version": value == "1"
-            case "step": ["welcome", "services"].contains(value)
-            case "status": ["success", "failure"].contains(value)
-            case "provider_id", "services_added_count": Int(value).map { $0 >= 0 } ?? false
-            case "provider": ContinueWatchingService.allCases.contains { $0.rawValue == value }
-            case "service": AnalyticsService.isKnown(value)
-            case "mood": WatchMood.allCases.contains { $0.analyticsValue == value }
-            case "media_type": ["movie", "tv"].contains(value)
-            case "outcome": ["results", "empty", "failure"].contains(value)
-            default: false
-            }
-        }
-    }
-
-    private func send(_ request: URLRequest) async -> Bool {
-        for attempt in 0 ..< 3 {
-            guard isEnabled, !Task.isCancelled else { return false }
+            await disable(false)
+            guard !initialized, generation == self.generation else { return }
 
             do {
-                if let remaining = retryNotBefore?.timeIntervalSince(now()), remaining > 0 {
-                    try await sleep(remaining)
-                }
-
-                try Task.checkCancellation()
-                guard isEnabled else { return false }
-
-                var request = request
-                request.setValue(cache, forHTTPHeaderField: "x-umami-cache")
-                let (data, response) = try await session.data(for: request)
-
-                guard isEnabled, !Task.isCancelled, let http = response as? HTTPURLResponse else { return false }
-
-                if (200 ..< 300).contains(http.statusCode) {
-                    // Umami can return HTTP 200 for ignored bot requests as well.
-                    guard let response = try? JSONDecoder().decode(DeliveryResponse.self, from: data),
-                          !response.cache.isEmpty else { return false }
-
-                    cache = response.cache
-                    return true
-                }
-
-                guard http.statusCode == 429 || (500 ..< 600).contains(http.statusCode) else {
-                    Self.logger.debug("Analytics request was not accepted")
-                    return false
-                }
-
-                retryNotBefore = retryDate(for: http)
-            } catch is CancellationError {
-                return false
+                try await initialize()
+                initialized = true
             } catch {
-                Self.logger.debug(
-                    "Analytics request failed: \(String(describing: error), privacy: .private)"
-                )
-            }
-
-            if attempt < 2 {
-                do {
-                    try await sleep(0.25 * Double(attempt + 1))
-                } catch {
-                    return false
-                }
+                Logger(subsystem: "Wianu", category: "Analytics")
+                    .error("TelemetryDeck initialization failed: \(error.localizedDescription, privacy: .public)")
             }
         }
-
-        return false
     }
 
-    private func retryDate(for response: HTTPURLResponse) -> Date? {
-        guard let value = response.value(forHTTPHeaderField: "Retry-After") else { return nil }
+    func track(_ event: AnalyticsEvent) {
+        guard enabled else { return }
 
-        if let seconds = Int(value), seconds >= 0 {
-            return now().addingTimeInterval(TimeInterval(seconds))
+        // Keep consent changes ordered with SDK calls. Discard old work across a rapid off/on cycle.
+        pending = Task { [pending, generation] in
+            await pending?.value
+            guard initialized, generation == self.generation else { return }
+
+            await send(event)
         }
-
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return formatter.date(from: value)
     }
 
-    private var distinctID: String {
-        if let existing = userDefaults.string(forKey: AnalyticsPreference.distinctIDKey),
-           UUID(uuidString: existing) != nil
-        {
-            return existing
-        }
-        let id = UUID().uuidString
-        userDefaults.set(id, forKey: AnalyticsPreference.distinctIDKey)
-        return id
-    }
-
-    private static func validConfigurationValue(_ value: String) -> String? {
-        let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty, !value.contains("$(") else { return nil }
-
-        return value
-    }
-
-    private struct DeliveryResponse: Decodable {
-        let cache: String
-        let sessionId: UUID
-        let visitId: UUID
-    }
-
-    private struct RequestBody: Encodable {
-        let type = "event"
-        let payload: Payload
-    }
-
-    private struct Payload: Encodable {
-        let id: String
-        let hostname: String
-        let url: String
-        let website: String
-        let name: String?
-        let data: [String: String]?
+    func waitForPendingCalls() async {
+        await pending?.value
     }
 }
 
-@MainActor
 struct DisabledAnalyticsTracker: AnalyticsTracking {
-    func pageview(_ page: AnalyticsPage) {}
     func setEnabled(_ enabled: Bool) {}
-    func track(_ event: AnalyticsEvent, properties: [String: String]) {}
+    func track(_ event: AnalyticsEvent) {}
 }
