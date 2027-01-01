@@ -43,7 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tree_sha=$(git rev-parse HEAD^{tree})
+          tree_sha=$(git rev-parse 'HEAD^{tree}')
           pr_json=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" --jq '[.[] | select(.merged_at != null)] | .[0] // empty')
           if [[ -n "$pr_json" ]]; then
             pr_number=$(jq -r '.number' <<< "$pr_json")
