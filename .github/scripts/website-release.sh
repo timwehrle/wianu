@@ -5,4 +5,4 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 git log -1 --first-parent --format=%H -- Website package.json pnpm-lock.yaml pnpm-workspace.yaml \
   .github/actions/check-website .github/scripts/website-release.sh \
-  .github/workflows/ci.yml .github/workflows/deploy-website.yml
+  .github/workflows/deploy-website.yml

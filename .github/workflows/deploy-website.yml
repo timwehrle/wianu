@@ -11,7 +11,6 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/actions/check-website/**'
       - '.github/scripts/website-release.sh'
-      - '.github/workflows/ci.yml'
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
     inputs:
@@ -30,6 +29,9 @@ permissions:
 
 jobs:
   publish:
+    concurrency:
+      group: website-publish
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.action == 'rebuild')
     permissions:
       contents: read
@@ -55,7 +57,9 @@ jobs:
           docker push "$IMAGE:$release"
 
   deploy:
-    concurrency: website-production
+    concurrency:
+      group: website-production
+      cancel-in-progress: false
     if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && github.ref == 'refs/heads/main'
     environment: website-production
     runs-on: ubuntu-latest
@@ -109,9 +113,11 @@ jobs:
 
           # Pin the shared image without copying server-side secrets into the release file.
           # Match the literal Compose placeholder and pass validated local values to SSH.
-          # shellcheck disable=SC2016,SC2029
-          sed 's/:${RELEASE:?Set RELEASE}/@'"$DIGEST"'/g' compose.yaml |
-            ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && cat > compose.next.yaml"
+          # shellcheck disable=SC2016
+          sed 's/:${RELEASE:?Set RELEASE}/@'"$DIGEST"'/g' compose.yaml > "$RUNNER_TEMP/compose.next.yaml"
+          grep -Fq "@$DIGEST" "$RUNNER_TEMP/compose.next.yaml"
+          # shellcheck disable=SC2029
+          ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && cat > compose.next.yaml" < "$RUNNER_TEMP/compose.next.yaml"
           # Use the read-only job token only for the pull.
           # shellcheck disable=SC2029
           ssh "${options[@]}" "$target" "cd '$WEBSITE_DEPLOY_PATH' && bash -ec '
@@ -152,4 +158,4 @@ jobs:
         if: always()
         run: |
           rm -f "$RUNNER_TEMP/website-key" "$RUNNER_TEMP/website-known-hosts"
-          rm -f "$RUNNER_TEMP/website-docker/config.json"
+          rm -f "$RUNNER_TEMP/website-docker/config.json" "$RUNNER_TEMP/compose.next.yaml"
