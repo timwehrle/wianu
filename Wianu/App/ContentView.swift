@@ -97,12 +97,13 @@ struct ContentView: View {
         let reminder = UpdateReminder(version: updateService.availableVersion, columnVisibility: columnVisibility)
 
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            SidebarView(
-                model: model,
-                showingAddSite: $showingAddSite,
-                watchlistRevealRequest: watchlistRevealRequest
-            )
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                SidebarView(
+                    model: model,
+                    showingAddSite: $showingAddSite,
+                    watchlistRevealRequest: watchlistRevealRequest
+                )
+
                 if case let .sidebar(version) = reminder {
                     UpdateReminderView(version: version, action: updateService.showAvailableUpdate)
                         .disabled(!updateService.canCheckForUpdates)
