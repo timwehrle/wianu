@@ -72,7 +72,11 @@ extension WebKitIntegrationTests {
             @Test(arguments: ["disneyPlus", "primeVideo"])
             func `Navigating away cancels the pending empty section check`(service: String) async throws {
                 let path = try homePath(for: service)
-                let fixture = try makeHomeFixture(service: service, path: path)
+                let fixture = try makeHomeFixture(
+                    service: service,
+                    path: path,
+                    emptyConfirmationDelayMs: 5000
+                )
                 defer { fixture.stop() }
 
                 try await fixture.load(path)
@@ -90,7 +94,11 @@ extension WebKitIntegrationTests {
 
             @Test
             func `Signing out of Apple TV preserves the cached queue`() async throws {
-                let fixture = try makeHomeFixture(service: "appleTV", path: "/de")
+                let fixture = try makeHomeFixture(
+                    service: "appleTV",
+                    path: "/de",
+                    emptyConfirmationDelayMs: 5000
+                )
                 defer { fixture.stop() }
 
                 try await fixture.load("/de")
@@ -118,7 +126,8 @@ private func homePath(for service: String) throws -> String {
 private func makeHomeFixture(
     service: String,
     path: String,
-    extraHTML: String = ""
+    extraHTML: String = "",
+    emptyConfirmationDelayMs: Int = 250
 ) throws -> VideoObserverFixture {
     let adapter = try #require(ContinueWatchingAdapter.all.first { $0.id.rawValue == service })
     let host = try #require(adapter.hosts.first)
@@ -136,7 +145,7 @@ private func makeHomeFixture(
     let fixture = VideoObserverFixture(pages: [path: """
     <base href="https://\(host)/"><title>Home</title>
     <main>\(recommendation)\(extraHTML)</main>
-    """], host: host, adapter: adapter)
+    """], host: host, adapter: adapter, emptyConfirmationDelayMs: emptyConfirmationDelayMs)
     let savedID = service == "appleTV" ? "umc.cmc.saved" : "123"
     let savedPath = try #require([
         "netflix": "/watch/123", "disneyPlus": "/play/123",

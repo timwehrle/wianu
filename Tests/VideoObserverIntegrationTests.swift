@@ -236,7 +236,8 @@ final class VideoObserverFixture {
         pages: [String: String],
         host: String = "www.netflix.com",
         pageScript: String? = nil,
-        adapter: ContinueWatchingAdapter? = nil
+        adapter: ContinueWatchingAdapter? = nil,
+        emptyConfirmationDelayMs: Int = 250
     ) {
         let resolvedAdapter = adapter ?? .hboMax
         self.host = host
@@ -265,7 +266,7 @@ final class VideoObserverFixture {
             in: configuration.userContentController,
             script: ContinueWatchingScripts.source(
                 for: resolvedAdapter,
-                emptyConfirmationDelayMs: 250,
+                emptyConfirmationDelayMs: emptyConfirmationDelayMs,
                 scanDelayMs: 30
             )
         )
