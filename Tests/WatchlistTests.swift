@@ -162,6 +162,27 @@ struct WatchlistTests {
         #expect(model.tmdbSearch.query == unidentified.title)
     }
 
+    @Test func `partial rating details preserve saved metadata and genre order`() {
+        let saved = TMDBMediaResult(
+            id: movie.id, mediaType: .movie, title: movie.title, overview: "A synopsis.",
+            posterPath: "/poster.jpg", releaseDate: "2019-10-10", genreIDs: [99999, 18, 80]
+        )
+        let item = WatchlistItem(
+            title: saved.title, year: nil, url: nil, addedAt: nil, sourceOrder: 0,
+            source: .custom, tmdbID: saved.id, tmdbMetadata: saved
+        )
+        let details = TMDBMediaResult(
+            id: movie.id, mediaType: .movie, title: movie.title, overview: "  ",
+            posterPath: nil, releaseDate: nil, genreIDs: [], voteAverage: 8.5
+        )
+        let entry = WatchlistEntry(item: item, media: details, providers: nil)
+        #expect(entry.rating == 8.5)
+        #expect(entry.year == 2019)
+        #expect(entry.posterPath == "/poster.jpg")
+        #expect(entry.genres == ["Drama", "Crime"])
+        #expect(entry.overview == "A synopsis.")
+    }
+
     @Test func `legacy ratings and expired offers`() async {
         let stores = IdentificationStores()
         defer { stores.cleanup() }

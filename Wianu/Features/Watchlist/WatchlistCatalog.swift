@@ -11,7 +11,22 @@ nonisolated struct WatchlistEntry: Identifiable {
         media?.mediaType ?? item.tmdbMediaType ?? (item.tmdbID == nil ? nil : .movie)
     }
 
-    var year: Int? { media?.year.flatMap(Int.init) ?? item.year }
+    var year: Int? { media?.year.flatMap(Int.init) ?? item.tmdbMetadata?.year.flatMap(Int.init) ?? item.year }
+    var posterPath: String? { media?.posterPath ?? item.tmdbMetadata?.posterPath }
+    var genres: [String] {
+        let names = media?.genreNames ?? []
+        return names.isEmpty ? item.tmdbMetadata?.genreNames ?? [] : names
+    }
+
+    var overview: String? {
+        for result in [media, item.tmdbMetadata] {
+            if let text = result?.overview.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                return text
+            }
+        }
+        return nil
+    }
+
     var rating: Double? {
         guard let rating = media?.voteAverage, rating > 0 else { return nil }
 

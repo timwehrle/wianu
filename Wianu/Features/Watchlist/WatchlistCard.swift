@@ -15,7 +15,7 @@ struct WatchlistCard: View {
         VStack(alignment: .leading, spacing: 7) {
             Button(action: open) {
                 HomeArtwork(
-                    url: images?.posterURL(path: entry.media?.posterPath),
+                    url: images?.posterURL(path: entry.posterPath),
                     contentMode: .fill, placeholderTitle: entry.item.title
                 )
                 .aspectRatio(2 / 3, contentMode: .fit)
@@ -39,28 +39,40 @@ struct WatchlistCard: View {
                 .accessibilityLabel("\(watchAction), \(entry.item.title)")
                 .help(watchAction)
             }
-            HStack(spacing: 6) {
-                if let year = entry.year { Text(String(year)) }
-                if let type = entry.mediaType {
-                    Text(type == .movie ? "Movie" : "TV Show")
-                } else {
-                    Text("Needs identification")
-                }
-                Spacer(minLength: 0)
-                if let rating = entry.rating {
-                    let score = rating.formatted(.number.precision(.fractionLength(1)))
-                    Label(score, systemImage: "star.fill")
-                        .accessibilityLabel("TMDB rating: \(score) out of 10")
-                        .help("TMDB rating out of 10")
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            metadata
         }
         .contextMenu {
             Button("Find Providers", action: open)
             Button(watchAction, action: toggleWatched)
         }
+    }
+
+    private var metadata: some View {
+        HStack(spacing: 4) {
+            if let type = entry.mediaType {
+                let name = type == .movie ? "Movie" : "TV Show"
+                Image(systemName: type == .movie ? "film" : "tv")
+                    .accessibilityLabel(name)
+                    .help(name)
+            } else {
+                Text("Needs identification")
+            }
+            if let year = entry.year { Text(String(year)) }
+            if let rating = entry.rating {
+                let score = rating.formatted(.number.precision(.fractionLength(1)))
+                Text("·").accessibilityHidden(true)
+                HStack(spacing: 3) {
+                    Image(systemName: "star.fill").foregroundStyle(.yellow)
+                    Text(score).monospacedDigit()
+                }
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("TMDB rating: \(score) out of 10")
+                .help("TMDB rating out of 10")
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
     }
 
     private var providerSummary: String {

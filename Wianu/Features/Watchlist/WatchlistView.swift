@@ -144,7 +144,10 @@ struct WatchlistView: View {
     }
 
     private func grid(_ entries: [WatchlistEntry], services: [TMDBProviderReference], loading: Bool) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 20)], spacing: 24) {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 20, alignment: .top)],
+            spacing: 24
+        ) {
             ForEach(entries) { entry in
                 WatchlistCard(
                     entry: entry, images: model.tmdbSearch.imageConfiguration, services: services,
