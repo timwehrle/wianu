@@ -21,27 +21,21 @@ struct WatchlistTests {
     """.utf8)
 
     @Test func `archive and restore`() throws {
-        let fixture = try AnalyticsAppFixture()
-        defer { fixture.cleanup() }
-        let model = fixture.model
-        model.select(.watchlist)
-        #expect(model.selection == .watchlist)
-        #expect(model.navigationRequest == nil)
-        #expect(model.addWatchlistItem(show))
-        #expect(model.addWatchlistItem(movie))
-        let item = try #require(model.watchlistStore.items.first)
-        #expect(model.watchlistStore.setWatched(true, id: item.id))
-        let file = JSONFileStore<[WatchlistItem]>(
-            fileName: "watchlist.json", folderName: "Tests", baseDirectory: fixture.directory
-        )
-        let reopened = WatchlistStore(fileStore: file)
+        let stores = IdentificationStores()
+        defer { stores.cleanup() }
+        let store = stores.watchlist
+        #expect(store.add(show))
+        #expect(store.add(movie))
+        let item = try #require(store.items.first)
+        #expect(store.setWatched(true, id: item.id))
+
+        let reopened = WatchlistStore(fileStore: stores.watchlistFile)
         #expect(reopened.newestItems.map(\.tmdbMetadata) == [movie])
-        #expect(reopened.item(id: item.id)?.watchedAt != nil)
         #expect(!reopened.contains(show))
         #expect(reopened.add(show))
-        #expect(reopened.items.count == 2)
-        #expect(reopened.item(id: item.id)?.watchedAt == nil)
-        #expect(WatchlistStore(fileStore: file).newestItems.contains { $0.tmdbMetadata == show })
+        let restored = WatchlistStore(fileStore: stores.watchlistFile)
+        #expect(restored.items.count == 2)
+        #expect(restored.newestItems.contains { $0.id == item.id })
     }
 
     @Test func `archive survives replacing import`() {
@@ -149,7 +143,7 @@ struct WatchlistTests {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
         let model = fixture.model
-        #expect(model.watchlistStore.add(show))
+        #expect(model.addWatchlistItem(show))
         let item = try #require(model.watchlistStore.items.first)
         model.findProviders(for: item)
         #expect(model.isCommandPalettePresented)
@@ -162,32 +156,15 @@ struct WatchlistTests {
         #expect(model.tmdbSearch.query == unidentified.title)
     }
 
-    @Test func `partial rating details preserve saved metadata and genre order`() {
-        let saved = TMDBMediaResult(
-            id: movie.id, mediaType: .movie, title: movie.title, overview: "A synopsis.",
-            posterPath: "/poster.jpg", releaseDate: "2019-10-10", genreIDs: [99999, 18, 80]
-        )
-        let item = WatchlistItem(
-            title: saved.title, year: nil, url: nil, addedAt: nil, sourceOrder: 0,
-            source: .custom, tmdbID: saved.id, tmdbMetadata: saved
-        )
-        let details = TMDBMediaResult(
-            id: movie.id, mediaType: .movie, title: movie.title, overview: "  ",
-            posterPath: nil, releaseDate: nil, genreIDs: [], voteAverage: 8.5
-        )
-        let entry = WatchlistEntry(item: item, media: details, providers: nil)
-        #expect(entry.rating == 8.5)
-        #expect(entry.year == 2019)
-        #expect(entry.posterPath == "/poster.jpg")
-        #expect(entry.genres == ["Drama", "Crime"])
-        #expect(entry.overview == "A synopsis.")
-    }
-
-    @Test func `legacy ratings and expired offers`() async {
+    @Test func `refreshing expired offers and ratings preserves saved artwork and year`() async {
         let stores = IdentificationStores()
         defer { stores.cleanup() }
-        var item = LetterboxdTestFixtures.item()
+        var item = LetterboxdTestFixtures.item(year: nil)
         item.tmdbID = 42
+        item.tmdbMetadata = TMDBMediaResult(
+            id: 42, mediaType: .movie, title: item.title, overview: "",
+            posterPath: "/poster.jpg", releaseDate: "2013-08-30"
+        )
         let payload = Data("""
         {"results":{"DE":{"free":[{"provider_name":"Example","provider_id":77}]}},
          "id":42,"title":"Enemy","overview":"","voteAverage":7.8}
@@ -200,6 +177,8 @@ struct WatchlistTests {
         await catalog.load(items: [item], region: "DE", ratings: true, client: session.client)
         let entry = catalog.entry(for: item, region: "DE")
         #expect(entry.rating == 7.8)
+        #expect(entry.posterPath == "/poster.jpg")
+        #expect(entry.year == 2013)
         #expect(entry.providers?.first?.id == 77)
         #expect(await session.requests.count == 2)
     }

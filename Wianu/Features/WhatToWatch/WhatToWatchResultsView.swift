@@ -81,7 +81,7 @@ struct WhatToWatchResultsView: View {
                 if let year = media.year {
                     Text(year)
                 }
-                if let genre = media.genreNames.first {
+                if let genre = genreName(for: media) {
                     Text(genre)
                 }
             }
@@ -169,6 +169,15 @@ struct WhatToWatchResultsView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func genreName(for media: TMDBMediaResult) -> String? {
+        let genres: [Int: String] = [
+            28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary",
+            18: "Drama", 10751: "Family", 14: "Fantasy", 27: "Horror", 9648: "Mystery", 10749: "Romance",
+            878: "Science Fiction", 53: "Thriller", 10759: "Action & Adventure", 10765: "Sci-Fi & Fantasy"
+        ]
+        return media.genreIDs?.compactMap { genres[$0] }.first
     }
 
     private func open(_ media: TMDBMediaResult) {

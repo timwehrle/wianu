@@ -16,12 +16,11 @@ struct WatchlistFilters {
 
     func results(_ entries: [WatchlistEntry], services: [TMDBProviderReference]) -> [WatchlistEntry] {
         entries.filter { entry in
-            guard (entry.item.watchedAt != nil) == watched else { return false }
-
             if let type, entry.mediaType != type { return false }
             if let serviceID {
-                guard let service = services.first(where: { $0.id == serviceID }),
-                      entry.providers?.contains(where: service.matches) == true else { return false }
+                guard let service = services.first(where: { $0.id == serviceID }) else { return false }
+
+                return entry.providers?.contains(where: service.matches) == true
             }
             return !mine || available(entry, services: services)
         }.sorted { first, second in
