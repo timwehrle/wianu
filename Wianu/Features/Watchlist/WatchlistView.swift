@@ -65,7 +65,7 @@ struct WatchlistView: View {
             Spacer()
             if !filters.watched {
                 Button("Surprise Me", systemImage: "shuffle") {
-                    if let choice = choices.randomElement() { open(choice) }
+                    model.surpriseMe(from: choices)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(choices.isEmpty)
@@ -169,7 +169,7 @@ struct WatchlistView: View {
                     entry: entry, images: model.tmdbSearch.imageConfiguration, services: services,
                     loading: loading, open: { open(entry) },
                     toggleWatched: {
-                        saveFailed = !model.watchlistStore.setWatched(!filters.watched, id: entry.id)
+                        saveFailed = !model.setWatchlistItemWatched(!filters.watched, id: entry.id)
                     }
                 )
             }

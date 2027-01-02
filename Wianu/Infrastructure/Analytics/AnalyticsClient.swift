@@ -34,6 +34,9 @@ enum AnalyticsEvent: Equatable {
     case providerOpenRequested(AnalyticsService, DiscoverySource, ProviderResolution)
     case recommendations(TMDBMediaType, WhatToWatchRecommendationOutcome)
     case refreshed(TMDBMediaType)
+    case watchlistOpened
+    case watchlistSurpriseMeUsed
+    case watchlistWatchedChanged(Bool)
     case watchlistItemAdded(AdditionSource)
     case watchlistItemRemoved
     case watchlistItemOpened
@@ -72,6 +75,12 @@ enum AnalyticsEvent: Equatable {
             ("WhatToWatch.generated", ["mediaType": type.rawValue, "outcome": outcome.rawValue])
         case let .refreshed(type):
             ("WhatToWatch.refreshed", ["mediaType": type.rawValue])
+        case .watchlistOpened:
+            ("Watchlist.opened", [:])
+        case .watchlistSurpriseMeUsed:
+            ("Watchlist.surpriseMeUsed", [:])
+        case let .watchlistWatchedChanged(watched):
+            ("Watchlist.watchedChanged", ["watched": String(watched)])
         case let .watchlistItemAdded(source):
             ("Watchlist.itemAdded", ["source": source.rawValue])
         case .watchlistItemRemoved:

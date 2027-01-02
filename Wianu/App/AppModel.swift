@@ -381,6 +381,7 @@ extension AppModel {
         providerTask?.cancel()
         if isCommandPalettePresented { tmdbSearch.cancelSearch() }
         isCommandPalettePresented = false
+        let previousSelection = selection
         selection = newSelection
         let intent: NavigationRequest.Intent = if case .site = newSelection {
             .restoreSite
@@ -394,6 +395,8 @@ extension AppModel {
             analytics.track(.serviceOpened(AnalyticsService(selectedSite?.url), source))
         case let .continueWatching(service, _) where navigationRequest != nil:
             analytics.track(.continueWatchingOpened(service))
+        case .watchlist where previousSelection != .watchlist:
+            analytics.track(.watchlistOpened)
         case .watchlistItem where navigationRequest != nil:
             analytics.track(.watchlistItemOpened)
         default:
@@ -511,6 +514,24 @@ extension AppModel {
             site.id.uuidString,
             forKey: Self.lastSelectedSiteKey
         )
+    }
+
+    func surpriseMe(from choices: [WatchlistEntry]) {
+        guard let choice = choices.randomElement() else { return }
+
+        analytics.track(.watchlistSurpriseMeUsed)
+        findProviders(for: choice.item, media: choice.media)
+    }
+
+    func setWatchlistItemWatched(_ watched: Bool, id: WatchlistItem.ID) -> Bool {
+        guard let item = watchlistStore.item(id: id) else { return false }
+
+        let wasWatched = item.watchedAt != nil
+        if wasWatched == watched { return true }
+        guard watchlistStore.setWatched(watched, id: id) else { return false }
+
+        analytics.track(.watchlistWatchedChanged(watched))
+        return true
     }
 
     func findProviders(for item: WatchlistItem, media: TMDBMediaResult? = nil) {
