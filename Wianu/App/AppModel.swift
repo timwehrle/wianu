@@ -112,7 +112,11 @@ final class AppModel {
         siteStore = SiteStore()
         watchlistStore = WatchlistStore()
         userDefaults = .standard
-        let analytics = AnalyticsClient()
+        #if DEBUG
+            let analytics = DisabledAnalyticsTracker()
+        #else
+            let analytics = AnalyticsClient()
+        #endif
         self.analytics = analytics
         let client = TMDBClient()
         mediaIdentification = MediaIdentificationCoordinator(
@@ -178,7 +182,7 @@ extension AppModel {
             continueWatchingQueues.first { $0.id == service }?.entries.first { $0.id == itemID }?.url
         case let .watchlistItem(itemID):
             watchlistStore.item(id: itemID)?.url
-        case .home, nil, .subscriptions, .whatToWatch:
+        case .home, nil, .subscriptions, .watchlist, .whatToWatch:
             nil
         }
     }
@@ -377,6 +381,7 @@ extension AppModel {
         providerTask?.cancel()
         if isCommandPalettePresented { tmdbSearch.cancelSearch() }
         isCommandPalettePresented = false
+        let previousSelection = selection
         selection = newSelection
         let intent: NavigationRequest.Intent = if case .site = newSelection {
             .restoreSite
@@ -390,6 +395,8 @@ extension AppModel {
             analytics.track(.serviceOpened(AnalyticsService(selectedSite?.url), source))
         case let .continueWatching(service, _) where navigationRequest != nil:
             analytics.track(.continueWatchingOpened(service))
+        case .watchlist where previousSelection != .watchlist:
+            analytics.track(.watchlistOpened)
         case .watchlistItem where navigationRequest != nil:
             analytics.track(.watchlistItemOpened)
         default:
@@ -455,7 +462,6 @@ extension AppModel {
 
     @discardableResult
     func addWatchlistItem(_ media: TMDBMediaResult) -> Bool {
-        guard media.mediaType == .movie else { return false }
         guard !watchlistStore.contains(media) else { return true }
         guard watchlistStore.add(media) else { return false }
 
@@ -510,9 +516,38 @@ extension AppModel {
         )
     }
 
+    func surpriseMe(from choices: [WatchlistEntry]) {
+        guard let choice = choices.randomElement() else { return }
+
+        analytics.track(.watchlistSurpriseMeUsed)
+        findProviders(for: choice.item, media: choice.media)
+    }
+
+    func setWatchlistItemWatched(_ watched: Bool, id: WatchlistItem.ID) -> Bool {
+        guard let item = watchlistStore.item(id: id) else { return false }
+
+        let wasWatched = item.watchedAt != nil
+        if wasWatched == watched { return true }
+        guard watchlistStore.setWatched(watched, id: id) else { return false }
+
+        analytics.track(.watchlistWatchedChanged(watched))
+        return true
+    }
+
+    func findProviders(for item: WatchlistItem, media: TMDBMediaResult? = nil) {
+        showCommandPalette(query: item.title, source: .watchlist)
+        if let media = media ?? item.tmdbMetadata { tmdbSearch.select(media) }
+    }
+
     func toggleWatchlist(title: String, url: URL) {
         if let item = watchlistStore.item(matching: url) {
-            removeWatchlistItem(item)
+            if item.watchedAt != nil {
+                if watchlistStore.setWatched(false, id: item.id) {
+                    analytics.track(.watchlistItemAdded(.browser))
+                }
+            } else {
+                removeWatchlistItem(item)
+            }
             return
         }
 
@@ -548,7 +583,7 @@ extension AppModel {
             continueWatchingSite(for: service)?.id
         case .watchlistItem:
             nil
-        case .home, nil, .subscriptions, .whatToWatch:
+        case .home, nil, .subscriptions, .watchlist, .whatToWatch:
             nil
         }
     }

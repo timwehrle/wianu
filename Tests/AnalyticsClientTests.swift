@@ -107,6 +107,47 @@ struct SiteOpeningAnalyticsTests {
         #expect(restored.sites.map(\.tmdbProviders) == model.siteStore.sites.map(\.tmdbProviders))
     }
 
+    @Test func `watchlist counts visits and successful surprise picks without title data`() throws {
+        let fixture = try AnalyticsAppFixture()
+        defer { fixture.cleanup() }
+        let model = fixture.model
+        let media = watchlistMedia()
+        #expect(model.watchlistStore.add(media))
+        let item = try #require(model.watchlistStore.items.first)
+
+        model.select(.watchlist)
+        model.select(.watchlist)
+        model.surpriseMe(from: [])
+        #expect(fixture.tracker.events == [.watchlistOpened])
+
+        model.select(.home)
+        model.select(.watchlist)
+        model.surpriseMe(from: [WatchlistEntry(item: item, media: media, providers: nil)])
+        #expect(fixture.tracker.events == [
+            .watchlistOpened, .watchlistOpened, .watchlistSurpriseMeUsed, .detailsOpened(.watchlist, .movie)
+        ])
+        #expect(fixture.tracker.properties.prefix(3) == [[:], [:], [:]])
+    }
+
+    @Test func `watchlist tracks only saved changes to watched status`() throws {
+        let fixture = try AnalyticsAppFixture()
+        defer { fixture.cleanup() }
+        let model = fixture.model
+        #expect(model.watchlistStore.add(watchlistMedia()))
+        let id = try #require(model.watchlistStore.items.first?.id)
+
+        #expect(model.setWatchlistItemWatched(true, id: id))
+        #expect(model.setWatchlistItemWatched(true, id: id))
+        #expect(model.setWatchlistItemWatched(false, id: id))
+
+        let destination = fixture.directory.appending(path: "Tests/watchlist.json")
+        try FileManager.default.removeItem(at: destination)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
+        #expect(!model.setWatchlistItemWatched(true, id: id))
+        #expect(fixture.tracker.events == [.watchlistWatchedChanged(true), .watchlistWatchedChanged(false)])
+        #expect(fixture.tracker.properties == [["watched": "true"], ["watched": "false"]])
+    }
+
     @Test func `movie results save metadata immediately and avoid duplicate additions`() throws {
         let fixture = try AnalyticsAppFixture()
         defer { fixture.cleanup() }
@@ -140,7 +181,7 @@ struct SiteOpeningAnalyticsTests {
         let existing = store.add(title: "Existing", year: nil, url: nil)
         store.associate(id: existing.id, with: watchlistMedia(mediaType: .tv))
         #expect(!store.contains(watchlistMedia()))
-        #expect(!fixture.model.addWatchlistItem(watchlistMedia(mediaType: .tv)))
+        #expect(fixture.model.addWatchlistItem(watchlistMedia(mediaType: .tv)))
         #expect(fixture.model.addWatchlistItem(watchlistMedia()))
         #expect(store.items.count == 2)
         #expect(fixture.tracker.events == [.watchlistItemAdded(.media)])

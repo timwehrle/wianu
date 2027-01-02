@@ -1,6 +1,7 @@
 export interface WeeklyMovie {
 	id: number;
 	title: string;
+	voteAverage?: number;
 	releaseDate: string;
 	overview: string;
 	posterPath: string | null;

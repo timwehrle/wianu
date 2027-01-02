@@ -120,7 +120,9 @@
 				>The Movie Database (TMDB)</a
 			> for search results, recommendations, film details and images, including Wianu
 			Weekly and the homepage backdrop. The app can also look up a watchlist title
-			and year in the background.
+			and year in the background. Opening Watchlist or Watched sends saved media IDs
+			to our API to check streaming availability and fill in missing details. Wianu
+			caches these results on your Mac for 24 hours.
 		</p>
 		<p>
 			Depending on the request, we send TMDB search terms, titles, years, media

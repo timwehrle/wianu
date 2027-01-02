@@ -142,9 +142,7 @@ private struct HomeFeatureAvailability: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("No matching services listed")
                             .font(.caption)
-                        if media.mediaType == .movie {
-                            watchlistButton
-                        }
+                        watchlistButton
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
@@ -180,7 +178,7 @@ private struct HomeFeatureAvailability: View {
                 availability = .failed
             }
         }
-        .alert("Couldn’t Save Movie", isPresented: $showingWatchlistSaveError) {
+        .alert("Couldn’t Save Title", isPresented: $showingWatchlistSaveError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.watchlistStore.persistenceError ?? "Please try again.")

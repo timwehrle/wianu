@@ -10,6 +10,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
     let mediaType: TMDBMediaType
     let title: String
     let originalTitle: String?
+    let voteAverage: Double?
     let popularity: Double?
     let overview: String
     let posterPath: String?
@@ -47,8 +48,10 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
         originalTitle: String? = nil,
         popularity: Double? = nil,
         backdropPath: String? = nil,
-        genreIDs: [Int]? = nil
+        genreIDs: [Int]? = nil,
+        voteAverage: Double? = nil
     ) {
+        self.voteAverage = voteAverage
         self.genreIDs = genreIDs
         self.backdropPath = backdropPath
         self.originalTitle = originalTitle
@@ -63,6 +66,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, overview, popularity
+        case voteAverage = "vote_average"
         case genreIDs = "genre_ids"
         case originalTitle = "original_title"
         case originalName = "original_name"
@@ -81,6 +85,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     init(from decoder: Decoder, mediaType knownType: TMDBMediaType?) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        voteAverage = try values.decodeIfPresent(Double.self, forKey: .voteAverage)
         popularity = try values.decodeIfPresent(Double.self, forKey: .popularity)
         originalTitle = try values.decodeIfPresent(String.self, forKey: .originalTitle)
             ?? values.decodeIfPresent(String.self, forKey: .originalName)
@@ -110,6 +115,7 @@ nonisolated struct TMDBMediaResult: Identifiable, Codable, Hashable, Sendable {
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(voteAverage, forKey: .voteAverage)
         try values.encodeIfPresent(popularity, forKey: .popularity)
         try values.encodeIfPresent(originalTitle, forKey: mediaType == .movie ? .originalTitle : .originalName)
         try values.encode(id, forKey: .id)
@@ -176,10 +182,16 @@ struct TMDBWatchAvailability: Sendable {
     let link: URL?
     let groups: [TMDBOfferType: [TMDBProvider]]
 
-    func streamingProviders(matching services: [TMDBProviderReference]) -> [TMDBProvider] {
+    var streamingProviders: [TMDBProvider] {
         var seen = Set<Int>()
         return [TMDBOfferType.flatrate, .free, .ads].flatMap { self[$0] }.filter { provider in
-            seen.insert(provider.id).inserted && services.contains { $0.matches(provider) }
+            seen.insert(provider.id).inserted
+        }
+    }
+
+    func streamingProviders(matching services: [TMDBProviderReference]) -> [TMDBProvider] {
+        streamingProviders.filter { provider in
+            services.contains { $0.matches(provider) }
         }
     }
 

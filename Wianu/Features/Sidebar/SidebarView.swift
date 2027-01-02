@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @Bindable var model: AppModel
     @Binding var showingAddSite: Bool
-    let watchlistRevealRequest: UUID?
 
     @State private var editingSite: SavedSite?
     @State private var pendingDeletion: SidebarDeletion?
@@ -19,27 +18,21 @@ struct SidebarView: View {
     @State private var watchlistExpanded = true
 
     var body: some View {
-        ScrollViewReader { proxy in
-            List(selection: selectionBinding) {
-                searchButton
-                Label("Home", systemImage: "house")
-                    .tag(SidebarSelection.home)
-                Label("What to Watch", systemImage: "popcorn")
-                    .tag(SidebarSelection.whatToWatch)
-                Label("Subscriptions", systemImage: "creditcard")
-                    .tag(SidebarSelection.subscriptions)
-                sitesSection
-                ContinueWatchingSidebarSection(model: model)
-                watchlistSection
-            }
-            .listStyle(.sidebar)
-            .task(id: watchlistRevealRequest) {
-                guard watchlistRevealRequest != nil else { return }
-
-                watchlistExpanded = true
-                proxy.scrollTo(WatchlistScrollTarget.section, anchor: .top)
-            }
+        List(selection: selectionBinding) {
+            searchButton
+            Label("Home", systemImage: "house")
+                .tag(SidebarSelection.home)
+            Label("Watchlist", systemImage: "bookmark")
+                .tag(SidebarSelection.watchlist)
+            Label("What to Watch", systemImage: "popcorn")
+                .tag(SidebarSelection.whatToWatch)
+            Label("Subscriptions", systemImage: "creditcard")
+                .tag(SidebarSelection.subscriptions)
+            sitesSection
+            ContinueWatchingSidebarSection(model: model)
+            watchlistSection
         }
+        .listStyle(.sidebar)
         .frame(minWidth: 240)
         .sheet(item: $editingSite) { site in
             SiteEditorView(
@@ -173,10 +166,6 @@ struct SidebarView: View {
         }
     }
 
-    private enum WatchlistScrollTarget {
-        case section
-    }
-
     private var watchlistSection: some View {
         Section(isExpanded: $watchlistExpanded) {
             ForEach(model.watchlistStore.newestItems) { item in
@@ -188,7 +177,7 @@ struct SidebarView: View {
             Button {
                 showingAddWatchlistItem = true
             } label: {
-                Label("Add Movie", systemImage: "plus")
+                Label("Add Title", systemImage: "plus")
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
@@ -204,7 +193,7 @@ struct SidebarView: View {
             .buttonStyle(.plain)
             .disabled(importURL != nil)
         } header: {
-            Text("Watchlist").id(WatchlistScrollTarget.section)
+            Text("Saved Titles")
         }
     }
 
@@ -215,7 +204,7 @@ struct SidebarView: View {
         }
         Divider()
         Button("Find Providers") {
-            model.showCommandPalette(query: item.title, source: .watchlist)
+            model.findProviders(for: item)
         }
 
         Divider()
@@ -233,7 +222,15 @@ struct SidebarView: View {
     private var selectionBinding: Binding<SidebarSelection?> {
         Binding(
             get: { model.selection },
-            set: model.select
+            set: { selection in
+                if case let .watchlistItem(id) = selection,
+                   let item = model.watchlistStore.item(id: id), item.url == nil
+                {
+                    model.findProviders(for: item)
+                } else {
+                    model.select(selection)
+                }
+            }
         )
     }
 

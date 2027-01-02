@@ -97,6 +97,8 @@ private extension BrowserView {
             HomeView(model: model)
         } else if model.selection == .whatToWatch {
             WhatToWatchView(model: model)
+        } else if model.selection == .watchlist {
+            WatchlistView(model: model)
         } else if model.selection == .subscriptions {
             SubscriptionsView(model: model)
         } else if model.navigationRequest != nil, let session {

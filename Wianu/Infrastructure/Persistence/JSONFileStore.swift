@@ -11,7 +11,7 @@ enum JSONFileStoreError: LocalizedError {
     }
 }
 
-struct JSONFileStore<Value: Codable> {
+nonisolated struct JSONFileStore<Value: Codable> {
     let fileName: String
     let folderName: String
     var baseDirectory: URL?

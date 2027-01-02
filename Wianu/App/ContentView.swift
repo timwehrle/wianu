@@ -8,7 +8,6 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var watchlistRevealRequest: UUID?
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @State private var showingAddSite = false
     @State private var windowID = UUID()
@@ -100,8 +99,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 SidebarView(
                     model: model,
-                    showingAddSite: $showingAddSite,
-                    watchlistRevealRequest: watchlistRevealRequest
+                    showingAddSite: $showingAddSite
                 )
 
                 if case let .sidebar(version) = reminder {
@@ -130,10 +128,6 @@ struct ContentView: View {
         }
         .sheet(isPresented: showingAnalyticsInvitation) {
             AnalyticsInvitationView(choose: model.setAnalyticsEnabled)
-        }
-        .focusedSceneValue(\.showWatchlist) {
-            columnVisibility = .all
-            watchlistRevealRequest = UUID()
         }
         .focusedSceneValue(\.goToDestination) { destination in
             model.select(destination)

@@ -23,7 +23,7 @@
             Window("Wianu", id: "demo") {
                 if let model {
                     NavigationSplitView {
-                        SidebarView(model: model, showingAddSite: .constant(false), watchlistRevealRequest: nil)
+                        SidebarView(model: model, showingAddSite: .constant(false))
                             .allowsHitTesting(false)
                     } detail: {
                         HomeView(model: model)

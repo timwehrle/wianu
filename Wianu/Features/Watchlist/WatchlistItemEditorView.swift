@@ -24,14 +24,14 @@ struct WatchlistItemEditorView: View {
 
     var body: some View {
         EditorSheet(
-            title: item == nil ? "Add Movie" : "Edit Movie",
+            title: item == nil ? "Add Title" : "Edit Title",
             actionTitle: item == nil ? "Add" : "Save",
             canSave: isValid,
             save: save
         ) {
             VStack(spacing: 11) {
                 LabeledContent("Title") {
-                    TextField("Title", text: $title, prompt: Text("Movie title"))
+                    TextField("Title", text: $title, prompt: Text("Movie or TV show"))
                         .focused($titleFocused)
                 }
                 Divider()

@@ -2,6 +2,7 @@ import Foundation
 
 enum SidebarSelection: Hashable {
     case home
+    case watchlist
     case whatToWatch
     case subscriptions
     case site(SavedSite.ID)
@@ -10,7 +11,7 @@ enum SidebarSelection: Hashable {
 
     var showsBrowser: Bool {
         switch self {
-        case .home, .subscriptions, .whatToWatch: false
+        case .home, .subscriptions, .watchlist, .whatToWatch: false
         case .continueWatching, .site, .watchlistItem: true
         }
     }

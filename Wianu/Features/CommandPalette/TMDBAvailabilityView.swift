@@ -17,14 +17,12 @@ struct TMDBAvailabilityView: View {
         VStack(spacing: 0) {
             header
 
-            if media.mediaType == .movie {
-                watchlistAction
-            }
+            watchlistAction
 
             Divider()
             content
         }
-        .alert("Couldn’t Save Movie", isPresented: $showingWatchlistSaveError) {
+        .alert("Couldn’t Save Title", isPresented: $showingWatchlistSaveError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.watchlistStore.persistenceError ?? "Please try again.")
