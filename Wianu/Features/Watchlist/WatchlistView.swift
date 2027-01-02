@@ -60,7 +60,7 @@ struct WatchlistView: View {
     }
 
     private func header(_ choices: [WatchlistEntry]) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             Text("Watchlist").font(.largeTitle.bold())
             Spacer()
             if !filters.watched {
@@ -79,33 +79,52 @@ struct WatchlistView: View {
             .pickerStyle(.segmented)
             .fixedSize()
         }
+        .controlSize(.large)
     }
 
     private func controls(_ providers: [TMDBProviderReference]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Picker("Type", selection: $filters.type) {
-                    Text("All Titles").tag(TMDBMediaType?.none)
-                    Text("Movies").tag(Optional(TMDBMediaType.movie))
-                    Text("TV Shows").tag(Optional(TMDBMediaType.tv))
-                }
-                Picker("Service", selection: $filters.serviceID) {
-                    Text("All Services").tag(Int?.none)
-                    ForEach(providers, id: \.id) { Text($0.name).tag(Optional($0.id)) }
-                }
-                .disabled(providers.isEmpty)
-                Picker("Sort by", selection: $filters.order) {
-                    ForEach(WatchlistFilters.Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                filterMenus(providers)
+                availabilityFilter(providers)
             }
-            .labelsHidden()
-            if providers.isEmpty {
-                Text("Choose providers in your site settings to filter by service and use Surprise Me.")
-                    .foregroundStyle(.secondary)
-            } else {
-                Toggle("Available on my services", isOn: $filters.mine)
-                    .disabled(filters.serviceID != nil)
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) { filterMenus(providers) }
+                availabilityFilter(providers)
             }
+        }
+        .controlSize(.large)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func filterMenus(_ providers: [TMDBProviderReference]) -> some View {
+        Picker("Type", selection: $filters.type) {
+            Text("All Titles").tag(TMDBMediaType?.none)
+            Text("Movies").tag(Optional(TMDBMediaType.movie))
+            Text("TV Shows").tag(Optional(TMDBMediaType.tv))
+        }
+        .labelsHidden()
+        Picker("Service", selection: $filters.serviceID) {
+            Text("All Services").tag(Int?.none)
+            ForEach(providers, id: \.id) { Text($0.name).tag(Optional($0.id)) }
+        }
+        .labelsHidden()
+        .disabled(providers.isEmpty)
+        Picker("Sort by", selection: $filters.order) {
+            ForEach(WatchlistFilters.Order.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+    }
+
+    @ViewBuilder
+    private func availabilityFilter(_ providers: [TMDBProviderReference]) -> some View {
+        if providers.isEmpty {
+            Text("Choose providers in your site settings to filter by service and use Surprise Me.")
+                .foregroundStyle(.secondary)
+        } else {
+            Toggle("Available on my services", isOn: $filters.mine)
+                .disabled(filters.serviceID != nil)
         }
     }
 
