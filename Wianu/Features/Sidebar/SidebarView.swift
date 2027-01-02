@@ -204,7 +204,7 @@ struct SidebarView: View {
         }
         Divider()
         Button("Find Providers") {
-            model.showCommandPalette(query: item.title, source: .watchlist)
+            model.findProviders(for: item)
         }
 
         Divider()
@@ -226,8 +226,7 @@ struct SidebarView: View {
                 if case let .watchlistItem(id) = selection,
                    let item = model.watchlistStore.item(id: id), item.url == nil
                 {
-                    model.showCommandPalette(query: item.title, source: .watchlist)
-                    if let media = item.tmdbMetadata { model.tmdbSearch.select(media) }
+                    model.findProviders(for: item)
                 } else {
                     model.select(selection)
                 }

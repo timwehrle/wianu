@@ -4,6 +4,7 @@ struct WatchlistView: View {
     let model: AppModel
     @State private var catalog = WatchlistCatalog()
     @State private var filters = WatchlistFilters()
+    @State private var completedRequest: Request?
     @State private var retry = 0
     @State private var saveFailed = false
 
@@ -23,6 +24,7 @@ struct WatchlistView: View {
         let region = model.tmdbSearch.selectedRegion
         let items = model.watchlistStore.items.filter { ($0.watchedAt != nil) == filters.watched }
         let request = Request(items: items, region: region, ratings: filters.order == .rating, retry: retry)
+        let loading = completedRequest != request
         let providers = services
         let entries = items.map { catalog.entry(for: $0, region: region) }
         let results = filters.results(entries, services: providers)
@@ -32,17 +34,19 @@ struct WatchlistView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header(choices)
                 controls(providers)
-                status(region: region, count: results.count)
+                status(region: region, count: results.count, loading: loading)
                 if results.isEmpty {
-                    emptyState(hasItems: !items.isEmpty)
+                    emptyState(hasItems: !items.isEmpty, loading: loading)
                 } else {
-                    grid(results, services: providers)
+                    grid(results, services: providers, loading: loading)
                 }
             }
             .padding(32)
         }
         .task(id: request) {
+            completedRequest = nil
             await catalog.load(items: items, region: region, ratings: request.ratings, client: model.tmdbClient)
+            if !Task.isCancelled { completedRequest = request }
         }
         .onChange(of: providers) {
             if !providers.contains(where: { $0.id == filters.serviceID }) { filters.serviceID = nil }
@@ -81,13 +85,13 @@ struct WatchlistView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Picker("Type", selection: $filters.type) {
-                    Text("All Titles").tag(nil as TMDBMediaType?)
-                    Text("Movies").tag(TMDBMediaType.movie)
-                    Text("TV Shows").tag(TMDBMediaType.tv)
+                    Text("All Titles").tag(TMDBMediaType?.none)
+                    Text("Movies").tag(Optional(TMDBMediaType.movie))
+                    Text("TV Shows").tag(Optional(TMDBMediaType.tv))
                 }
                 Picker("Service", selection: $filters.serviceID) {
-                    Text("All Services").tag(nil as Int?)
-                    ForEach(providers, id: \.id) { Text($0.name).tag($0.id) }
+                    Text("All Services").tag(Int?.none)
+                    ForEach(providers, id: \.id) { Text($0.name).tag(Optional($0.id)) }
                 }
                 .disabled(providers.isEmpty)
                 Picker("Sort by", selection: $filters.order) {
@@ -105,26 +109,26 @@ struct WatchlistView: View {
         }
     }
 
-    private func status(region: String, count: Int) -> some View {
+    private func status(region: String, count: Int, loading: Bool) -> some View {
         HStack {
-            Text(count == 1 ? "1 title" : "\(count) titles")
+            Text("^[\(count) title](inflect: true)")
             Text("· Availability by JustWatch · \(region)")
-            if catalog.loading { ProgressView().controlSize(.small) }
+            if loading { ProgressView().controlSize(.small) }
             Spacer()
-            if catalog.failed {
+            if catalog.failed, !loading {
                 Text("Some lookups failed.")
-                Button("Retry") { retry += 1 }.disabled(catalog.loading)
+                Button("Retry") { retry += 1 }
             }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
     }
 
-    private func emptyState(hasItems: Bool) -> some View {
+    private func emptyState(hasItems: Bool, loading: Bool) -> some View {
         ContentUnavailableView {
             if hasItems {
                 Label(
-                    catalog.loading ? "Checking availability…" : "No matching titles",
+                    loading ? "Checking availability…" : "No matching titles",
                     systemImage: "line.3.horizontal.decrease"
                 )
             } else {
@@ -139,12 +143,12 @@ struct WatchlistView: View {
         }
     }
 
-    private func grid(_ entries: [WatchlistEntry], services: [TMDBProviderReference]) -> some View {
+    private func grid(_ entries: [WatchlistEntry], services: [TMDBProviderReference], loading: Bool) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 20)], spacing: 24) {
             ForEach(entries) { entry in
                 WatchlistCard(
                     entry: entry, images: model.tmdbSearch.imageConfiguration, services: services,
-                    loading: catalog.loading, open: { open(entry) },
+                    loading: loading, open: { open(entry) },
                     toggleWatched: {
                         saveFailed = !model.watchlistStore.setWatched(!filters.watched, id: entry.id)
                     }
@@ -154,7 +158,6 @@ struct WatchlistView: View {
     }
 
     private func open(_ entry: WatchlistEntry) {
-        model.showCommandPalette(query: entry.item.title, source: .watchlist)
-        if let media = entry.media { model.tmdbSearch.select(media) }
+        model.findProviders(for: entry.item, media: entry.media)
     }
 }

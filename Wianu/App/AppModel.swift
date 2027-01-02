@@ -509,10 +509,17 @@ extension AppModel {
         )
     }
 
+    func findProviders(for item: WatchlistItem, media: TMDBMediaResult? = nil) {
+        showCommandPalette(query: item.title, source: .watchlist)
+        if let media = media ?? item.tmdbMetadata { tmdbSearch.select(media) }
+    }
+
     func toggleWatchlist(title: String, url: URL) {
         if let item = watchlistStore.item(matching: url) {
             if item.watchedAt != nil {
-                _ = watchlistStore.setWatched(false, id: item.id)
+                if watchlistStore.setWatched(false, id: item.id) {
+                    analytics.track(.watchlistItemAdded(.browser))
+                }
             } else {
                 removeWatchlistItem(item)
             }

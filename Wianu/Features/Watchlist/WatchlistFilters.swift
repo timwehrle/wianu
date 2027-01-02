@@ -18,7 +18,7 @@ struct WatchlistFilters {
         entries.filter { entry in
             guard (entry.item.watchedAt != nil) == watched else { return false }
 
-            if let type, (entry.media?.mediaType ?? entry.item.tmdbMediaType) != type { return false }
+            if let type, entry.mediaType != type { return false }
             if let serviceID {
                 guard let service = services.first(where: { $0.id == serviceID }),
                       entry.providers?.contains(where: service.matches) == true else { return false }

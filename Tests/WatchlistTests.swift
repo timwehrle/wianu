@@ -107,6 +107,61 @@ struct WatchlistTests {
         #expect(catalog.entry(for: item, region: "DE").providers?.first?.id == 1796)
     }
 
+    @Test func `movie filter includes legacy IDs but excludes unidentified titles`() {
+        let catalog = WatchlistCatalog()
+        var item = LetterboxdTestFixtures.item()
+        let unidentified = catalog.entry(for: item, region: "DE")
+        item.tmdbID = 42
+        let legacy = catalog.entry(for: item, region: "DE")
+        let movies = WatchlistFilters(type: .movie).results([unidentified, legacy], services: [])
+        #expect(movies.map(\.item) == [item])
+    }
+
+    @Test func `cache retries a failed write without losing offers`() async throws {
+        let stores = IdentificationStores()
+        defer { stores.cleanup() }
+        let cache = WatchlistCache(directory: stores.directory)
+        let file = stores.directory.appending(path: "Wianu/watchlist-offers.json")
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        let record = WatchlistCache.Record(date: .now, providers: [])
+        await cache.update(["DE-movie-42": record], flush: true)
+        #expect(await cache.read()["DE-movie-42"] != nil)
+        try FileManager.default.removeItem(at: file)
+        await cache.update([:], flush: true)
+        let reopened = WatchlistCache(directory: stores.directory)
+        #expect(await reopened.read()["DE-movie-42"] != nil)
+    }
+
+    @Test func `browser bookmark restores and tracks an archived title once`() throws {
+        let fixture = try AnalyticsAppFixture()
+        defer { fixture.cleanup() }
+        let item = LetterboxdTestFixtures.item()
+        let url = try #require(item.url)
+        let store = fixture.model.watchlistStore
+        store.mergeImportedItems([item])
+        #expect(store.setWatched(true, id: item.id))
+        fixture.model.toggleWatchlist(title: item.title, url: url)
+        #expect(store.newestItems.map(\.id) == [item.id])
+        #expect(fixture.tracker.events == [.watchlistItemAdded(.browser)])
+    }
+
+    @Test func `find providers uses saved metadata or falls back to title search`() throws {
+        let fixture = try AnalyticsAppFixture()
+        defer { fixture.cleanup() }
+        let model = fixture.model
+        #expect(model.watchlistStore.add(show))
+        let item = try #require(model.watchlistStore.items.first)
+        model.findProviders(for: item)
+        #expect(model.isCommandPalettePresented)
+        #expect(model.tmdbSearch.selectedMedia == show)
+        #expect(model.tmdbSearch.selectionSource == .watchlist)
+
+        let unidentified = LetterboxdTestFixtures.item()
+        model.findProviders(for: unidentified)
+        #expect(model.tmdbSearch.selectedMedia == nil)
+        #expect(model.tmdbSearch.query == unidentified.title)
+    }
+
     @Test func `legacy ratings and expired offers`() async {
         let stores = IdentificationStores()
         defer { stores.cleanup() }

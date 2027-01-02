@@ -7,6 +7,10 @@ nonisolated struct WatchlistEntry: Identifiable {
     let providers: [TMDBProvider]?
 
     var id: UUID { item.id }
+    var mediaType: TMDBMediaType? {
+        media?.mediaType ?? item.tmdbMediaType ?? (item.tmdbID == nil ? nil : .movie)
+    }
+
     var year: Int? { media?.year.flatMap(Int.init) ?? item.year }
     var rating: Double? {
         guard let rating = media?.voteAverage, rating > 0 else { return nil }
@@ -42,9 +46,12 @@ actor WatchlistCache {
         snapshot?.merge(changes) { _, latest in latest }
         guard flush, let snapshot else { return }
 
-        // A missing cache is recoverable. Never make watchlist edits depend on it.
-        try? file.save(snapshot)
-        self.snapshot = nil
+        do {
+            try file.save(snapshot)
+            self.snapshot = nil
+        } catch {
+            // Keep the in-memory offers for the next flush.
+        }
     }
 }
 
@@ -52,7 +59,6 @@ actor WatchlistCache {
 final class WatchlistCatalog {
     private var records: [String: WatchlistCache.Record] = [:]
     private let cache: WatchlistCache
-    private(set) var loading = false
     private(set) var failed = false
 
     init(cache: WatchlistCache = .shared) {
@@ -72,7 +78,6 @@ final class WatchlistCatalog {
     }
 
     func load(items: [WatchlistItem], region: String, ratings: Bool, client: TMDBClient) async {
-        loading = true
         failed = false
         let stored = await cache.read()
         guard !Task.isCancelled else { return }
@@ -80,7 +85,6 @@ final class WatchlistCatalog {
         records = stored
         let pending = lookups(items: items, region: region, ratings: ratings)
         await fetch(pending, region: region, client: client)
-        if !Task.isCancelled { loading = false }
     }
 
     private func lookups(items: [WatchlistItem], region: String, ratings: Bool) -> [Lookup] {

@@ -24,7 +24,7 @@ struct WatchlistCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Find providers for \(entry.item.title)")
-            .accessibilityHint(providerSummary)
+            .accessibilityValue(providerSummary)
             .help(entry.item.title)
             HStack {
                 Text(entry.item.title).font(.headline).lineLimit(1)
@@ -36,18 +36,21 @@ struct WatchlistCard: View {
                 )
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                .accessibilityLabel("\(watchAction), \(entry.item.title)")
                 .help(watchAction)
             }
             HStack(spacing: 6) {
                 if let year = entry.year { Text(String(year)) }
-                if let type = entry.media?.mediaType ?? entry.item.tmdbMediaType {
+                if let type = entry.mediaType {
                     Text(type == .movie ? "Movie" : "TV Show")
                 } else {
                     Text("Needs identification")
                 }
                 Spacer(minLength: 0)
                 if let rating = entry.rating {
-                    Label(rating.formatted(.number.precision(.fractionLength(1))), systemImage: "star.fill")
+                    let score = rating.formatted(.number.precision(.fractionLength(1)))
+                    Label(score, systemImage: "star.fill")
+                        .accessibilityLabel("TMDB rating: \(score) out of 10")
                         .help("TMDB rating out of 10")
                 }
             }
@@ -61,9 +64,13 @@ struct WatchlistCard: View {
     }
 
     private var providerSummary: String {
-        guard let providers = entry.providers else { return "" }
+        guard let providers = entry.providers else {
+            guard entry.item.tmdbID != nil else { return "" }
 
-        return providers.isEmpty ? "No streams listed" : providers.map(\.name).joined(separator: ", ")
+            return loading ? "Checking availability" : "Availability unknown"
+        }
+
+        return providers.isEmpty ? "No streams listed" : providers.map(\.name).formatted(.list(type: .and))
     }
 
     @ViewBuilder private var badges: some View {
@@ -84,7 +91,11 @@ struct WatchlistCard: View {
             .background(.regularMaterial, in: .rect(cornerRadius: 10))
             .padding(8)
         } else if !loading, entry.item.tmdbID != nil {
-            Text("Availability unknown").font(.caption).padding(6).background(.regularMaterial)
+            Text("Availability unknown")
+                .font(.caption)
+                .padding(6)
+                .background(.regularMaterial, in: .rect(cornerRadius: 10))
+                .padding(8)
         }
     }
 }
