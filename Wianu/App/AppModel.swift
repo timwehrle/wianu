@@ -112,7 +112,11 @@ final class AppModel {
         siteStore = SiteStore()
         watchlistStore = WatchlistStore()
         userDefaults = .standard
-        let analytics = AnalyticsClient()
+        #if DEBUG
+            let analytics = DisabledAnalyticsTracker()
+        #else
+            let analytics = AnalyticsClient()
+        #endif
         self.analytics = analytics
         let client = TMDBClient()
         mediaIdentification = MediaIdentificationCoordinator(
