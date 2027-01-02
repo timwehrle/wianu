@@ -63,13 +63,24 @@ Your streaming service syncs playback progress across devices.
 
 ## Watchlist
 
-Click the bookmark button to save a movie.
-Use **Add Movie** in the sidebar to enter one manually.
+Save movies and TV shows from search, bookmark a page, or choose **Add Title**
+under **Saved Titles** in the sidebar. Open **Watchlist** to browse the poster
+grid and sort by date added, title, TMDB rating, or release year.
+
+Choose providers in your site settings to filter by service. **Surprise Me**
+picks from the filtered titles streaming on your services, including free and
+ad-supported offers. Rentals and purchases are excluded. Availability is
+checked for your selected country when you open the list and cached locally
+for 24 hours. Large lists fill in gradually. For unmatched titles, right-click
+the sidebar entry and choose **Identify…**.
+
+Click the checkmark beside a title to move it to **Watched**. Use the return
+arrow in **Watched** to restore it.
 
 To import from Letterboxd:
 
 1. Export your Letterboxd data.
-2. Select **Import Letterboxd CSV…** under Watchlist.
+2. Select **Import Letterboxd CSV…** under **Saved Titles**.
 3. Choose your watchlist CSV file.
 
 ## Development

@@ -140,7 +140,7 @@ struct SiteOpeningAnalyticsTests {
         let existing = store.add(title: "Existing", year: nil, url: nil)
         store.associate(id: existing.id, with: watchlistMedia(mediaType: .tv))
         #expect(!store.contains(watchlistMedia()))
-        #expect(!fixture.model.addWatchlistItem(watchlistMedia(mediaType: .tv)))
+        #expect(fixture.model.addWatchlistItem(watchlistMedia(mediaType: .tv)))
         #expect(fixture.model.addWatchlistItem(watchlistMedia()))
         #expect(store.items.count == 2)
         #expect(fixture.tracker.events == [.watchlistItemAdded(.media)])

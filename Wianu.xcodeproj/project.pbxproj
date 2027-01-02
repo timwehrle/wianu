@@ -50,6 +50,7 @@
 		AC1053000000000000000002 /* SubscriptionFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1053000000000000000001 /* SubscriptionFields.swift */; };
 		AC1054000000000000000002 /* SubscriptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1054000000000000000001 /* SubscriptionsView.swift */; };
 		AC1055000000000000000002 /* SubscriptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1055000000000000000001 /* SubscriptionTests.swift */; };
+		3B077DF2B5EB5F639D013D1B /* WatchlistTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0504433B57548BB56043C3 /* WatchlistTests.swift */; };
 		AC45CD0901EDDBABED4E43F6 /* CSVParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9535F5F2FB2BD52EF81E8460 /* CSVParser.swift */; };
 		AC7800000000000000000001 /* ReleaseNotesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000001 /* ReleaseNotesModel.swift */; };
 		AC7800000000000000000002 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7700000000000000000002 /* WhatsNewView.swift */; };
@@ -85,6 +86,10 @@
 		D1B972753015341900B64B10 /* PageTitleCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972613015341900B64B10 /* PageTitleCleaner.swift */; };
 		D1B972763015341900B64B10 /* URLNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972623015341900B64B10 /* URLNormalizer.swift */; };
 		D1B972773015341900B64B10 /* WatchlistRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972513015341900B64B10 /* WatchlistRow.swift */; };
+		242D9687AEAD58EE87170444 /* WatchlistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CBD71FD3CF55D509F2FB0F6 /* WatchlistView.swift */; };
+		5E6446D83A2356B98BCE292A /* WatchlistCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73B2D9955E25130993E4CEB /* WatchlistCard.swift */; };
+		B54A490BD08D5F339D643F0B /* WatchlistCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5488FC6151705C7B958953DF /* WatchlistCatalog.swift */; };
+		9A77A5D3E5EF5B6EA04FFD62 /* WatchlistFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = E22BB04D9C2A53C2B36EBBE7 /* WatchlistFilters.swift */; };
 		D1B972783015341900B64B10 /* SiteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9725B3015341900B64B10 /* SiteStore.swift */; };
 		D1B9727A3015341900B64B10 /* LetterboxdWatchlistImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B9724F3015341900B64B10 /* LetterboxdWatchlistImporter.swift */; };
 		D1B9727C3015341900B64B10 /* FaviconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B972643015341900B64B10 /* FaviconView.swift */; };
@@ -195,6 +200,7 @@
 		AC1053000000000000000001 /* SubscriptionFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionFields.swift; sourceTree = "<group>"; };
 		AC1054000000000000000001 /* SubscriptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsView.swift; sourceTree = "<group>"; };
 		AC1055000000000000000001 /* SubscriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionTests.swift; sourceTree = "<group>"; };
+		DB0504433B57548BB56043C3 /* WatchlistTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistTests.swift; sourceTree = "<group>"; };
 		AC6560216855488BDE8FDC70 /* MediaIdentificationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaIdentificationModel.swift; sourceTree = "<group>"; };
 		AC7700000000000000000001 /* ReleaseNotesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesModel.swift; sourceTree = "<group>"; };
 		AC7700000000000000000002 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
@@ -241,6 +247,10 @@
 		D1B9724F3015341900B64B10 /* LetterboxdWatchlistImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetterboxdWatchlistImporter.swift; sourceTree = "<group>"; };
 		D1B972503015341900B64B10 /* WatchlistItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistItem.swift; sourceTree = "<group>"; };
 		D1B972513015341900B64B10 /* WatchlistRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistRow.swift; sourceTree = "<group>"; };
+		9CBD71FD3CF55D509F2FB0F6 /* WatchlistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistView.swift; sourceTree = "<group>"; };
+		F73B2D9955E25130993E4CEB /* WatchlistCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistCard.swift; sourceTree = "<group>"; };
+		5488FC6151705C7B958953DF /* WatchlistCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistCatalog.swift; sourceTree = "<group>"; };
+		E22BB04D9C2A53C2B36EBBE7 /* WatchlistFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistFilters.swift; sourceTree = "<group>"; };
 		D1B972523015341900B64B10 /* WatchlistStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchlistStore.swift; sourceTree = "<group>"; };
 		D1B972543015341900B64B10 /* SidebarSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarSelection.swift; sourceTree = "<group>"; };
 		D1B972553015341900B64B10 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
@@ -554,6 +564,10 @@
 				D1B972503015341900B64B10 /* WatchlistItem.swift */,
 				D1B972873015341900B64B10 /* WatchlistItemEditorView.swift */,
 				D1B972513015341900B64B10 /* WatchlistRow.swift */,
+				9CBD71FD3CF55D509F2FB0F6 /* WatchlistView.swift */,
+				F73B2D9955E25130993E4CEB /* WatchlistCard.swift */,
+				5488FC6151705C7B958953DF /* WatchlistCatalog.swift */,
+				E22BB04D9C2A53C2B36EBBE7 /* WatchlistFilters.swift */,
 				D1B972523015341900B64B10 /* WatchlistStore.swift */,
 			);
 			path = Watchlist;
@@ -675,6 +689,7 @@
 			children = (
 				E3C000023040000000000002 /* SiteStoreTests.swift */,
 				AC1055000000000000000001 /* SubscriptionTests.swift */,
+				DB0504433B57548BB56043C3 /* WatchlistTests.swift */,
 				AC7700000000000000000004 /* ReleaseNotesTests.swift */,
 				AB1040020000000000000002 /* UpdateReminderTests.swift */,
 				AF9900000000000000000003 /* SupportPromptTests.swift */,
@@ -895,6 +910,10 @@
 				D1B972753015341900B64B10 /* PageTitleCleaner.swift in Sources */,
 				D1B972763015341900B64B10 /* URLNormalizer.swift in Sources */,
 				D1B972773015341900B64B10 /* WatchlistRow.swift in Sources */,
+				242D9687AEAD58EE87170444 /* WatchlistView.swift in Sources */,
+				5E6446D83A2356B98BCE292A /* WatchlistCard.swift in Sources */,
+				B54A490BD08D5F339D643F0B /* WatchlistCatalog.swift in Sources */,
+				9A77A5D3E5EF5B6EA04FFD62 /* WatchlistFilters.swift in Sources */,
 				D1B972863015341900B64B10 /* WatchlistItemEditorView.swift in Sources */,
 				D13E65ED3018F6B400E58017 /* UpdateService.swift in Sources */,
 				D1B972783015341900B64B10 /* SiteStore.swift in Sources */,
@@ -940,6 +959,7 @@
 			files = (
 				E3C000013040000000000001 /* SiteStoreTests.swift in Sources */,
 				AC1055000000000000000002 /* SubscriptionTests.swift in Sources */,
+				3B077DF2B5EB5F639D013D1B /* WatchlistTests.swift in Sources */,
 				AC7800000000000000000004 /* ReleaseNotesTests.swift in Sources */,
 				AB1040010000000000000002 /* UpdateReminderTests.swift in Sources */,
 				AF9800000000000000000003 /* SupportPromptTests.swift in Sources */,

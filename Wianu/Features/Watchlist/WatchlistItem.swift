@@ -6,6 +6,7 @@ nonisolated struct WatchlistItem: Identifiable, Codable, Hashable, Sendable {
         case letterboxd
     }
 
+    var watchedAt: Date?
     var tmdbID: Int?
     var tmdbMediaType: TMDBMediaType?
     var tmdbMetadata: TMDBMediaResult?
@@ -87,12 +88,13 @@ nonisolated struct WatchlistItem: Identifiable, Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case tmdbID, tmdbMetadata, tmdbMediaType
+        case watchedAt, tmdbID, tmdbMetadata, tmdbMediaType
         case id, title, year, url, letterboxdURL, addedAt, sourceOrder, source
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        watchedAt = try values.decodeIfPresent(Date.self, forKey: .watchedAt)
         tmdbID = try values.decodeIfPresent(Int.self, forKey: .tmdbID)
         tmdbMetadata = try values.decodeIfPresent(TMDBMediaResult.self, forKey: .tmdbMetadata)
         tmdbMediaType = try values.decodeIfPresent(TMDBMediaType.self, forKey: .tmdbMediaType)
@@ -109,6 +111,7 @@ nonisolated struct WatchlistItem: Identifiable, Codable, Hashable, Sendable {
 
     func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(watchedAt, forKey: .watchedAt)
         try values.encodeIfPresent(tmdbMediaType, forKey: .tmdbMediaType)
         try values.encodeIfPresent(tmdbID, forKey: .tmdbID)
         try values.encodeIfPresent(tmdbMetadata, forKey: .tmdbMetadata)

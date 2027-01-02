@@ -104,6 +104,7 @@ struct WeeklyMovieResponse: Decodable {
     let id: Int
     let title: String
     let overview: String
+    let voteAverage: Double?
     let backdropPath: String?
     let posterPath: String?
     let releaseDate: String?
@@ -111,7 +112,7 @@ struct WeeklyMovieResponse: Decodable {
     var media: TMDBMediaResult {
         TMDBMediaResult(
             id: id, mediaType: .movie, title: title, overview: overview,
-            posterPath: posterPath, releaseDate: releaseDate, backdropPath: backdropPath
+            posterPath: posterPath, releaseDate: releaseDate, backdropPath: backdropPath, voteAverage: voteAverage
         )
     }
 }

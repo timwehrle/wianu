@@ -178,7 +178,7 @@ extension AppModel {
             continueWatchingQueues.first { $0.id == service }?.entries.first { $0.id == itemID }?.url
         case let .watchlistItem(itemID):
             watchlistStore.item(id: itemID)?.url
-        case .home, nil, .subscriptions, .whatToWatch:
+        case .home, nil, .subscriptions, .watchlist, .whatToWatch:
             nil
         }
     }
@@ -455,7 +455,6 @@ extension AppModel {
 
     @discardableResult
     func addWatchlistItem(_ media: TMDBMediaResult) -> Bool {
-        guard media.mediaType == .movie else { return false }
         guard !watchlistStore.contains(media) else { return true }
         guard watchlistStore.add(media) else { return false }
 
@@ -512,7 +511,11 @@ extension AppModel {
 
     func toggleWatchlist(title: String, url: URL) {
         if let item = watchlistStore.item(matching: url) {
-            removeWatchlistItem(item)
+            if item.watchedAt != nil {
+                _ = watchlistStore.setWatched(false, id: item.id)
+            } else {
+                removeWatchlistItem(item)
+            }
             return
         }
 
@@ -548,7 +551,7 @@ extension AppModel {
             continueWatchingSite(for: service)?.id
         case .watchlistItem:
             nil
-        case .home, nil, .subscriptions, .whatToWatch:
+        case .home, nil, .subscriptions, .watchlist, .whatToWatch:
             nil
         }
     }

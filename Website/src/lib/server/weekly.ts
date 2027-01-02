@@ -337,6 +337,8 @@ export async function getMovie(
 	return {
 		id,
 		title: movie.title,
+		voteAverage:
+			typeof movie.vote_average === 'number' ? movie.vote_average : undefined,
 		releaseDate:
 			typeof movie.release_date === 'string' ? movie.release_date : '',
 		overview: typeof movie.overview === 'string' ? movie.overview : '',

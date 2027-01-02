@@ -21,7 +21,7 @@ final class WatchlistStore {
     }
 
     var newestItems: [WatchlistItem] {
-        items.sorted { first, second in
+        items.filter { $0.watchedAt == nil }.sorted { first, second in
             let firstDate = first.addedAt ?? .distantPast
             let secondDate = second.addedAt ?? .distantPast
 
@@ -46,11 +46,15 @@ final class WatchlistStore {
     }
 
     func contains(url: URL) -> Bool {
-        item(matching: url) != nil
+        item(matching: url).map { $0.watchedAt == nil } ?? false
     }
 
     func contains(_ media: TMDBMediaResult) -> Bool {
-        items.contains { item in
+        item(matching: media).map { $0.watchedAt == nil } ?? false
+    }
+
+    private func item(matching media: TMDBMediaResult) -> WatchlistItem? {
+        items.first { item in
             let mediaType = item.tmdbMediaType ?? item.tmdbMetadata?.mediaType ?? .movie
             return (item.tmdbID == media.id && mediaType == media.mediaType)
                 || (media.letterboxdURL != nil && item.url == media.letterboxdURL)
@@ -59,8 +63,9 @@ final class WatchlistStore {
 
     @discardableResult
     func add(_ media: TMDBMediaResult) -> Bool {
-        guard media.mediaType == .movie else { return false }
-        guard !contains(media) else { return true }
+        if let existing = item(matching: media) {
+            return existing.watchedAt == nil || setWatched(false, id: existing.id)
+        }
 
         let item = WatchlistItem(
             title: media.title,
@@ -88,7 +93,7 @@ final class WatchlistStore {
         let importedItems = newItems.enumerated().map { index, item in
             let existing = item.url.flatMap { self.item(matching: $0) }
 
-            return WatchlistItem(
+            var imported = WatchlistItem(
                 id: item.url.flatMap {
                     existingIDs[URLNormalizer.comparisonKey(for: $0)]
                 } ?? item.id,
@@ -102,16 +107,19 @@ final class WatchlistStore {
                 tmdbMetadata: item.tmdbMetadata ?? existing?.tmdbMetadata,
                 tmdbMediaType: item.tmdbMediaType ?? existing?.tmdbMediaType
             )
+            imported.watchedAt = existing?.watchedAt
+            return imported
         }
 
-        let customItems = items
-            .filter { $0.source == .custom }
+        let importedIDs = Set(importedItems.map(\.id))
+        let retainedItems = items
+            .filter { $0.source == .custom || ($0.watchedAt != nil && !importedIDs.contains($0.id)) }
             .enumerated()
             .map { offset, item in
                 item.withSourceOrder(importedItems.count + offset)
             }
 
-        items = importedItems + customItems
+        items = importedItems + retainedItems
         persist()
     }
 
@@ -164,6 +172,14 @@ final class WatchlistStore {
 
         items[index] = items[index].updating(title: title, year: year, url: url)
         persist()
+    }
+
+    func setWatched(_ watched: Bool, id: WatchlistItem.ID) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+
+        var updated = items
+        updated[index].watchedAt = watched ? .now : nil
+        return persist(updated)
     }
 
     func remove(id: WatchlistItem.ID) {

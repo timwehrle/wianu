@@ -137,17 +137,18 @@ struct HomeView: View {
     }
 
     private var watchlistShelf: some View {
-        let items = model.watchlistStore.newestItems.compactMap { item in
+        let active = model.watchlistStore.newestItems
+        let items = active.compactMap { item in
             item.tmdbMetadata.map { (id: item.id, media: $0) }
         }
         return Group {
-            if model.watchlistStore.items.isEmpty {
+            if active.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Save something for later", systemImage: "bookmark")
                         .font(.title2.bold())
-                    Text("Find a movie to add to your watchlist, or import a Letterboxd CSV from the sidebar.")
+                    Text("Find a title to add to your watchlist, or import a Letterboxd CSV from the sidebar.")
                         .foregroundStyle(.secondary)
-                    Button("Find a Movie") { model.showCommandPalette() }
+                    Button("Find a Title") { model.showCommandPalette() }
                 }
                 .padding(.horizontal, 32)
             } else if items.isEmpty {
@@ -159,7 +160,7 @@ struct HomeView: View {
                     }
                 }
 
-                if items.count < model.watchlistStore.items.count {
+                if items.count < active.count {
                     information(
                         "Some saved titles still need identification. Identify them from the sidebar to show them here."
                     )
